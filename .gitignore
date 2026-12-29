@@ -1,0 +1,3 @@
+# Build outputs (kept on disk in book/build/ for inspection)
+book/build/
+.DS_Store
