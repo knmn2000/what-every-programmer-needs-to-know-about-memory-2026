@@ -228,7 +228,7 @@ chapters:
     file: "chapters/08-what-programmers-can-do.typ"
     sources_file: "sources/08-what-programmers-can-do.yaml"
     title: "What Programmers Can Do"
-    status: "planned"
+    status: "drafted"
     target_words: 9500
     share_of_book: "32.2%"
     reader_goal: "Turn hardware and kernel fundamentals into concrete code changes across data layout, containers, loop blocking, allocation, virtual memory, multicore scaling, and GPU kernels."

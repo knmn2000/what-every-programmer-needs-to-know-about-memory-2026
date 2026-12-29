@@ -489,3 +489,275 @@ The test keeps the lookahead inside `idx` near the end of the batch, and every i
 At one new line per edge, a lead of 25 puts 1,600~bytes in flight or waiting: starting too late leaves the load stalled, exceeding the miss slots stalls on slot exhaustion, and starting too early lets the cache evict the line before use. Measuring elapsed time and DRAM traffic with hints removed tests whether fewer misses at the load instruction actually saved memory work.
 
 If the caller builds a fresh index array for every vertex, allocating and freeing the array may cost more than reading it. How much traffic do the heap allocator and, in a managed language, the garbage collector add for each batch?
+
+== Heap allocators and garbage-collection traffic
+
+For $2^20$ vertices with 16 outgoing edges apiece, building a fresh array for every vertex costs 1,048,576 calls to `malloc` and as many to `free`. Each call requests 16 four-byte indices, totaling 64~MiB, yet `gather` finishes with each array before the next vertex starts. Only 64~bytes of indices need to stay live at once.
+
+A free list often hands back the same address a million times, so little of that 64~MiB reaches DRAM, yet the CPU still pops and pushes a block on every vertex. Keeping one buffer across calls removes that overhead.
+
+Each worker holds a pointer to its scratch space and its capacity in `struct idx_buf`, stored separately from the edge array. Because `prepare` overwrites every needed entry, growing the buffer requires no copy of older indices. Start each worker with #box[`struct idx_buf b = {0};`] outside its loop, call #box[`gather(a, b.idx, count, d)`] after `prepare` succeeds (reading only the first `count` entries even if `b.cap` is larger), and call `free(b.idx)` on exit. On overflow or allocation failure, `b` retains its prior storage.
+
+#block(breakable: false)[
+```c
+#include <stdlib.h>
+
+struct idx_buf {
+    uint32_t *idx;
+    size_t cap;
+};
+
+bool prepare(struct idx_buf *restrict b,
+             const struct edge *restrict e,
+             size_t count)
+{
+    if (count > b->cap) {
+        if (count > SIZE_MAX / sizeof *b->idx)
+            return false;
+        uint32_t *v = malloc(count * sizeof *v);
+        if (!v)
+            return false;
+        free(b->idx);
+        b->idx = v;
+        b->cap = count;
+    }
+    for (size_t i = 0; i < count; ++i)
+        b->idx[i] = e[i].to;
+    return true;
+}
+```
+]
+
+For a regular graph that leaves one allocation and one free per worker, though the loop still writes 64~MiB of indices and reads them back, mostly in L1. Lookahead alone does not require that copy, since `hint(&a[e[i + d].to])` prefetches directly from the edge array; copying into `idx` pays when indices are filtered, reused across passes, or passed to a routine expecting a packed array.
+
+On irregular graphs, `prepare` reallocates whenever a vertex has more neighbors than the previous maximum, so visiting degrees 1, 2, 3, and upward allocates on every step. Rounding capacity up to a power of two caps growth at 21 allocations for a million neighbors, and reserving a known maximum avoids growth altogether. When one outlier vertex has a million neighbors, a temporary 4~MB allocation for that vertex leaves the ordinary per-worker buffers small.
+
+=== Where a freed block goes
+
+Suppose one thread builds batches while another consumes them. The producer needs fresh buffers before the consumer frees earlier ones; if each thread hoarded every block it freed, the consumer would pile up memory while the producer ran dry.
+
+Modern allocators use three tiers to move those blocks back without a global lock on every call. Most small requests hit a private cache rounded up to a _size class_ (a 12-byte request takes a 16-byte slot), so any freed slot of that class fits the next request. Keeping one cache per CPU instead of per thread caps total cached memory when thousands of threads share a few cores.
+
+A central pool drains full private caches and refills empty ones in batches. When the consumer returns 32 blocks at once and the producer fetches 32, both share two visits to the central pool over 32 buffers.
+
+When the central pool runs low, the backend requests runs of pages from the operating system and carves them into slots. An 8~KiB run holds sixteen 512-byte slots; one long-lived object in that run leaves fifteen slots reusable yet prevents returning the run to the kernel. Separating temporary batches from long-lived graph storage lets whole runs empty together.
+
+Free-list placement also shapes locality. After hours of churn, one long free list per size class scatters consecutive allocations across unrelated pages, whereas a short free list per page keeps nearby allocations on the same page until it fills.
+
+Promptly returning empty runs shrinks resident memory, yet giving back 8~KiB inside a 2~MiB huge page can split it into ordinary pages. Packing new allocations into partly filled huge pages first lets other huge pages empty whole.
+
+On Linux, preloading another allocator's shared library tests these choices in a dynamically linked program without recompiling. Evaluate resident size alongside total traversal time, because allocator layout affects TLB and cache misses long after `malloc` returns.
+
+=== What the collector reads
+
+In a managed language, allocating a short array often advances a bump pointer and zeros the new bytes. To estimate the full cost of a tracing garbage collector (GC), separate the work per collection from how often collections run.
+
+Starting from stacks and globals, a tracing GC follows references to find live objects, so each full cycle costs a fixed overhead plus work proportional to live reachable bytes and pointer density. In Go, the GC skips an array of integer indices completely, whereas an array of pointers forces a scan of every slot and lets a stale pointer in an unused entry keep its target alive.
+
+Temporary arrays that die before the GC runs still drive how soon the next cycle starts. At four traversals per second, allocating 64~MiB of temporary indices per pass creates #box[256~MiB/s] of churn (excluding headers), triggering roughly four full traces per second under a 64~MiB growth allowance. If the graph stores 16 eight-byte pointers per vertex, each trace scans 128~MiB of pointer fields, or #box[512~MiB/s] of GC read traffic at four traces per second; storing the same edges as integer indices lets a pointer-aware GC skip the edge array almost completely.
+
+Reusing the index buffer removes that churn. A small fixed-size array often stays on the stack when the compiler proves no reference escapes the function, avoiding even the first heap allocation.
+
+A _generational_ GC scans young objects frequently and compacts survivors into older generations visited less often, trading copying and pointer updates for tighter locality. To avoid copying large arrays, some runtimes place them on a separate heap reclaimed only during full collections, so short-lived large arrays trigger full sweeps unless borrowed from a pool. Pooled buffers still count against the live heap because the pool keeps them reachable.
+
+== Huge pages, memory hints, and choosing an I/O path
+
+Suppose `gather` reads scattered doubles from a 20~MiB array. The array fits inside the 32~MiB L3 cache, yet spans more than twice as many ordinary pages as the 2,048-entry second-level TLB holds, so a load hitting in L3 still stalls whenever its translation misses.
+
+For an array aligned to 2~MiB, the two page counts are
+
+$ (20 "MiB") / (4 "KiB") = "5,120", quad (20 "MiB") / (2 "MiB") = 10. $
+
+Processors usually provide fewer first-level TLB entries for huge pages. Even with 32 entries, huge-page reach is 64~MiB against 256~KiB for the 64 ordinary entries in Section~4, so all ten translations fit with 22 entries free.
+
+A sequential pass consumes 512 doubles before crossing a 4~KiB boundary, whereas scattered indices across 20~MiB cross one on almost every load. The 5,120 page-table entries take 40~KiB and fit in L2, so each TLB miss adds roughly 15 cycles of page-walk latency onto a 45 to 80 cycle L3 hit, though huge pages still fetch the same cache line on a data miss. When all indices stay inside an aligned 128~KiB region, 32 ordinary translations cover the set and huge pages add nothing.
+
+Sparse heaps also pay a memory penalty. Touching 128~KiB inside each of ten separate 2~MiB regions uses 1.25~MiB of data yet commits 20~MiB under huge pages, wasting 18.75~MiB for little gain because those ten stretches need 320 ordinary translations whether packed or scattered, well inside the second-level TLB.
+
+=== Paying for pages before the first request
+
+For a large, dense array, Linux lets a program mark an aligned range for transparent huge pages. At Section~6's 2~µs per ordinary fault, 5,120 small-page faults take roughly 10~ms on the first write; ten huge-page faults take about 370~µs (35~µs of zeroing plus fault overhead apiece) when contiguous memory is free, though fragmented RAM can stall faults in compaction or fall back to small pages.
+
+Servers with strict latency ceilings reserve explicit huge pages at boot and fault them during startup, trading idle RAM for steady latency. Excluding small, short-lived heap allocations from transparent huge pages avoids compaction stalls where translation savings are tiny.
+
+Once a phase finishes, a program may keep the virtual address range of a large private scratch buffer while releasing its physical frames through a discard hint. Its contents are lost and the next write pays fresh faults; discarding only part of a huge page can also split it.
+
+=== When a load waits for storage
+
+When a file of doubles is mapped into memory, access hints tell the kernel what pattern to expect: sequential advice enables read-ahead, random advice suppresses it, and a will-need hint starts fetching chosen ranges ahead of use. On a cold random probe for one eight-byte double, a single 4~KiB page reads 512 times the needed data, and Section~6's default 128~KiB read-ahead fetches 16,384 times as much. Sorting a batch of independent probes by file offset lets nearby probes share a page before eviction, while storing each probe's original index restores the caller's order.
+
+#figure(
+  {
+    set text(size: 8.3pt)
+    set par(justify: false, leading: 0.35em)
+    table(
+      columns: (0.84fr, 1.17fr, 1.16fr, 1.26fr),
+      align: left,
+      inset: (x: 3pt, y: 3.1pt),
+      table.header([*Decision*], [*Buffered I/O*], [*Mapped file*], [*Direct I/O*]),
+      [Working set], [Page cache holds hot data], [Hot pages should fit], [Program sizes its buffer pool],
+      [Write order], [Sync between stages], [Linux may write early], [Order requests and sync],
+      [Errors], [Return value or later `fsync`], [Signal on a failed load], [Status at completion],
+      [Readers], [Copy into each reader's buffer], [Eviction causes TLB shootdowns], [Queue parallel reads into slots],
+      [Best fit], [File scans and appends], [Resident lookup table], [Large random workloads],
+    )
+  },
+  kind: table,
+  caption: [Buffered and mapped files use the page cache. Asynchronous direct I/O uses an application buffer pool.],
+) <tab-file-access>
+
+Buffered #box[I/O] (Table~8.2) copies bytes out of the page cache on every read, yet the program controls where reads block, which locks stay held, and where errors are handled.
+
+Durability ordering separates the paths as well. A database that must persist a new tree node before writing a pointer to it calls `fsync` between explicit writes (direct #box[I/O] skips the page cache and still needs `fsync`). In a shared writable mapping, Section~6 noted that Linux may flush any dirty page early, so a pointer update can reach storage before the node it names.
+
+For an active index larger than RAM, asynchronous direct #box[I/O] puts eviction in the program's own buffer pool, reusing slots without altering page tables or causing TLB shootdowns. Readers must release an old block before the slot is reused, and only a successful completion exposes the new block. Section~6 showed that saturating 900,000 random reads per second at 100~µs each needs 90 independent reads in flight (against 10,000 reads per second for a serial pointer chain). If readers already pin 90 active blocks while 90 more arrive, the pool needs at least 180 slots; fewer slots leave the drive idle waiting for buffers.
+
+== Multicore scaling and NUMA placement
+
+A worker returning a buffer to the pool increments a shared counter of completed reads. Every increment requires exclusive ownership of that cache line (the true sharing of Section~5), so even a relaxed atomic addition serializes across cores.
+
+A once-per-second progress report does not need a global sum on every completion. Giving each worker its own counter removes true sharing, yet packing eight eight-byte counters into one 64-byte line reproduces the false sharing of Section~5.
+
+The C11 declaration below puts each worker's atomic counter on its own 64-byte line; allocate an array of slots with `aligned_alloc` so its base satisfies the 64-byte alignment.
+
+#block(breakable: false)[
+```c
+#include <stdatomic.h>
+
+struct slot {
+    _Alignas(64) _Atomic uint64_t done;
+};
+```
+]
+
+For 32 workers the array grows from 256~bytes (four lines) to 2~KiB (32 lines), so one full read per second moves at most 2~KiB/s. Under Section~5's coherence model, a reader polling after one worker's update refetches only that worker's invalidated 64-byte line (64~MB/s at a million polls per second), whereas all 32 lines miss only when every worker writes between polls, costing 32 coherence handoffs of 20 to 70~ns each, or 0.64 to 2.2~µs serially.
+
+Plain integers suffice when the caller sums them after joining all workers; reading plain fields during updates is a data race in C11. For live reports, each worker increments a local variable and stores it periodically into its aligned atomic slot, while the reporter sums slots with relaxed atomic loads. Because each count lags and slots are sampled at different times, the total is an estimate and tells nothing about when a buffer is safe to reuse.
+
+Cache lines span 32 to 256~bytes across machines, so 64-byte spacing still pairs writers on a 128-byte-line CPU. Reserve padding for the few hot fields written by distinct threads; padding every four-byte index to 64~bytes would multiply scan traffic sixteenfold.
+
+A lock with many spinning threads also belongs on its own cache line, because sharing a line with protected data lets the holder's writes invalidate waiting cores and lets waiters pull the line back from the holder. When contention is rare, keeping a lock beside its data saves a line fill.
+
+=== Publishing a result
+
+Section~5 showed a one-shot release-acquire flag for handing off one result. A reusable single-producer, single-consumer slot needs release-acquire handoffs in both directions so the producer never overwrites a value the consumer is still reading. Before either thread starts, initialize the flag with #box[`atomic_init(&s.full, false)`].
+
+#block(breakable: false)[
+```c
+struct slot_msg {
+    double sum;
+    atomic_bool full;
+};
+
+bool offer(struct slot_msg *s, double sum)
+{
+    if (atomic_load_explicit(
+            &s->full, memory_order_acquire))
+        return false;
+    s->sum = sum;
+    atomic_store_explicit(
+        &s->full, true,
+        memory_order_release);
+    return true;
+}
+
+bool take(struct slot_msg *s, double *out)
+{
+    if (!atomic_load_explicit(
+            &s->full, memory_order_acquire))
+        return false;
+    *out = s->sum;
+    atomic_store_explicit(
+        &s->full, false,
+        memory_order_release);
+    return true;
+}
+```
+]
+
+When `take` observes `true`, its acquire load pairs with `offer`'s release store, so the write to `sum` happens before `*out = s->sum` even though `sum` is an ordinary double. When `take` finishes copying and release-stores `false`, the producer's next acquire load sees the empty slot and can safely store the next sum. Neither function marks `s` as `restrict`, because another thread modifies `s->full` through a separate pointer while the call runs.
+
+=== Which socket supplies a page
+
+Workers that never share a cache line still stall on bandwidth when every page lands on one NUMA node. In Section~5, scanning a 256~GiB array across two sockets dropped from at least 0.69~s to 0.30~s once each socket's threads initialized their own half under Linux's first-touch policy.
+
+Ordinary 4~KiB pages allow alternating aligned 16~KiB matrix rows between sockets, yet a 2~MiB huge page binds 128 such rows to one placement decision. Assigning each socket contiguous strips in multiples of 128 rows on a huge-page boundary prevents cross-socket contention.
+
+First touch acts only when Linux supplies a fresh backing frame. Reusing an old buffer on the opposite socket leaves its pages on the original node, so long-lived pools keep per-node arenas or allocate fresh buffers after work moves.
+
+When both sockets frequently read a small immutable table, a replica on each NUMA node removes cross-link traffic; for writable summaries, combining per-thread slots within each node leaves only two totals to add across sockets. Whenever one thread already meets the latency budget, a serial loop skips both the extra storage and the reduction.
+
+== Feeding GPUs and accelerators efficiently
+
+Suppose the recorder in Section~8.1 scales each sample by a constant before clipping it to a common upper limit, with both constants held in registers. Launching one GPU kernel per operation sends every intermediate product through HBM although nothing else reads it.
+
+For 64 million four-byte samples on the reference GPU (Section~7), each array occupies 256~MB, far larger than its 48~MiB L2. If all products spill to HBM before clipping starts, scaling reads and writes 256~MB and clipping repeats both transfers, costing at least
+
+$ (4 times 256 "MB") / (3 "TB/s") approx 341 "µs." $
+
+#figure(
+  align(center)[
+    #import "../template.typ": mp-block, mp-ram
+    #box(width: 240pt, height: 175pt)[
+      #set text(size: 8.3pt, fill: ink)
+      #set par(justify: false, leading: 0.35em)
+      #let unit(x, y, w, h, tint, name, sub: none) = place(
+        top + left, dx: x, dy: y,
+        mp-block(w, h, tint, name, sub: sub, border: 0.55pt + rule-black),
+      )
+      #for (y, fused) in ((0pt, false), (89pt, true)) {
+        place(top + left, dx: 4pt, dy: y, if fused { [One kernel] } else { [Two kernels] })
+        place(top + left, dx: 80pt, dy: y, box(width: 155pt, align(right)[
+          #if fused { [8~bytes per sample] } else { [16~bytes per sample] }
+        ]))
+        if fused {
+          unit(17pt, y + 13pt, 206pt, 26pt, mp-pastel-tan, [Scale and clip], sub: [Keep the product in a register])
+        } else {
+          unit(17pt, y + 13pt, 91pt, 26pt, mp-pastel-tan, [Scale])
+          unit(132pt, y + 13pt, 91pt, 26pt, mp-pastel-tan, [Clip])
+          unit(73pt, y + 61pt, 94pt, 18pt, mp-pastel-blue, [Temporary in HBM])
+          mp-varrow(94pt, y + 42pt, y + 60pt, both: false)
+          mp-varrow(146pt, y + 60pt, y + 42pt, both: false)
+        }
+        unit(3pt, y + 61pt, 63pt, 18pt, mp-ram, [HBM input])
+        unit(174pt, y + 61pt, 63pt, 18pt, mp-ram, [HBM output])
+        mp-varrow(35pt, y + 60pt, y + 42pt, both: false)
+        mp-varrow(205pt, y + 42pt, y + 60pt, both: false)
+      }
+    ]
+  ],
+  kind: image,
+  caption: [Each arrow transfers four bytes per sample. Fusion removes the two middle transfers.],
+) <fig-fused-clip>
+
+In Figure~8.3 each thread clips its own product while it sits in a register. This _kernel fusion_ halves HBM traffic to 512~MB and lowers the time bound to 171~µs because no other thread depends on that product.
+
+When the clip limit equals the mean of all products, scaling must finish before clipping begins. Recomputing the products during the second pass reads the input twice and writes one output, or 12~bytes per sample (256~µs at 3~TB/s), saving a 256~MB HBM write over storing temporaries.
+
+Fusion also keeps registers occupied longer. If higher register count reduces resident warps per compute unit, the scheduler has less work available during an HBM miss, so check elapsed time alongside HBM bytes rather than assuming lower traffic guarantees higher speed.
+
+=== Changing direction on chip
+
+Section~7 showed why a matrix transpose cannot coalesce both loads and stores directly in HBM: a warp reads a 32-float row in four aligned 32-byte sectors and scatters transposed writes across 32 sectors. Staging a 32-by-32 tile through the on-chip SRAM scratchpad keeps both global transfers coalesced, and declaring `float tmp[32][33]` adds 128~bytes per tile so column reads hit all 32 SRAM banks at once rather than colliding on bank zero.
+
+Matrix multiplication uses the same staging to multiply data reuse. Two unpadded 32-by-32 tiles of four-byte floats occupy 8~KiB of SRAM and deliver 8 operations per byte loaded from HBM; doubling the tile side to 64 doubles reuse to 16 operations per byte, yet quadruples each pair to 32~KiB. Only four such pairs fit in a 128~KiB scratchpad even before row padding or double-buffering the next pair.
+
+=== Sharing weights across requests
+
+Section~7 put the reference GPU's roofline ridge point at 200 operations per byte (600 trillion 16-bit matrix operations per second over 3~TB/s of HBM). How many requests must share one fetch of a weight matrix to reach that point?
+
+Consider one generation step for a batch of $b$ requests, each producing one token through Section~7's 8,192-by-8,192 layer. Each 16-bit weight contributes one multiplication and one addition per request, yielding $2 b$ operations per two-byte weight, or $b$ operations per byte when counting weights alone; the first batch to hit the ridge has 200 requests.
+
+Storing an approximation to each weight in eight bits, or _quantizing_ it, shrinks the matrix from 128~MiB to 64~MiB. At #box[3~TB/s] the GPU fetches twice as many weights per second, so when weights are converted on chip and arithmetic remains at the 16-bit rate, the critical batch falls to 100 requests (ignoring conversion overhead and scale factors).
+
+Counting the 32~KiB of 16-bit inputs and outputs each request also moves raises those thresholds only slightly, to 211 requests for 16-bit weights and 106 for 8-bit weights. Beyond that point, larger batches add latency without lifting throughput past 600 trillion operations per second.
+
+Other layers read per-request state saved from earlier tokens in a _key-value cache_. Reading $W$ bytes of shared weights and $K$ bytes of private cache per request costs $W \/ b + K$ bytes per token. With $W = 128$~MiB and $K = 1$~MiB per sequence, private state matches shared weights at $b = 128$, well before the 200-request ridge, and once $K > W \/ b$, doubling the batch cuts traffic per token by less than a quarter.
+
+=== Overlapping transfers with computation
+
+Moving 256~MB over the 64~GB/s PCIe link takes at least 4~ms, against 171~µs for the fused recorder's HBM traffic. Applying Section~7's two-stream pinned-DMA overlap cuts the batch interval from 4.17~ms to 4~ms, only 4 percent, because PCIe dominates; keeping results on the GPU for subsequent stages (such as the transpose) or sending fewer bytes is the only way past that wall.
+
+Two host-side habits still matter whenever batches cross PCIe. Allocate and reuse pinned host buffers up front or in a loader worker rather than pinning a fresh buffer on the submitting thread right before each copy, which stalls submission on a synchronous CPU copy. Wait for input DMA before refilling a host buffer, and synchronize explicitly after GPU-to-CPU transfers before reading results, because an asynchronous copy call returns before the bytes arrive.
+
+Suppose `gather` runs no faster after reusing its index buffer. Which counter confirms that memory still limits the loop, which level of the hierarchy holds the stall, and how do measurement tools trace the wait back to one source line or struct field?

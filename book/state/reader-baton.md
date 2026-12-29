@@ -1,6 +1,6 @@
 # Cross-Section Narrative Baton
 
-## Earned reader mental model after Sections 1 through 7
+## Earned reader mental model after Sections 1 through 8
 
 **Working assumptions**
 
@@ -42,16 +42,26 @@ Count distinct aligned 32-byte pieces touched by one warp load (`Figure 7.2`). W
 
 Count operations per byte at HBM (`Figure 7.3`). At 600 trillion 16-bit matrix operations/s and 3 TB/s, the ridge point is 200 operations/byte. Vector addition sits at 1/6 (500 billion additions/s), single-token decoding at ~1 (at least 45 µs per layer), and a 1,024-token prompt at 819 (compute-bound); processing 64 tokens at a time reads weights 16 times (2,080 MiB), dropping intensity to 63 and the ceiling to 189 trillion ops/s. Reusable pinned host buffers and separate streams let a free DMA engine copy a batch while the GPU computes on another.
 
-## Active simplifications to unpack next (entering Section 8)
+**Section 8 (What Programmers Can Do)**
 
-Start directly from Section 7's closing question: on a GPU the program decides what stays in the scratchpad, while a CPU cache makes that choice on its own—how large can a tile grow before the cache evicts part of it between two passes? Count distinct cache lines touched between uses, include competing arrays and stores, compare live bytes with usable cache capacity, and show in concrete C code how changing data layout, containers, loop order, allocation, huge pages, synchronization, NUMA first-touch, and GPU kernel fusion/tiling/quantization changes the byte and miss counts. Keep the reference machine assumptions explicit (`4 GHz` CPU, `64-byte` lines, `60 GB/s` DRAM; `100` GPU units at `1.5 GHz`, `32-byte` coalesced sectors, `3 TB/s` HBM, `600` trillion 16-bit matrix ops/s).
+The reader now has eight symptom-driven code playbooks anchored in exact byte, line, and page counts and 15 tested C11 listings:
+- *8.1 Working-set budgeting & streaming stores:* counting distinct lines touched between store and reread (`record` touches 192 lines; full-tile bound 288/512 L1 lines; trial sizes 768, 1,536, 3,072 doubles; 13.4 ms vs. 8.95 ms cold 256 MiB streaming append).
+- *8.2 Struct packing, hot/cold splitting, AoS vs. SoA:* reordering `struct quote` (40 B -> 24 B, 40% fewer lines, `_Static_assert`), splitting a 128-byte order record (128 MB -> 16 MB; 32-bit index padding trap), AoS vs. SoA (`Figure 8.1`, 32 MiB vs. 8 MiB, SIMD vector loads, 256-byte 8-particle groups).
+- *8.3 Contiguous containers:* flat arrays (0.14 ms for 8 MiB of packed keys), swap-erase (`erase`), open-addressed hash tables with tombstones (`contains`) and Swiss-table 16-byte SIMD hash-tag groups, wide B-tree nodes (256 B, height 5, 1,500 ns -> 375 ns, `Table 8.1` noting 8.4 of 9.9 extra bytes are unused leaf pointers), inline short strings, and bump-pointer graph arenas (`struct edge`, `reserve_edge`).
+- *8.4 Loop order, cache blocking & prefetching:* row-major vs. column-major 2,048x2,048 matrix (L1 set conflicts and L2 bits 6–11 conflicts into 512 places), loop interchange (`columns` 512 GiB -> `rows` 64 GiB of L1 fills from B), 32x32 blocking with 260-line padded rows (`blocked`, `Figure 8.2`, 2 GiB fills, 1 MiB A+B L2 reuse), and indirect software prefetching (`gather`, referencing Section 3's 300/12 = 25 upper trial bound and L1 miss slots).
+- *8.5 Allocators & GC traffic:* scratch-buffer reuse (`struct idx_buf`, `prepare`, geometric growth), three-tier allocators (per-CPU size-class caches, central batching, OS page runs, huge-page splitting), and tracing/generational GC traffic (256 MiB/s churn -> 4 traces/s; 512 MiB/s pointer-graph scans vs. pointer-free integer indices; stack escape and pooling large arrays).
+- *8.6 Huge pages, hints & I/O paths:* 20 MiB TLB reach (5,120 vs. 10 pages, 64 MiB huge-page L1 reach, ~15-cycle L2 page walks, 10 ms vs. 370 µs fault time, sparse 18.75 MiB waste), access/discard hints (128 KiB read-ahead = 16,384x), `Table 8.2` (buffered vs. mapped vs. direct I/O), early dirty writeback in mappings, and 180-slot async direct I/O buffer pools.
+- *8.7 Multicore & NUMA placement:* `_Alignas(64) _Atomic uint64_t` per-worker counters (`struct slot`, 64 MB/s single-update refetch vs. 32 coherence handoffs = 0.64–2.2 µs), reusable two-way release/acquire slot (`struct slot_msg`, `offer`/`take`), and NUMA huge-page 128-row strip boundaries, recycled buffers, and per-node read-only replicas.
+- *8.8 GPU & accelerator tuning:* kernel fusion (`Figure 8.3`, 341 µs -> 171 µs; recomputation 256 µs), padded `float tmp[32][33]` SRAM tiles and 8 vs. 16 ops/B matrix tile reuse, batching to the 200 ops/B ridge (211 at 16-bit, 106 quantized at 8-bit) and key-value cache limits ($W/b + K$, $b=128$ at 128 MiB/1 MiB), and PCIe dominance (4.17 ms -> 4 ms, 4%) plus reusable pinned buffers and explicit synchronization.
+
+## Active simplifications to unpack next (entering Section 9)
+
+Start directly from Section 8's closing question: suppose `gather` runs no faster after reusing its index buffer—which counter confirms that memory still limits the loop, which level of the hierarchy holds the stall, and how do measurement tools trace the wait back to one source line or struct field? Organize Section 9 strictly around those three diagnostic questions across Linux `perf` (top-down stall analysis and precise load-latency sampling), coherence/NUMA inspection (`perf c2c`, `numastat`, `numa_maps`), and layout/heap/GPU profiling (`pahole`, `heaptrack`, `DHAT`, GPU roofline profilers), ending with a clean concluding synthesis for the entire paper.
 
 ## Open forward promises
 
-Section 8 applies the model in code to data layout, containers, blocking, allocation, huge pages, I/O, multicore and NUMA scaling, and GPU kernels. Reuse the matrix example for tiling and the two streams for overlap. Fusion and narrower values still need a byte count.
-
-Section 9 tests whether memory limits performance, which level stalls, and which source line or field accounts for the cost.
+Section 9 tests whether memory limits performance, which level stalls, and which source line or field accounts for the cost, closing the paper by turning Sections 1–8 into a repeatable measurement loop.
 
 ## Style and abbreviation rules
 
-Each paragraph must change a prediction, calculation, explanation, or decision. Keep the voice direct, vary the pace, and connect by concept. Use the allowlist in prose and figures. Expand new abbreviations once and spell out rare ones. Keep top-level titles in title case, subheadings and captions in sentence case, and periods on captions. Avoid em dashes, bold prose, vendor lists, reassurance, and unsupported percentages. Apply `unslop` and `avoid-ai-writing`. Run `python3 tools/check_prose.py --strict-abbreviations --check-budgets book/chapters/*.typ`.
+Each paragraph must change a prediction, calculation, explanation, or decision. Keep the voice direct, vary the pace, and connect by concept. Use the allowlist (`book/abbreviations.txt`) in prose and figures. Expand new abbreviations once and spell out rare ones—do NOT dump unallowlisted acronyms (`HITM`, `PEBS`, `IBS`, `SPE`, `VSZ`, `RSS`, `PSS`, `USS`, `DWARF`, `BTF`, `CTF`, `TMA`, `CPI`, `IPC`, `IPC` etc.) when plain English is clearer! Keep top-level titles in title case, subheadings and captions in sentence case, and periods on captions. Avoid em dashes, bold prose, vendor lists, reassurance, and unsupported percentages. Apply `unslop` and `avoid-ai-writing`. Run `python3 tools/check_prose.py --strict-abbreviations --check-budgets book/chapters/*.typ`.

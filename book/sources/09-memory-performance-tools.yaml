@@ -76,7 +76,7 @@ sources:
       - "Out-of-order execution blurs the link between an event and an instruction. When the counter interrupt is delivered, the program has already moved on. Sampling one marked instruction, as AMD's instruction-based sampling does, avoids this."
       - "Linux perf has been part of the kernel source since version 2.6.31 (2009). One tool gives access to counting (stat), sampling (record, report, annotate) and live display (top), through one system call and a memory-mapped buffer."
       - "Valgrind takes the opposite approach. It translates the program and runs it on a synthetic CPU, so it sees every memory access exactly but runs far slower: Memcheck typically makes a program 20 to 30 times slower. Use it for exact answers on small inputs, and counters for real workloads."
-    attribution_text: "Adapted from the Wikipedia articles 'Hardware performance counter' (https://en.wikipedia.org/wiki/Hardware_performance_counter), 'Perf (Linux)' (https://en.wikipedia.org/wiki/Perf_(Linux)) and 'Valgrind' (https://en.wikipedia.org/wiki/Valgrind) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+    attribution_text: "Adapted from the Wikipedia articles 'Hardware performance counter' (https://en.wikipedia.org/wiki/Hardware_performance_counter), 'Perf (Linux)' (https://en.wikipedia.org/wiki/Perf_(Linux)) and 'Valgrind' (https://en.wikipedia.org/wiki/Valgrind) by Wikipedia contributors, used under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "rocm-compute-profiler-roofline-2025"
     mode: "adapt_prose"
