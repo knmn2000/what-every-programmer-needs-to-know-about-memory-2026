@@ -275,15 +275,19 @@
         [
           #set par(justify: false, leading: 0.52em)
           #set text(size: 8.6pt)
-          #list(
-            ..adapted.map(src => {
-              if src.attribution_text.contains(src.license) or src.attribution_text.contains("licensed under") {
-                [#src.attribution_text]
-              } else {
-                [#src.attribution_text (#src.license)]
-              }
-            }),
-          )
+          #let items = adapted.map(src => {
+            if (
+              src.attribution_text.contains(src.license)
+              or src.attribution_text.contains("licensed under")
+              or src.attribution_text.contains("used under")
+              or src.attribution_text.contains("dedicated to the public domain")
+            ) {
+              src.attribution_text
+            } else {
+              src.attribution_text + " (" + src.license + ")"
+            }
+          }).dedup()
+          #list(..items.map(item => [#item]))
         ]
       }
     }

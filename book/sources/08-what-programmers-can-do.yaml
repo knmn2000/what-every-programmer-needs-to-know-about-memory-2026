@@ -90,7 +90,7 @@ sources:
       - "Do not hardcode 64. Cache lines range from 32 to 256 bytes across machines, and Linux lists the local value under /sys/devices/system/cpu/cpu0/cache/."
       - "The parallel fastpath, seen in memory allocators: each CPU keeps a small private pool and touches the shared global pool only when its own is empty or too full. Pure partitioning would fail when one thread allocates and another frees, because memory would pile up on the freeing side. The global pool lets it flow back in batches, so the cost of the shared lock is spread over many operations."
       - "First ask whether parallelism is needed at all. If one thread is fast enough, the sequential program is easier to write and to trust."
-    attribution_text: "Adapted from the text of Is Parallel Programming Hard, And, If So, What Can You Do About It? edited by Paul E. McKenney (https://mirrors.edge.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html), used under CC BY-SA 3.0 United States. Text has been changed. No GPL-licensed source code from the book is reproduced."
+    attribution_text: "Adapted from the text of Is Parallel Programming Hard, And, If So, What Can You Do About It? edited by Paul E. McKenney (https://mirrors.edge.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html), used under CC BY-SA 3.0 United States (https://creativecommons.org/licenses/by-sa/3.0/us/). Text has been changed. No GPL-licensed source code from the book is reproduced."
 
   - id: "leijen-mimalloc-2026"
     mode: "adapt_prose"
@@ -180,7 +180,7 @@ sources:
       - "Go's collector does not move objects, so the layout chosen at allocation is the layout the program keeps. This differs from compacting collectors, which can restore locality."
       - "Pointers cost work. The collector does not scan memory that has no pointers, so replacing pointers by indices, or placing pointer fields first in a struct, reduces its work even when the byte count stays the same."
       - "The cheapest allocation is the one that never reaches the heap. Escape analysis keeps a value on the stack when the compiler can prove that it does not outlive the function. Compiling with -gcflags=-m=3 prints those decisions."
-    attribution_text: "Adapted from 'A Guide to the Go Garbage Collector' by The Go Authors (https://go.dev/doc/gc-guide), used under CC BY 4.0. Text has been changed."
+    attribution_text: "Adapted from 'A Guide to the Go Garbage Collector' by The Go Authors (https://go.dev/doc/gc-guide), used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Text has been changed."
 
   - id: "microsoft-dotnet-gc-loh-2026"
     mode: "adapt_prose"
@@ -197,7 +197,7 @@ sources:
       - "After a collection the survivors are slid together. This removes the holes and keeps neighbours next to each other, at the price of copying them and updating every reference."
       - "Copying big objects costs too much, so .NET puts objects of 85,000 bytes or more on a separate large object heap. That heap is collected only with generation 2 and is normally swept, not compacted, so it can fragment."
       - "The practical result: allocating large temporary arrays in a loop triggers full collections. Rent the buffers from a pool and reuse them."
-    attribution_text: "Adapted from the .NET documentation, 'Fundamentals of garbage collection' (https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals) and 'The large object heap on Windows systems' (https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap), by Microsoft and contributors, used under CC BY 4.0. Text has been changed."
+    attribution_text: "Adapted from the .NET documentation, 'Fundamentals of garbage collection' (https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals) and 'The large object heap on Windows systems' (https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap), by Microsoft and contributors, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Text has been changed."
 
   - id: "scaling-book-batching-tiling-2025"
     mode: "adapt_prose"
@@ -264,7 +264,7 @@ sources:
       - "Mapping suits a data set that fits in memory and is mostly read. It is a poor choice when the data is larger than memory and needs high throughput, when writes must reach disk in a certain order, or when an I/O error must be handled in one place. A mapped file reports such an error as a SIGBUS signal at whatever line touched the page."
       - "Hints such as MADV_RANDOM matter. The default for mapped files assumes some sequential access and reads neighbouring pages too, which wastes most of the bandwidth of a random workload."
       - "For large data sets on fast SSDs, the authors recommend explicit I/O with a buffer pool managed by the program. It decides what to evict, can issue many requests at once, and avoids the TLB shootdowns that page eviction causes on many-core machines."
-    attribution_text: "Adapted from 'Are You Sure You Want to Use MMAP in Your Database Management System?' by Andrew Crotty, Viktor Leis and Andrew Pavlo, CIDR 2022 (https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf), used under CC BY 4.0. Text has been changed."
+    attribution_text: "Adapted from 'Are You Sure You Want to Use MMAP in Your Database Management System?' by Andrew Crotty, Viktor Leis and Andrew Pavlo, CIDR 2022 (https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf), used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Text has been changed."
 
   - id: "wikipedia-soa-alignment-2026"
     mode: "adapt_prose"
@@ -283,7 +283,7 @@ sources:
       - "On a GPU, SoA also helps the coalescer, because neighbouring threads reading the same field read neighbouring words."
       - "Data-oriented design makes this a habit. Object-oriented code is organized by what a thing is; data-oriented code is organized by which data is processed together, so the layout follows the loops."
       - "Alignment rule: a field of size n sits at an offset that is a multiple of its alignment, and the struct is padded at the end so that the next array element is aligned as well. Placing fields from largest to smallest alignment leaves the least padding."
-    attribution_text: "Adapted from the Wikipedia articles 'AoS and SoA' (https://en.wikipedia.org/wiki/AoS_and_SoA), 'Data-oriented design' (https://en.wikipedia.org/wiki/Data-oriented_design) and 'Data structure alignment' (https://en.wikipedia.org/wiki/Data_structure_alignment) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+    attribution_text: "Adapted from the Wikipedia articles 'AoS and SoA' (https://en.wikipedia.org/wiki/AoS_and_SoA), 'Data-oriented design' (https://en.wikipedia.org/wiki/Data-oriented_design) and 'Data structure alignment' (https://en.wikipedia.org/wiki/Data_structure_alignment) by Wikipedia contributors, used under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "wikipedia-containers-regions-2026"
     mode: "adapt_prose"
@@ -301,7 +301,7 @@ sources:
       - "Why wide nodes beat binary nodes: to find one record among a million, a binary search looks at about 20 places. A tree whose nodes hold 100 keys looks at 3 nodes. If the cost is fetching the node and not comparing keys, that is nearly seven times less work. B-trees were designed for disks, and the same arithmetic applies to cache lines."
       - "A region, or arena, allocates by advancing a pointer within a block and frees everything in one step. It fits data with one shared end of life: one request, one frame, one compiler pass."
       - "The weakness of regions is the same rule. Nothing can be freed early, so a region that lives too long holds dead data. Real programs often use a region for each phase and an ordinary heap for the rest."
-    attribution_text: "Adapted from the Wikipedia articles 'Open addressing' (https://en.wikipedia.org/wiki/Open_addressing), 'B-tree' (https://en.wikipedia.org/wiki/B-tree) and 'Region-based memory management' (https://en.wikipedia.org/wiki/Region-based_memory_management) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+    attribution_text: "Adapted from the Wikipedia articles 'Open addressing' (https://en.wikipedia.org/wiki/Open_addressing), 'B-tree' (https://en.wikipedia.org/wiki/B-tree) and 'Region-based memory management' (https://en.wikipedia.org/wiki/Region-based_memory_management) by Wikipedia contributors, used under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "wikipedia-loop-tiling-prefetch-2026"
     mode: "adapt_prose"
@@ -319,7 +319,7 @@ sources:
       - "A cache-oblivious algorithm has no block size in it. It splits the problem in half again and again, and at some depth the piece fits in L1, a little earlier in L2, and earlier still in L3. One program is close to optimal for every level, although a tuned blocked version is often faster in practice."
       - "Three questions to ask of any prefetch. Coverage: how many of the misses did it remove? Accuracy: how many of the prefetched lines were used? Timeliness: did the line arrive before it was needed and stay until then?"
       - "Prefetch distance is arithmetic. If a prefetch takes 12 cycles to complete and one iteration takes 3, prefetch 4 iterations ahead."
-    attribution_text: "Adapted from the Wikipedia articles 'Loop nest optimization' (https://en.wikipedia.org/wiki/Loop_nest_optimization), 'Loop interchange' (https://en.wikipedia.org/wiki/Loop_interchange), 'Cache-oblivious algorithm' (https://en.wikipedia.org/wiki/Cache-oblivious_algorithm) and 'Cache prefetching' (https://en.wikipedia.org/wiki/Cache_prefetching) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+    attribution_text: "Adapted from the Wikipedia articles 'Loop nest optimization' (https://en.wikipedia.org/wiki/Loop_nest_optimization), 'Loop interchange' (https://en.wikipedia.org/wiki/Loop_interchange), 'Cache-oblivious algorithm' (https://en.wikipedia.org/wiki/Cache-oblivious_algorithm) and 'Cache prefetching' (https://en.wikipedia.org/wiki/Cache_prefetching) by Wikipedia contributors, used under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "wikipedia-working-set-numa-2026"
     mode: "adapt_prose"
@@ -337,7 +337,7 @@ sources:
       - "False sharing can be dramatic. In the article's demonstration on an AMD Ryzen 9 7950X, threads incrementing separate bytes on one cache line needed about 470 times more computing time than threads whose bytes were on separate lines."
       - "Padding is the usual repair, and it has a price: each padded item takes a full line, so apply it to the few items written by different threads, not to a whole array."
       - "On a NUMA machine each socket has its own memory, and reaching another socket's memory is slower. Extra sockets add bandwidth only when data is spread so that each thread mostly uses local memory."
-    attribution_text: "Adapted from the Wikipedia articles 'Working set' (https://en.wikipedia.org/wiki/Working_set), 'False sharing' (https://en.wikipedia.org/wiki/False_sharing) and 'Non-uniform memory access' (https://en.wikipedia.org/wiki/Non-uniform_memory_access) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+    attribution_text: "Adapted from the Wikipedia articles 'Working set' (https://en.wikipedia.org/wiki/Working_set), 'False sharing' (https://en.wikipedia.org/wiki/False_sharing) and 'Non-uniform memory access' (https://en.wikipedia.org/wiki/Non-uniform_memory_access) by Wikipedia contributors, used under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "drepper-cpumemory-2007-ch6-cache-facts"
     mode: "facts_only"
