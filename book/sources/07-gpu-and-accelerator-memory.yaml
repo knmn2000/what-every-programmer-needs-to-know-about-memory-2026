@@ -23,7 +23,7 @@ sources:
       - "Transformer inference contains both regimes. Processing the prompt (prefill) reuses each weight across many tokens and is usually compute-bound. Generating one token at a time reads the whole key-value cache for a tiny amount of arithmetic, an attention intensity near 1, and is always bandwidth-bound."
       - "Peak figures need checking before use. A FLOP rate marked with an asterisk for sparsity on a vendor sheet is twice the dense rate, and well-tuned code tends to reach roughly 80 to 85 percent of the dense peak."
       - "The host link is far slower than device memory. The book gives a TPU v4 PCIe rate of about 16 GB/s in each direction, close to 100 times slower than its HBM, so data that crosses the link every step sets the step time."
-    attribution_text: "Adapted from How to Scale Your Model by Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson and Reiner Pope, with the GPU chapter by Jacob Austin, Swapnil Patil, Adam Paszke and Reiner Pope (https://jax-ml.github.io/scaling-book/), used under the MIT License. Copyright (c) 2022 Maruan Al-Shedivat; Copyright (c) 2025 Google LLC."
+    attribution_text: "Adapted from How to Scale Your Model by Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson and Reiner Pope, with the GPU chapter by Jacob Austin, Swapnil Patil, Adam Paszke and Reiner Pope (https://jax-ml.github.io/scaling-book/), used under the MIT License (https://github.com/jax-ml/scaling-book/blob/main/LICENSE). Copyright (c) 2022 Maruan Al-Shedivat; Copyright (c) 2025 Google LLC."
 
   - id: "amd-hip-docs-2026"
     mode: "adapt_prose"
@@ -47,7 +47,7 @@ sources:
       - "Pinned (page-locked) host memory cannot be moved or paged out, so the device can copy from it directly. Transfers can be up to three times faster than from ordinary pageable memory. The cost is host RAM the operating system can no longer reclaim."
       - "Most GPUs have two copy (DMA) engines, so one transfer in each direction can run while kernels execute. On a multi-socket host, allocate the host buffer on the NUMA node nearest the GPU."
       - "CDNA 3 and CDNA 4 add a data movement engine that copies strided tiles from HBM into the scratchpad in the background. One warp issues the copy, computes on the previous tile, and synchronizes only when it needs the next one."
-    attribution_text: "Adapted from the HIP documentation (https://github.com/ROCm/hip/tree/develop/docs) by Advanced Micro Devices, Inc. and contributors, used under the MIT License. Copyright (c) Advanced Micro Devices, Inc."
+    attribution_text: "Adapted from the HIP documentation (https://github.com/ROCm/hip/tree/develop/docs) by Advanced Micro Devices, Inc. and contributors, used under the MIT License (https://github.com/ROCm/hip/blob/develop/LICENSE.md). Copyright (c) Advanced Micro Devices, Inc."
 
   - id: "rocm-compute-profiler-lds-2025"
     mode: "adapt_prose"
@@ -63,7 +63,7 @@ sources:
       - "The same load takes 2 cycles, because 32 banks of 4 bytes deliver 128 bytes per cycle and the instruction covers 256."
       - "The documentation then makes two work-items hit one bank on purpose. The load goes from 2 cycles to 3, and the profiler reports exactly 1 cycle of bank conflict. Adding work-items one at a time shows the conflict cycles climb, which makes a clean experiment for a book benchmark."
       - "The worst case is 32 accesses to one bank, where only one cycle in 32 is productive. This is why the profiler's bank-conflict rate has a ceiling of 96.875 percent (31/32) and never reaches 100."
-    attribution_text: "Adapted from the ROCm Compute Profiler documentation (https://github.com/ROCm/rocprofiler-compute/tree/amd-staging/docs) by Advanced Micro Devices, Inc., used under the MIT License. Copyright (c) 2021-2025 Advanced Micro Devices, Inc."
+    attribution_text: "Adapted from the ROCm Compute Profiler documentation (https://github.com/ROCm/rocprofiler-compute/tree/amd-staging/docs) by Advanced Micro Devices, Inc., used under the MIT License (https://github.com/ROCm/rocprofiler-compute/blob/amd-staging/LICENSE). Copyright (c) 2021-2025 Advanced Micro Devices, Inc."
 
   - id: "pytorch-pinned-memory-2024"
     mode: "adapt_prose"
@@ -80,7 +80,7 @@ sources:
       - "An asynchronous copy returns control to the CPU before the bytes have arrived. Sending many tensors this way is usually faster than one at a time even from pageable memory, because the program synchronizes once at the end and not after each copy."
       - "A copy overlaps with GPU computation only when three things hold: the device has a free copy engine, the copy is issued on a different stream from the kernels, and the source is pinned."
       - "The hazard: after an asynchronous copy from the GPU to the CPU, the host buffer may still hold old bytes. Reading it before synchronizing gives wrong values without any error. Overwriting a pinned source before the send completes corrupts the transfer in the same silent way."
-    attribution_text: "Adapted from 'A guide on good usage of non_blocking and pin_memory() in PyTorch' by Vincent Moens (https://github.com/pytorch/tutorials/blob/main/intermediate_source/pinmem_nonblock.py), used under the BSD 3-Clause License. Copyright (c) PyTorch contributors."
+    attribution_text: "Adapted from 'A guide on good usage of non_blocking and pin_memory() in PyTorch' by Vincent Moens (https://github.com/pytorch/tutorials/blob/main/intermediate_source/pinmem_nonblock.py), used under the BSD-3-Clause License (https://github.com/pytorch/tutorials/blob/main/LICENSE). Copyright (c) PyTorch contributors."
 
   - id: "wikipedia-hbm-interconnects-2026"
     mode: "adapt_prose"
@@ -100,7 +100,7 @@ sources:
       - "NVLink is NVIDIA's direct link between GPUs, and between GPU and CPU on some products. It exists because PCI Express is one to two orders of magnitude slower than HBM. Wikipedia lists the sixth generation at 3.6 TB/s per GPU, both directions added together."
       - "Integrated GPUs and unified-memory machines share one DRAM pool with the CPU. Nothing has to be copied across a link, but the GPU gets the bandwidth of system memory, not of HBM, and CPU and GPU traffic compete for it."
       - "Direct memory access (DMA) is a copy done by a device engine. The processor describes the transfer, does other work, and is told when it finishes. Host-to-GPU transfers use the same idea."
-    attribution_text: "Adapted from the Wikipedia articles 'High Bandwidth Memory' (https://en.wikipedia.org/wiki/High_Bandwidth_Memory), 'PCI Express' (https://en.wikipedia.org/wiki/PCI_Express), 'NVLink' (https://en.wikipedia.org/wiki/NVLink), 'Shared graphics memory' (https://en.wikipedia.org/wiki/Shared_graphics_memory) and 'Direct memory access' (https://en.wikipedia.org/wiki/Direct_memory_access) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+    attribution_text: "Adapted from the Wikipedia articles 'High Bandwidth Memory' (https://en.wikipedia.org/wiki/High_Bandwidth_Memory), 'PCI Express' (https://en.wikipedia.org/wiki/PCI_Express), 'NVLink' (https://en.wikipedia.org/wiki/NVLink), 'Shared graphics memory' (https://en.wikipedia.org/wiki/Shared_graphics_memory) and 'Direct memory access' (https://en.wikipedia.org/wiki/Direct_memory_access) by Wikipedia contributors, used under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "wikipedia-simt-roofline-scratchpad-2026"
     mode: "adapt_prose"
@@ -119,7 +119,7 @@ sources:
       - "Lower ceilings can be drawn under the roof. Bandwidth ceilings show what is reachable without a given memory optimization, and compute ceilings show what is reachable without vector or parallel execution. The nearest ceiling above a measured point is the next thing to fix."
       - "Intensity is not purely a property of the algorithm. Cache misses add traffic, so the same code moves left on the chart when its working set stops fitting."
       - "A scratchpad is fast on-chip memory with its own addresses and explicit copies, usually made by DMA. A cache guesses what to keep, while a scratchpad keeps what the program put there. The timing is predictable and there is no tag or coherence hardware. In exchange, the program must be tuned to a particular size, which is why scratchpads are common in accelerators, embedded chips and consoles such as the Cell-based PlayStation 3, and rare in general-purpose CPUs."
-    attribution_text: "Adapted from the Wikipedia articles 'Single instruction, multiple threads' (https://en.wikipedia.org/wiki/Single_instruction,_multiple_threads), 'Roofline model' (https://en.wikipedia.org/wiki/Roofline_model) and 'Scratchpad memory' (https://en.wikipedia.org/wiki/Scratchpad_memory) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+    attribution_text: "Adapted from the Wikipedia articles 'Single instruction, multiple threads' (https://en.wikipedia.org/wiki/Single_instruction,_multiple_threads), 'Roofline model' (https://en.wikipedia.org/wiki/Roofline_model) and 'Scratchpad memory' (https://en.wikipedia.org/wiki/Scratchpad_memory) by Wikipedia contributors, used under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "nvidia-cuda-memory-2026-facts"
     mode: "facts_only"
@@ -158,3 +158,15 @@ sources:
       - "Rubin GPU: 288 GB HBM4 at 19.2 TB/s; NVLink 3 TB/s. Vera Rubin superchip (2 GPUs + 1 CPU): 576 GB HBM4 at 38.5 TB/s; NVLink 6 TB/s; NVLink-C2C 1.8 TB/s; LPDDR5X capacity 1.5 TB maximum."
       - "Discrepancy to resolve before print: the NVIDIA table gives sixth-generation NVLink as 3 TB/s per Rubin GPU (216 TB/s per 72-GPU rack), while Wikipedia gives 3.6 TB/s per GPU and 260 TB/s per rack. Prefer the vendor table and date the figure."
       - "Derived trend from the figures above: from H100 to Rubin, device memory bandwidth rose by a factor of 5.7 (3.35 to 19.2 TB/s) and capacity by 3.6 (80 to 288 GB)."
+
+  - id: "gpu-microbenchmark-latencies-2025-facts"
+    mode: "facts_only"
+    title: "Microbenchmarking Modern GPU Memory Hierarchies (arXiv:2501.12084)"
+    authors: "Academic authors"
+    year: 2025
+    url: "https://arxiv.org/html/2501.12084v1"
+    license: "All Rights Reserved"
+    license_verified_at: "arXiv preprint (2025)"
+    sections_informed: ["7.2"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Microbenchmarks across recent datacenter GPUs measure shared SRAM scratchpad latency near 29 to 30 cycles, L2 cache latency roughly 203 to 502 cycles, and device HBM latency roughly 566 to 656 cycles."

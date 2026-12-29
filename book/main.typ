@@ -19,6 +19,7 @@
     yaml("sources/04-virtual-memory.yaml"),
     yaml("sources/05-multicore-coherence-ordering-numa.yaml"),
     yaml("sources/06-os-and-storage-boundary.yaml"),
+    yaml("sources/07-gpu-and-accelerator-memory.yaml"),
   ),
 )
 
@@ -28,3 +29,4 @@
 #include "chapters/04-virtual-memory.typ"
 #include "chapters/05-multicore-coherence-ordering-numa.typ"
 #include "chapters/06-os-and-storage-boundary.typ"
+#include "chapters/07-gpu-and-accelerator-memory.typ"

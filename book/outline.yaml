@@ -202,7 +202,7 @@ chapters:
     file: "chapters/07-gpu-and-accelerator-memory.typ"
     sources_file: "sources/07-gpu-and-accelerator-memory.yaml"
     title: "GPU and Accelerator Memory"
-    status: "planned"
+    status: "drafted"
     target_words: 2800
     share_of_book: "9.5%"
     reader_goal: "Understand how GPUs hide hundreds of cycles of memory latency by switching across thousands of threads, why coalescing and on-chip SRAM scratchpads dominate kernel speed, and how rooflines separate bandwidth-bound from compute-bound work."
@@ -214,14 +214,14 @@ chapters:
     skip_guidance: "Essential for machine-learning, graphics, and scientific-compute developers."
     sections:
       - id: "7.1"
-        title: "Throughput Latency Hiding vs. CPU Caches"
-        summary: "Why GPUs trade large caches and out-of-order windows for massive register files and zero-overhead thread-group switching."
+        title: "Hiding the latency of a load"
+        summary: "Why GPUs trade large caches and out-of-order windows for large register files, zero-overhead warp switching, and occupancy via Little's Law."
       - id: "7.2"
-        title: "The Accelerator Memory Hierarchy and Coalescing"
-        summary: "Registers, explicit SRAM scratchpads, shared L2, stacked HBM, coalesced vs. strided group loads, and scratchpad bank conflicts."
+        title: "The accelerator memory hierarchy and coalescing"
+        summary: "Registers, explicit SRAM scratchpads, shared L2, stacked HBM, 32-byte coalesced vs. strided warp transactions, and scratchpad bank conflicts."
       - id: "7.3"
-        title: "Arithmetic Intensity, Rooflines, and Host Transfers"
-        summary: "Quantitative roofline ridge point, why decoding is bandwidth-bound while matrix tiling is compute-bound, and pinned DMA vs. coherent host links."
+        title: "Arithmetic intensity, rooflines, and host transfers"
+        summary: "Quantitative roofline ridge point, why decoding and small batches are bandwidth-bound while large tiled products reach compute peak, and pinned DMA overlap."
 
   - number: 8
     slug: "08-what-programmers-can-do"
