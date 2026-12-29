@@ -211,4 +211,4 @@ sources:
     license_verified_at: "CXL Consortium specification, Linux GPL-2.0 docs, and arXiv preprint (2024)"
     sections_informed: ["5.4"]
     explanatory_insights:
-      - "Two-Agent Clean-Room factual brief. PCIe 5.0 x16 provides 64 GB/s raw unidirectional signaling and 63.02 GB/s after 128b/130b encoding before protocol and controller overheads; measured CXL 2.0 expanders typically sustain roughly 18 to 52 GB/s. When configured via DAX as system RAM, Linux exposes a CXL expander as a CPU-less memory-only NUMA node."
+      - "Two-Agent Clean-Room factual brief. PCIe 5.0 x16 provides 64 GB/s raw unidirectional signaling and 63.02 GB/s after 128b/130b encoding before protocol and controller overheads; Liu et al. (arXiv:2409.14317) measured roughly 18 to 52 GB/s across four CXL 1.1 Type 3 expanders. When configured via DAX as system RAM, Linux exposes a CXL expander as a CPU-less memory-only NUMA node."

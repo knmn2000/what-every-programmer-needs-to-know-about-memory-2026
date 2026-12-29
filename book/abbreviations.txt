@@ -1,0 +1,67 @@
+# Canonical allowlist of abbreviations and acronyms permitted in body prose and figure labels.
+# Any uppercase/mixed-case abbreviation not listed here fails `tools/check_prose.py`.
+# Keep this list tight (~25-35 core domain fundamentals). Spell everything else out in plain English.
+
+# Core computer architecture & memory fundamentals
+CPU
+GPU
+RAM
+DRAM
+SRAM
+L1
+L2
+L3
+TLB
+NUMA
+HBM
+DMA
+NVMe
+PCIe
+ECC
+LRU
+DDR5
+CXL
+MESI
+IOMMU
+
+# Platform architectures (use only where program behavior differs)
+x86
+x86-64
+ARM64
+RISC-V
+
+# Operating system, storage, & programming fundamentals (Sections 6-9)
+OS
+VM
+I/O
+API
+THP
+OOM
+PSI
+GC
+SIMD
+AoS
+SoA
+C11
+
+# Standard units & identifiers
+KiB
+MiB
+GiB
+TiB
+KB
+MB
+GB
+TB
+GHz
+MHz
+GT/s
+GB/s
+TB/s
+FLOP/s
+MIT
+CC
+BY
+SA
+URL
+POSIX
