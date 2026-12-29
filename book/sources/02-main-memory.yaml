@@ -1,5 +1,5 @@
 chapter: "02-main-memory"
-title: "Main memory"
+title: "Main Memory"
 sources:
   - id: "litedram-manual-2024"
     mode: "adapt_prose"

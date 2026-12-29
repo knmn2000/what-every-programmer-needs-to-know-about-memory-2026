@@ -1,377 +1,510 @@
-#import "../template.typ": envelope-calc, diag-box, diag-link, accent, accent-soft, accent-border, ink, ink-muted, rule-muted, rule-mid, surface-tint
+#import "../template.typ": (
+  ink, ink-muted, rule-black, rule-mid, rule-muted,
+  mp-cpu, mp-cache, mp-ctrl, mp-pastel-green, mp-pastel-tan, mp-pastel-blue, mp-pastel-purple, mp-red,
+  mp-block, mp-harrow, mp-varrow, mp-head, ckt-dot, ckt-ground, wf-hex, wf-clock,
+)
 
-= Main memory
+= Main Memory
 
-Chapter 1 treated main memory as a black box with two contrasting habits. Ask it for one unexpected address, and your processor core stalls for roughly 75 nanoseconds, sitting through more than a thousand empty instruction slots. Stream sequentially across an array, and those very same memory chips pour data across the bus at tens of gigabytes per second. On the surface, those two numbers look like they belong to different machines.
+Before we examine CPU caches and software data layouts, it helps to look inside physical RAM chips and the protocol that connects them to the memory controller. The following subsections examine storage cells at a logic level and trace how modern DRAM organizes rows, banks, and high-speed buses. These details matter because they explain why access order changes sustained memory throughput by more than an order of magnitude. Readers eager to move directly to software-visible rules can read Section 2.1.3 and jump ahead to Section 2.4.
 
-Seeing why one physical device behaves both ways requires opening up the memory chips just far enough to watch how bits are stored, wired into grids, and read out in bursts. We will stay at a clean logic level and skip the analog circuit details that only chip designers need. Readers eager to reach CPU caches right away can read Section 2.1, jump to the software rules in Section 2.4, and move on to Chapter 3, flipping back whenever row buffers or memory channels come up later. Spending twenty minutes inside a DRAM bank, though, removes the guesswork from memory slowdowns you will meet in production.
+== Why Computers Use Both SRAM and DRAM
 
-== Why computers use both SRAM and DRAM
+Many RAM technologies have come and gone over the history of computing, most of which have been obsolete for decades. Modern general-purpose machines rely on two volatile technologies side by side: static RAM (SRAM) inside the processor package and dynamic RAM (DRAM) on the main-memory channels. SRAM is much faster and requires a simpler access interface. Why not build all main memory out of SRAM? As noted in Section 1.2, the obstacle is cost per bit, both in silicon die area and in continuous static power. Looking at a single bit of storage in each technology shows where both differences come from.
 
-Chapter 1 gave the economic reason computers pair small SRAM caches with large DRAM main memory: die area and cost. Placing one bit of each side by side in @fig-sram-dram shows why dropping from six transistors to one changes everything about how main memory behaves.
+=== Static RAM
 
-#figure(
-  block(
-    width: 100%,
-    inset: (x: 8pt, y: 10pt),
-    radius: 3pt,
-    fill: white,
-    stroke: 0.6pt + rule-muted,
-  )[
-    #grid(
-      columns: (1fr, 1fr),
-      gutter: 10pt,
-      // Left panel: 6T SRAM cell
-      block(
-        width: 100%,
-        inset: (x: 6pt, y: 8pt),
-        radius: 2.5pt,
-        fill: surface-tint,
-        stroke: 0.5pt + rule-muted,
-      )[
-        #align(center)[
-          #text(font: "DejaVu Sans", size: 8pt, weight: "bold", fill: ink)[(a) 6-transistor SRAM cell]
-          #linebreak()
-          #text(font: "DejaVu Sans", size: 6.7pt, fill: ink-muted)[Fast, stable latch · bulky silicon footprint]
-        ]
-        #v(4pt)
-        #align(center)[
-          #box(width: 212pt, height: 132pt)[
-            #set text(font: "DejaVu Sans", size: 6.5pt, fill: ink)
-            // Vertical bitlines BL and BL-bar
-            #place(top + left, dx: 24pt, dy: 10pt, line(end: (0pt, 114pt), stroke: 0.9pt + ink-muted))
-            #place(top + left, dx: 188pt, dy: 10pt, line(end: (0pt, 114pt), stroke: 0.9pt + ink-muted))
-            #place(top + left, dx: 12pt, dy: 0pt, text(weight: "bold")[BL])
-            #place(top + left, dx: 177pt, dy: 0pt, text(weight: "bold")[#overline[BL]])
-
-            // Horizontal Wordline WL
-            #place(top + left, dx: 8pt, dy: 24pt, line(end: (196pt, 0pt), stroke: 1pt + ink))
-            #place(top + left, dx: 74pt, dy: 12pt, text(weight: "bold", size: 6.6pt)[Wordline · WL])
-
-            // Gate drops from WL to M5 and M6
-            #place(top + left, dx: 53pt, dy: 24pt, line(end: (0pt, 29pt), stroke: 0.75pt + ink))
-            #place(top + left, dx: 159pt, dy: 24pt, line(end: (0pt, 29pt), stroke: 0.75pt + ink))
-            #place(top + left, dx: 51pt, dy: 22pt, circle(radius: 2pt, fill: ink))
-            #place(top + left, dx: 157pt, dy: 22pt, circle(radius: 2pt, fill: ink))
-
-            // Horizontal wires from BL/BL-bar through access switches to latch
-            #place(top + left, dx: 24pt, dy: 62pt, line(end: (16pt, 0pt), stroke: 0.85pt + ink))
-            #place(top + left, dx: 22pt, dy: 60pt, circle(radius: 2pt, fill: ink-muted))
-            #place(top + left, dx: 40pt, dy: 53pt, box(
-              width: 26pt, height: 18pt, radius: 2pt, fill: white, stroke: 0.75pt + ink,
-              align(center + horizon, text(weight: "bold", size: 6.4pt)[M5]),
-            ))
-            #place(top + left, dx: 66pt, dy: 62pt, line(end: (14pt, 0pt), stroke: 0.85pt + ink))
-
-            #place(top + left, dx: 132pt, dy: 62pt, line(end: (14pt, 0pt), stroke: 0.85pt + ink))
-            #place(top + left, dx: 146pt, dy: 53pt, box(
-              width: 26pt, height: 18pt, radius: 2pt, fill: white, stroke: 0.75pt + ink,
-              align(center + horizon, text(weight: "bold", size: 6.4pt)[M6]),
-            ))
-            #place(top + left, dx: 172pt, dy: 62pt, line(end: (16pt, 0pt), stroke: 0.85pt + ink))
-            #place(top + left, dx: 186pt, dy: 60pt, circle(radius: 2pt, fill: ink-muted))
-
-            // Central 4-transistor bistable cross-coupled latch box
-            #place(top + left, dx: 75pt, dy: 38pt, box(
-              width: 62pt, height: 68pt, radius: 3pt,
-              fill: white, stroke: (paint: rule-mid, thickness: 0.7pt, dash: "dashed"),
-            ))
-            #place(top + left, dx: 83pt, dy: 43pt, box(
-              width: 46pt, height: 16pt, radius: 2pt, fill: surface-tint, stroke: 0.65pt + ink,
-              align(center + horizon, text(size: 6pt, weight: "bold")[Inv 1 →]),
-            ))
-            #place(top + left, dx: 83pt, dy: 68pt, box(
-              width: 46pt, height: 16pt, radius: 2pt, fill: surface-tint, stroke: 0.65pt + ink,
-              align(center + horizon, text(size: 6pt, weight: "bold")[← Inv 2]),
-            ))
-            // Feedback loop connections inside latch
-            #place(top + left, dx: 80pt, dy: 51pt, line(end: (0pt, 25pt), stroke: 0.75pt + ink))
-            #place(top + left, dx: 132pt, dy: 51pt, line(end: (0pt, 25pt), stroke: 0.75pt + ink))
-            #place(top + left, dx: 80pt, dy: 51pt, line(end: (3pt, 0pt), stroke: 0.75pt + ink))
-            #place(top + left, dx: 80pt, dy: 76pt, line(end: (3pt, 0pt), stroke: 0.75pt + ink))
-            #place(top + left, dx: 129pt, dy: 51pt, line(end: (3pt, 0pt), stroke: 0.75pt + ink))
-            #place(top + left, dx: 129pt, dy: 76pt, line(end: (3pt, 0pt), stroke: 0.75pt + ink))
-            #place(top + left, dx: 83pt, dy: 90pt, box(width: 46pt, align(center, text(size: 5.8pt, fill: ink-muted)[M1–M4 latch])))
-
-            // Bottom annotation
-            #place(top + left, dx: 28pt, dy: 113pt, box(
-              width: 156pt,
-              align(center, text(size: 6pt, fill: ink-muted)[Active latch drives bitlines; no refresh]),
-            ))
-          ]
-        ]
-      ],
-
-      // Right panel: 1T1C DRAM cell
-      block(
-        width: 100%,
-        inset: (x: 6pt, y: 8pt),
-        radius: 2.5pt,
-        fill: surface-tint,
-        stroke: 0.5pt + rule-muted,
-      )[
-        #align(center)[
-          #text(font: "DejaVu Sans", size: 8pt, weight: "bold", fill: ink)[(b) 1-transistor, 1-capacitor DRAM cell]
-          #linebreak()
-          #text(font: "DejaVu Sans", size: 6.7pt, fill: ink-muted)[Compact & cheap · leaky, destructive analog read]
-        ]
-        #v(4pt)
-        #align(center)[
-          #box(width: 212pt, height: 132pt)[
-            #set text(font: "DejaVu Sans", size: 6.5pt, fill: ink)
-            // Vertical Bitline BL feeding Sense Amplifier
-            #place(top + left, dx: 34pt, dy: 10pt, line(end: (0pt, 88pt), stroke: 0.95pt + accent))
-            #place(top + left, dx: 18pt, dy: 0pt, text(weight: "bold", fill: accent)[Bitline · BL])
-
-            // Horizontal Wordline WL
-            #place(top + left, dx: 8pt, dy: 24pt, line(end: (196pt, 0pt), stroke: 1pt + ink))
-            #place(top + left, dx: 78pt, dy: 12pt, text(weight: "bold", size: 6.6pt)[Wordline · WL])
-
-            // Gate drop to single access transistor M
-            #place(top + left, dx: 88pt, dy: 24pt, line(end: (0pt, 23pt), stroke: 0.75pt + ink))
-            #place(top + left, dx: 86pt, dy: 22pt, circle(radius: 2pt, fill: ink))
-
-            // Connection from BL through M to Capacitor C
-            #place(top + left, dx: 34pt, dy: 56pt, line(end: (38pt, 0pt), stroke: 0.85pt + accent))
-            #place(top + left, dx: 32pt, dy: 54pt, circle(radius: 2pt, fill: accent))
-            #place(top + left, dx: 72pt, dy: 47pt, box(
-              width: 32pt, height: 18pt, radius: 2pt, fill: white, stroke: 0.75pt + ink,
-              align(center + horizon, text(weight: "bold", size: 6.4pt)[M]),
-            ))
-            #place(top + left, dx: 104pt, dy: 56pt, line(end: (42pt, 0pt), stroke: 0.85pt + accent))
-
-            // Capacitor C plates & ground
-            #place(top + left, dx: 146pt, dy: 56pt, line(end: (0pt, 14pt), stroke: 0.85pt + accent))
-            #place(top + left, dx: 133pt, dy: 70pt, line(end: (26pt, 0pt), stroke: 1.7pt + accent))
-            #place(top + left, dx: 133pt, dy: 76pt, line(end: (26pt, 0pt), stroke: 1.7pt + accent))
-            #place(top + left, dx: 146pt, dy: 76pt, line(end: (0pt, 13pt), stroke: 0.85pt + ink-muted))
-            // Ground bars
-            #place(top + left, dx: 138pt, dy: 89pt, line(end: (16pt, 0pt), stroke: 0.85pt + ink-muted))
-            #place(top + left, dx: 141pt, dy: 92.5pt, line(end: (10pt, 0pt), stroke: 0.85pt + ink-muted))
-            #place(top + left, dx: 144pt, dy: 96pt, line(end: (4pt, 0pt), stroke: 0.85pt + ink-muted))
-
-            // Capacitor label & leakage note
-            #place(top + left, dx: 164pt, dy: 63pt, box(width: 48pt)[
-              #set par(leading: 0.32em, justify: false)
-              #text(size: 6.3pt, weight: "bold", fill: accent)[Cap C] \
-              #text(size: 5.8pt, fill: ink-muted)[tiny fF charge leaks over ms]
-            ])
-
-            // Sense Amplifier at bottom of bitline
-            #place(top + left, dx: 10pt, dy: 98pt, box(
-              width: 114pt, height: 28pt, radius: 2.5pt,
-              fill: accent-soft, stroke: 0.75pt + accent-border,
-              align(center + horizon)[
-                #set par(leading: 0.35em, justify: false)
-                #text(size: 6.6pt, weight: "bold", fill: accent)[Sense Amplifier] \
-                #text(size: 5.8pt, fill: ink-muted)[detects mV nudge & recharges C]
-              ],
-            ))
-          ]
-        ]
-      ],
-    )
-  ],
-  caption: [Logic-level view of one bit in SRAM versus DRAM. SRAM uses four transistors in a self-reinforcing loop plus two access switches; DRAM uses one access transistor and one microscopic capacitor whose faint charge must be amplified and restored on every read.],
-) <fig-sram-dram>
-
-Start with the six-transistor SRAM cell used for on-chip caches, shown in the left panel of @fig-sram-dram. At its center sit four transistors wired as two cross-coupled inverters, Inv 1 and Inv 2. The output of the first inverter feeds the input of the second, and the output of the second loops back into the first. That loop has two stable states: either the left side holds a logical 1 while the right side holds a 0, or the reverse. As long as supply power stays on, the two inverters reinforce each other and hold their bit indefinitely without external upkeep.
-
-Two access transistors, M5 and M6, connect that latch to a pair of vertical wires called _bitlines_. While the cell is idle, the horizontal _wordline_ stays low and isolates the latch. When control logic raises the wordline to read the bit, M5 and M6 switch on, and the powered transistors inside the latch immediately pull one bitline high and its twin low. Downstream logic reads that sharp voltage split in well under a nanosecond. Writing works in reverse by driving the desired state strongly onto the bitlines so external drivers flip the small internal inverters. Six transistors plus power, ground, and dual bitlines per cell take up large areas of silicon and leak static current continuously, confining SRAM to tens or a few hundred MiB on the processor die.
-
-Main memory reaches gigabyte scale by replacing that powered latch with the circuit in the right panel of @fig-sram-dram: one access transistor M guarding one microscopic capacitor C. A charged capacitor stores a 1; a discharged capacitor stores a 0.#footnote[Some DRAM sub-arrays invert this encoding on half their columns so differential bitlines stay electrically symmetric, a detail hidden completely behind the sense amplifiers.] Etching each capacitor as a deep microscopic cylinder or trench lets manufacturers pack sixteen billion or more DRAM cells onto a single inexpensive memory die.
-
-Dropping from six powered transistors to one passive capacitor introduces four physical headaches that govern every main-memory timing in the computer. First, to fit billions of capacitors on one die, each cell has a capacitance of only a few femtofarads, holding roughly thirty thousand electrons when charged. When the wordline opens transistor M, that tiny charge spreads onto a long vertical bitline shared by thousands of other cells. Because the long wire has far more capacitance than the cell itself, dumping the cell onto a bitline held at half-voltage nudges the wire up or down by only a few dozen millivolts. A circuit at the end of the column called a _sense amplifier_ has to detect that faint analog nudge and drive the wire to a full digital 1 or 0.
-
-Second, sharing charge with the bitline drains the capacitor, meaning every DRAM read destroys the stored bit in the act of reading it. As soon as the sense amplifier locks onto the amplified value, it must drive full voltage back up the bitline into the open cell to recharge the capacitor before the wordline shuts.
-
-Third, charging and draining a capacitor through a resistive path follows a gradual exponential curve rather than snapping instantly between states. Memory controllers must wait conservative margins before trusting a read or closing a write so charge has time to settle. Fourth, no microscopic insulator stops leakage completely; electrons escape within tens of milliseconds, forcing the memory controller to pause normal traffic periodically so sense amplifiers can read and restore every row before ones fade into zeros.
-
-Do not worry about retaining capacitor physics or millivolt numbers. The takeaway for programmers is simple: main memory is built out of microscopic leaky buckets rather than powered switches so we can afford tens or hundreds of GiB of RAM. Every delay we meet next comes from waiting on those buckets to dump, amplify, and refill.
-
-== Rows, columns, banks, and bursts
-
-A single modern DRAM chip holds 16 or 32 gigabits of cells. Before a sense amplifier can read anything, the chip needs a practical way to wire up and select the cells matching a physical address. Doing that as one flat list hits a hard physical limit.
-
-#envelope-calc(title: "Back of the envelope · Why billions of DRAM cells cannot be addressed flat")[
-  A single 16 Gbit x8 DRAM chip holds $2^34$ cells, or 2 GiB. Addressing 2 billion byte-locations in one flat list would require a 31-to-$2^31$ decoder driving *over two billion select wires* on the die, plus 31 dedicated address pins routed at matched lengths to every module. \
-  Splitting that chip into 32 banks of two-dimensional grids, each 65,536 rows by 1,024 byte-columns, or 1 KiB per row, replaces billions of select lines with compact 16-bit row and 10-bit column decoders, and sending the row number first and column offset second over the same pins *cuts external address pins nearly in half*.
-]
-
-Chip pins and length-matched motherboard traces cost real money, so every commodity DRAM chip arranges its storage into two-dimensional grids called _DRAM banks_ and multiplexes addresses in two steps: first a row address opens an entire horizontal row, and then column addresses pick out slices from that open row.
-
-Because a single commercial DRAM chip usually exposes only 4, 8, or 16 data pins, written x4, x8, or x16, a memory module wires several identical chips together in lockstep to form a _rank_. All chips in a rank receive the exact same command and address signals at the same instant, while each chip contributes its own slice of data wires. Across a 32-bit DDR5 sub-channel built from four x8 chips, each chip opens a 1 KiB row to form a combined 4 KiB open row; across eight x4 server chips, those slices form an 8 KiB open row.
-
-@fig-dram-bank traces one logical bank across an 8 KiB rank row and shows why reading from an already-open row runs roughly three times faster inside the DRAM array than switching rows.
+Figure 2.1 shows the structure of a standard six-transistor (6-T) SRAM cell used in on-chip caches. The storage core consists of four transistors, $M_1$ through $M_4$, wired as two cross-coupled CMOS inverters ($M_1, M_2$ on the left leg and $M_3, M_4$ on the right leg, powered between $V_"dd"$ and ground). The output of each inverter drives the gate input of the other, creating two stable electrical states representing logical 0 and logical 1. As long as supply voltage on $V_"dd"$ remains present, the two inverters reinforce one another and hold their state indefinitely.
 
 #figure(
-  block(
-    width: 100%,
-    inset: (x: 10pt, y: 10pt),
-    radius: 3pt,
-    fill: white,
-    stroke: 0.6pt + rule-muted,
-  )[
-    #grid(
-      columns: (1.22fr, 1.05fr),
-      gutter: 10pt,
-      align: top,
-      // Left side: Inside one DRAM bank
-      block(
-        width: 100%,
-        inset: 8pt,
-        radius: 2.5pt,
-        fill: surface-tint,
-        stroke: 0.5pt + rule-muted,
-      )[
-        #align(center)[
-          #text(font: "DejaVu Sans", size: 8pt, weight: "bold", fill: ink)[(a) Data path inside one DRAM bank]
-        ]
-        #v(6pt)
-        #grid(
-          columns: (58pt, 10pt, 1fr),
-          gutter: 2pt,
-          align: horizon,
-          // Row Decoder on left
-          diag-box("Row Decoder", sub: "row addr", muted: true, inset: (x: 3pt, y: 15pt)),
-          align(center, text(font: "DejaVu Sans", size: 8pt, weight: "bold", fill: accent)[→]),
-          // 2D Cell Array on right
-          block(
-            width: 100%,
-            inset: 5pt,
-            radius: 2pt,
-            fill: white,
-            stroke: 0.65pt + rule-mid,
-          )[
-            #align(center, text(font: "DejaVu Sans", size: 6.6pt, weight: "bold", fill: ink-muted)[2D Capacitor Cell Array])
-            #v(3pt)
-            #rect(width: 100%, height: 5.5pt, radius: 1pt, fill: surface-tint, stroke: 0.4pt + rule-muted)
-            #v(2pt)
-            #box(
-              width: 100%,
-              inset: (x: 4pt, y: 3pt),
-              radius: 1.5pt,
-              fill: accent-soft,
-              stroke: 0.75pt + accent-border,
-              align(center, text(font: "DejaVu Sans", size: 6.2pt, weight: "bold", fill: accent)[Active Row · 8 KiB across rank]),
-            )
-            #v(2pt)
-            #rect(width: 100%, height: 5.5pt, radius: 1pt, fill: surface-tint, stroke: 0.4pt + rule-muted)
-            #v(2pt)
-            #rect(width: 100%, height: 5.5pt, radius: 1pt, fill: surface-tint, stroke: 0.4pt + rule-muted)
-          ],
-        )
-        #grid(
-          columns: (70pt, 1fr),
-          gutter: 2pt,
-          [],
-          [
-            #diag-link(label: "bitlines dump & restore", slow: true)
-            #diag-box(
-              "Row Buffer (Sense Amps)",
-              sub: "latches entire open row",
-              highlight: true,
-            )
-            #diag-link(label: "column offset")
-            #diag-box("Column Multiplexer", sub: "selects 64 B cache-line burst")
-            #diag-link(label: "64 B burst to DQ pins")
-          ],
-        )
-      ],
+  align(center)[
+    #box(width: 204pt, height: 140pt)[
+      #set text(font: "Libertinus Serif", size: 8pt, fill: ink)
+      // Wordline WL across top
+      #place(top + left, dx: 12pt, dy: 14pt, line(end: (180pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 96pt, dy: 2pt, text(weight: "bold")[WL])
 
-      // Right side: Row hit vs Row conflict comparison
-      block(
-        width: 100%,
-        inset: 8pt,
-        radius: 2.5pt,
-        fill: surface-tint,
-        stroke: 0.5pt + rule-muted,
-      )[
-        #align(center)[
-          #text(font: "DejaVu Sans", size: 8pt, weight: "bold", fill: ink)[(b) Open-row hit vs. row conflict]
-        ]
-        #v(6pt)
-        // Fast path box
-        #block(
-          width: 100%,
-          inset: 7pt,
-          radius: 2pt,
-          fill: white,
-          stroke: 0.65pt + ink-muted,
-        )[
-          #set par(leading: 0.42em, justify: false)
-          #text(font: "DejaVu Sans", size: 7.1pt, weight: "bold", fill: ink)[Case 1 · Row-buffer hit (fast)]
-          #v(3pt)
-          #text(font: "DejaVu Sans", size: 6.3pt, fill: ink-muted)[Target row is already latched in sense amps.]
-          #v(4pt)
-          #diag-box("READ column · CL ≈ 14 ns", sub: "skip activation → stream 64 B", inset: (x: 4pt, y: 4.5pt))
-        ]
-        #v(7pt)
-        // Slow path box
-        #block(
-          width: 100%,
-          inset: 7pt,
-          radius: 2pt,
-          fill: accent-soft,
-          stroke: 0.75pt + accent-border,
-        )[
-          #set par(leading: 0.42em, justify: false)
-          #text(font: "DejaVu Sans", size: 7.1pt, weight: "bold", fill: accent)[Case 2 · Row conflict (slow)]
-          #v(3pt)
-          #text(font: "DejaVu Sans", size: 6.3pt, fill: ink-muted)[Another row in this bank is currently open.]
-          #v(4.5pt)
-          #diag-box("PRECHARGE · tRP ≈ 14 ns", muted: true, inset: (x: 4pt, y: 4pt))
-          #v(3pt)
-          #diag-box("ACTIVATE · tRCD ≈ 14 ns", muted: true, inset: (x: 4pt, y: 4pt))
-          #v(3pt)
-          #diag-box("READ column · CL ≈ 14 ns", highlight: true, inset: (x: 4pt, y: 4pt))
-          #v(5pt)
-          #align(center, text(font: "DejaVu Sans", size: 6.2pt, weight: "bold", fill: accent)[≈ 42 ns array wait for a 2.5 ns burst])
-        ]
-      ],
-    )
+      // Vertical Bitlines BL and BL-bar
+      #place(top + left, dx: 24pt, dy: 10pt, line(end: (0pt, 118pt), stroke: 0.8pt + rule-black))
+      #place(top + left, dx: 180pt, dy: 10pt, line(end: (0pt, 118pt), stroke: 0.8pt + rule-black))
+      #place(top + left, dx: 6pt, dy: 118pt, text(weight: "bold")[BL])
+      #place(top + left, dx: 185pt, dy: 117pt, text(weight: "bold")[#overline[BL]])
+
+      // Vdd supply bar in center top (generous clearance below WL)
+      #place(top + left, dx: 88pt, dy: 30pt, line(end: (28pt, 0pt), stroke: 0.85pt + rule-black))
+      #place(top + left, dx: 102pt, dy: 30pt, line(end: (0pt, 7pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 95pt, dy: 18.5pt, text(size: 7.6pt, weight: "bold")[$V_"dd"$])
+      #place(top + left, dx: 72pt, dy: 37pt, line(end: (60pt, 0pt), stroke: 0.75pt + rule-black))
+      #ckt-dot(102pt, 37pt, r: 1.4pt)
+
+      // Left inverter leg (x = 72pt, gates facing inward toward center): M2 (PMOS top) & M1 (NMOS bottom)
+      #place(top + left, dx: 72pt, dy: 37pt, line(end: (0pt, 8pt), stroke: 0.75pt + rule-black))
+      // M2 PMOS
+      #place(top + left, dx: 72pt, dy: 45pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 78pt, dy: 45pt, line(end: (0pt, 13pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 72pt, dy: 58pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 81pt, dy: 45pt, line(end: (0pt, 13pt), stroke: 0.85pt + rule-black))
+      #place(top + left, dx: 81.3pt, dy: 49.5pt, circle(radius: 2pt, stroke: 0.65pt + rule-black, fill: white))
+      #place(top + left, dx: 56pt, dy: 45pt, text(size: 7.4pt)[$M_2$])
+
+      // Left internal node Q (x = 72pt, y = 58..82)
+      #place(top + left, dx: 72pt, dy: 58pt, line(end: (0pt, 24pt), stroke: 0.75pt + rule-black))
+
+      // M1 NMOS
+      #place(top + left, dx: 72pt, dy: 82pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 78pt, dy: 82pt, line(end: (0pt, 13pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 72pt, dy: 95pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 81pt, dy: 82pt, line(end: (0pt, 13pt), stroke: 0.85pt + rule-black))
+      #place(top + left, dx: 56pt, dy: 83pt, text(size: 7.4pt)[$M_1$])
+      #place(top + left, dx: 72pt, dy: 95pt, line(end: (0pt, 10pt), stroke: 0.75pt + rule-black))
+
+      // Left inward gate bus (x = 85.3pt)
+      #place(top + left, dx: 85.3pt, dy: 51.5pt, line(end: (0pt, 37pt), stroke: 0.7pt + rule-black))
+      #place(top + left, dx: 81pt, dy: 88.5pt, line(end: (4.3pt, 0pt), stroke: 0.7pt + rule-black))
+
+      // Right inverter leg (x = 132pt, gates facing inward toward center): M4 (PMOS top) & M3 (NMOS bottom)
+      #place(top + left, dx: 132pt, dy: 37pt, line(end: (0pt, 8pt), stroke: 0.75pt + rule-black))
+      // M4 PMOS
+      #place(top + left, dx: 126pt, dy: 45pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 126pt, dy: 45pt, line(end: (0pt, 13pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 126pt, dy: 58pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 123pt, dy: 45pt, line(end: (0pt, 13pt), stroke: 0.85pt + rule-black))
+      #place(top + left, dx: 118.7pt, dy: 49.5pt, circle(radius: 2pt, stroke: 0.65pt + rule-black, fill: white))
+      #place(top + left, dx: 136pt, dy: 45pt, text(size: 7.4pt)[$M_4$])
+
+      // Right internal node Q-bar (x = 132pt, y = 58..82)
+      #place(top + left, dx: 132pt, dy: 58pt, line(end: (0pt, 24pt), stroke: 0.75pt + rule-black))
+
+      // M3 NMOS
+      #place(top + left, dx: 126pt, dy: 82pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 126pt, dy: 82pt, line(end: (0pt, 13pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 126pt, dy: 95pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 123pt, dy: 82pt, line(end: (0pt, 13pt), stroke: 0.85pt + rule-black))
+      #place(top + left, dx: 136pt, dy: 83pt, text(size: 7.4pt)[$M_3$])
+      #place(top + left, dx: 132pt, dy: 95pt, line(end: (0pt, 10pt), stroke: 0.75pt + rule-black))
+
+      // Right inward gate bus (x = 118.7pt)
+      #place(top + left, dx: 118.7pt, dy: 51.5pt, line(end: (0pt, 37pt), stroke: 0.7pt + rule-black))
+      #place(top + left, dx: 118.7pt, dy: 88.5pt, line(end: (4.3pt, 0pt), stroke: 0.7pt + rule-black))
+
+      // Cross-coupling wires inside center cavity (left node Q -> right gates; right node Q-bar -> left gates)
+      #ckt-dot(72pt, 65pt)
+      #place(top + left, dx: 72pt, dy: 65pt, line(end: (46.7pt, 0pt), stroke: 0.65pt + rule-black))
+      #ckt-dot(118.7pt, 65pt, r: 1.4pt)
+
+      #ckt-dot(132pt, 75pt)
+      #place(top + left, dx: 85.3pt, dy: 75pt, line(end: (46.7pt, 0pt), stroke: 0.65pt + rule-black))
+      #ckt-dot(85.3pt, 75pt, r: 1.4pt)
+
+      // Bottom ground rail & 3-bar ground
+      #place(top + left, dx: 72pt, dy: 105pt, line(end: (60pt, 0pt), stroke: 0.75pt + rule-black))
+      #ckt-dot(102pt, 105pt, r: 1.4pt)
+      #place(top + left, dx: 102pt, dy: 105pt, line(end: (0pt, 9pt), stroke: 0.75pt + rule-black))
+      #ckt-ground(102pt, 114pt)
+
+      // Access transistor M5 (outer left: BL x=24 straight to node Q x=72 at y=70, zero gate-bus crossings)
+      #ckt-dot(24pt, 70pt)
+      #ckt-dot(72pt, 70pt)
+      #place(top + left, dx: 24pt, dy: 70pt, line(end: (17pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 41pt, dy: 65pt, line(end: (0pt, 5pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 41pt, dy: 65pt, line(end: (12pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 53pt, dy: 65pt, line(end: (0pt, 5pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 41pt, dy: 62pt, line(end: (12pt, 0pt), stroke: 0.85pt + rule-black))
+      #place(top + left, dx: 53pt, dy: 70pt, line(end: (19pt, 0pt), stroke: 0.75pt + rule-black))
+      #ckt-dot(47pt, 14pt)
+      #place(top + left, dx: 47pt, dy: 14pt, line(end: (0pt, 48pt), stroke: 0.7pt + rule-black))
+      #place(top + left, dx: 41pt, dy: 73pt, text(size: 7.4pt)[$M_5$])
+
+      // Access transistor M6 (outer right: node Q-bar x=132 straight to BL-bar x=180 at y=70, zero crossings)
+      #ckt-dot(132pt, 70pt)
+      #ckt-dot(180pt, 70pt)
+      #place(top + left, dx: 132pt, dy: 70pt, line(end: (19pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 151pt, dy: 65pt, line(end: (0pt, 5pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 151pt, dy: 65pt, line(end: (12pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 163pt, dy: 65pt, line(end: (0pt, 5pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 151pt, dy: 62pt, line(end: (12pt, 0pt), stroke: 0.85pt + rule-black))
+      #place(top + left, dx: 163pt, dy: 70pt, line(end: (17pt, 0pt), stroke: 0.75pt + rule-black))
+      #ckt-dot(157pt, 14pt)
+      #place(top + left, dx: 157pt, dy: 14pt, line(end: (0pt, 48pt), stroke: 0.7pt + rule-black))
+      #place(top + left, dx: 151pt, dy: 73pt, text(size: 7.4pt)[$M_6$])
+    ]
   ],
-  caption: [Inside a DRAM bank across a rank. Activating a wordline latches an entire 4 or 8 KiB row into the row buffer of sense amplifiers. Column reads within that open row stream 64-byte bursts rapidly, whereas switching rows in the same bank stalls behind precharge and activation.],
-) <fig-dram-bank>
+  kind: image,
+  caption: [6-T Static RAM Cell],
+) <fig-sram-cell>
 
-Follow a read down the left panel of @fig-dram-bank. In an idle bank, every vertical bitline sits precharged to a voltage halfway between 0 and 1. The memory controller starts by placing the row address on the command bus and issuing an _Activate_ command, written ACT. The row decoder raises one wordline across the rank, dumping all 65,536 bits of that 8 KiB row onto their bitlines simultaneously.#footnote[Hardware datasheets call an open DRAM row a _DRAM page_. Because operating systems also divide virtual memory into 4 KiB and 2 MiB _pages_, covered in Chapter 4, this book sticks to _row_ and _row buffer_ for DRAM hardware.]
+Two access transistors, $M_5$ and $M_6$, isolate the cell from the vertical bitlines $"BL"$ and $overline("BL")$ while the horizontal wordline $"WL"$ is low. Raising $"WL"$ switches $M_5$ and $M_6$ on, allowing the active transistors inside the cell to drive $"BL"$ and $overline("BL")$ apart immediately for a sub-nanosecond read. To overwrite the bit, stronger outside write drivers force the desired complementary voltages onto $"BL"$ and $overline("BL")$ while $"WL"$ is raised, flipping the latch. For the discussion that follows, four properties of SRAM matter:
 
-At the bottom of the grid, 65,536 sense amplifiers amplify those faint swings in parallel, latch the digital bits, and begin driving charge back up the bitlines to refill the drained cells. Waiting for sense amplification to settle before a column command is allowed is the _row-to-column delay_, written tRCD, typically around 14 nanoseconds. Once latched, those sense amplifiers act as a fast temporary cache called the _row buffer_. The controller then sends the column offset with a _Read_ command, RD. After _column-address-strobe latency_, or CL, roughly another 14 nanoseconds, the column multiplexer streams sixteen back-to-back 4-byte transfers across a 32-bit DDR5 sub-channel, delivering one 64-byte CPU cache line in 2.5 nanoseconds at 6,400 MT/s. Shipping a single byte after nearly thirty nanoseconds of row setup would waste almost the whole trip, so DRAM always moves cache-line bursts.
+- one cell requires six transistors (plus power, ground, and dual bitline wires),
+- maintaining the stored bit requires continuous supply power,
+- the cell state becomes readable almost immediately as a sharp digital signal once $"WL"$ rises, and
+- the latched state is stable, so no periodic refresh cycles are required.
 
-What happens on the very next memory request depends on whether it lands in that same open row, as contrasted in the right panel of @fig-dram-bank. When the next address falls anywhere inside the already-latched row, you get a _row-buffer hit_. The controller skips ACT entirely and sends another RD straight to the row buffer. Because synchronous DRAM pipelines commands on a shared clock, the controller queues the next column read while the previous 64-byte burst is still moving across the pins, keeping the data bus busy without a single dead cycle.
+=== Dynamic RAM
 
-When the next request targets a different row in that same bank, you suffer a _row conflict_. Raising a second wordline while the first is live would short two rows together on the bitlines. The controller first ensures the open row has stayed active for its minimum restoration window, tRAS, around 30 to 32 nanoseconds, so its cells finish recharging. It then issues a _Precharge_ command, PRE, closing the old wordline and resetting every bitline back to half-voltage over the _row precharge time_, tRP, roughly 14 nanoseconds. Only then can it activate the new row and read the column.#footnote[Module labels summarize these primary timings in clock cycles, such as CL46-45-45-90 on a standard DDR5-5600 stick, listing CL, tRCD, tRP, and tRAS in order. As bus clocks rose across DDR3, DDR4, and DDR5, cycle counts scaled up almost in lockstep, leaving the underlying waits around 13 to 16 ns for CL, tRCD, and tRP, and roughly 32 ns for tRAS.]
+Dynamic RAM drops the powered latch in favor of a simpler cell. Figure 2.2 shows the standard one-transistor, one-capacitor (1-T) DRAM cell. Each bit is stored as an electric charge in the microscopic capacitor $C$, guarded by a single access transistor $M$.#footnote[Some DRAM sub-arrays invert logical 1 and 0 on half of their sub-arrays so differential bitlines stay electrically symmetric, a circuit detail hidden behind the sense amplifiers.] Raising the access wordline $"WL"$ switches $M$ on and connects $C$ to the vertical data bitline $"BL"$. Writing a bit drives $"BL"$ high or low while holding $"WL"$ open long enough to charge or drain the capacitor.
 
-Look at the lopsided timing of a row conflict. Transferring 64 bytes across the data pins takes 2.5 nanoseconds, whereas precharging, activating, and reading a different row in the same bank costs roughly 42 nanoseconds inside the DRAM chip. That 42-nanosecond sum covers only the DRAM array itself; once a load first misses the processor's L1, L2, and L3 caches, passes through memory-controller queues, and crosses package pins and board traces in both directions, the CPU core sees the 75-nanosecond stall from Chapter 1. Two lines of arithmetic show what repeated row conflicts do to effective bandwidth on a memory sub-channel.
+#figure(
+  align(center)[
+    #box(width: 156pt, height: 88pt)[
+      #set text(font: "Libertinus Serif", size: 8.2pt, fill: ink)
+      // Vertical Bitline BL on left
+      #place(top + left, dx: 28pt, dy: 6pt, line(end: (0pt, 74pt), stroke: 0.8pt + rule-black))
+      #place(top + left, dx: 10pt, dy: 38pt, text(weight: "bold")[BL])
 
-#envelope-calc(title: "Back of the envelope · What row conflicts do to a 25.6 GB/s sub-channel")[
-  One 32-bit DDR5-6400 sub-channel peaks at `4 bytes × 6.4 GT/s = 25.6 GB/s`, moving a 64-byte cache line across the pins in *2.5 ns* when pipelined open-row hits keep the wires full. \
-  If every access conflicts inside one bank, spending roughly *42 ns* on precharge, activation, and column setup before each *2.5 ns* transfer, the data pins stay busy for only `2.5 / 44.5 ≈ 5.6%` of the cycle, collapsing throughput from 25.6 GB/s down to *1.4 GB/s*.
-]
+      // Horizontal Wordline WL on top
+      #place(top + left, dx: 20pt, dy: 16pt, line(end: (116pt, 0pt), stroke: 0.8pt + rule-black))
+      #place(top + left, dx: 69pt, dy: 3pt, text(weight: "bold")[WL])
 
-To hide those internal pauses, mainstream DDR5 chips split their storage into 32 independent banks organized into 8 _bank groups_ of 4 banks each. Every bank owns its own cell grid, row decoder, and slice of the row buffer while sharing the chip's external pins. While Bank 0 spends forty nanoseconds precharging and opening a row, the controller streams bursts from open rows in other banks onto the shared data bus, issuing commands even faster when consecutive requests target separate bank groups with independent internal wiring.#footnote[Because data pins carry both reads and writes over the same bidirectional traces, reversing direction from a write back to a read requires an idle _bus turnaround_ gap, tWTR, so drivers at opposite ends do not collide. Memory controllers hold writes in a write buffer and drain them in batches rather than alternating single reads and writes.]
+      // Gate drop from WL to M
+      #ckt-dot(76pt, 16pt)
+      #place(top + left, dx: 76pt, dy: 16pt, line(end: (0pt, 17pt), stroke: 0.75pt + rule-black))
 
-== Refresh, channels, and modern DDR5 and LPDDR5X
+      // Transistor M connecting BL (28, 42) to Capacitor node (116, 42)
+      #ckt-dot(28pt, 42pt)
+      #place(top + left, dx: 28pt, dy: 42pt, line(end: (40pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 68pt, dy: 36pt, line(end: (0pt, 6pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 68pt, dy: 36pt, line(end: (16pt, 0pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 84pt, dy: 36pt, line(end: (0pt, 6pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 68pt, dy: 33pt, line(end: (16pt, 0pt), stroke: 0.9pt + rule-black))
+      #place(top + left, dx: 72pt, dy: 45pt, text(weight: "bold")[M])
+      #place(top + left, dx: 84pt, dy: 42pt, line(end: (32pt, 0pt), stroke: 0.75pt + rule-black))
 
-Shrinking DRAM capacitors down to pack 16 or 32 gigabits onto one die squeezed charge margins as well. Older DDR3 and DDR4 chips refreshed every cell within a 64-millisecond window, whereas DDR5 cut the retention window to 32 milliseconds at normal temperatures and 16 milliseconds when dense server modules run hot between 85 °C and 95 °C. To cover every row in time, a DDR5 memory controller issues a refresh command every 3.9 microseconds on average, or every 1.95 microseconds at high temperature, activating and restoring a batch of rows without placing data on the bus. Older standards froze an entire rank during refresh; DDR5 and LPDDR5 reduce the stall with _same-bank refresh_, refreshing one bank index per bank group while the other banks keep serving requests, though a read aimed at the refreshing bank still waits.#footnote[Extreme cell density also exposed a hardware vulnerability called _Rowhammer_. Activating and precharging one row hundreds of thousands of times within a 32 ms window can induce enough electromagnetic disturbance on neighboring wordlines to flip bits in adjacent rows the program never accessed. Modern DRAM chips and controllers track heavily hammered rows and inject protective neighbor refreshes.]
+      // Parallel-plate Capacitor C at x = 116pt
+      #place(top + left, dx: 116pt, dy: 42pt, line(end: (0pt, 13pt), stroke: 0.75pt + rule-black))
+      #place(top + left, dx: 106pt, dy: 55pt, line(end: (20pt, 0pt), stroke: 1.4pt + rule-black))
+      #place(top + left, dx: 106pt, dy: 59.5pt, line(end: (20pt, 0pt), stroke: 1.4pt + rule-black))
+      #place(top + left, dx: 130pt, dy: 51pt, text(weight: "bold")[C])
+      #place(top + left, dx: 116pt, dy: 59.5pt, line(end: (0pt, 12pt), stroke: 0.75pt + rule-black))
+      #ckt-ground(116pt, 71.5pt)
+    ]
+  ],
+  kind: image,
+  caption: [1-T Dynamic RAM Cell],
+) <fig-dram-cell>
 
-Shrinking cells also kept the internal DRAM array slow. Inside a 2026 DDR5 chip, the capacitor array still cycles at only a few hundred megahertz, barely faster than SDRAM two decades ago, because dynamic power scales as $P prop C V^2 f$. Clocking billions of high-capacitance bitlines and sense amplifiers at several gigahertz would blow past a module's power and thermal limits. Instead, each DDR generation kept the capacitor array ticking slowly, lowered supply voltage down to 1.1 V on DDR5 with voltage regulation moved onto the DIMM, and widened how many bits each pin pulls in parallel from the open row buffer into a small, fast I/O shift register at the pad.
+Etching one transistor and one vertical capacitor per bit packs sixteen billion or more cells onto an inexpensive DRAM die, at the price of four physical complications.
 
-First-generation DDR prefetched 2 bits per pin on each array cycle; DDR2 fetched 4; DDR3 and DDR4 fetched 8; and DDR5 and LPDDR5 use a _16n prefetch_, scooping 16 bits per data pin in parallel. Only the tiny pad serializers run at multi-gigahertz clocks, transferring bits on both clock edges to reach 6,400 to 8,400 or more million transfers per second, written MT/s.#footnote[Retail listings routinely call a 6,400 MT/s stick 6,400 MHz, even though double-data-rate signaling sends two bits per clock cycle, putting the I/O clock at 3,200 MHz and the internal array clock eight times lower still. Bigger numbers look better on boxes, so engineers stick to MT/s.] That widening internal prefetch explains why burst bandwidth climbed more than tenfold over twenty years while single-read latency barely moved.
+First, to fit billions of cells on one die, each capacitor has a capacitance in the femtofarad range and holds only a few tens of thousands of electrons when charged. Electrons leak across the microscopic transistor and insulator within tens of milliseconds. To prevent data loss, the memory controller must periodically pause normal traffic and refresh every row before charge decays.
 
-Pushing 16-beat bursts across board traces past 6,400 MT/s directly shaped how 2026 modules and SoCs wire up their channels. Earlier DIMMs exposed a single 64-bit channel where an 8-beat burst moved 64 bytes. When DDR5 moved to a 16-beat burst, a 64-bit bus would have hauled 128 bytes per command, wasting half the transfer on isolated 64-byte cache misses. DDR5 therefore splits every DIMM into two independent 32-bit sub-channels with separate command buses. Sixteen 4-byte beats on one sub-channel deliver an exact 64-byte cache line while letting a single module service two independent cache misses concurrently.
+Second, that tiny stored charge cannot drive downstream logic directly. When $"WL"$ opens $M$, the cell shares its charge with a long vertical bitline wired to thousands of sibling cells. Because the bitline has much larger capacitance than the cell, a charged or discharged capacitor nudges a half-voltage bitline up or down by only a few dozen millivolts. A differential _sense amplifier_ at the end of the bitline must detect that millivolt swing and amplify it to a full logical 0 or 1.
 
-High-frequency parallel buses also dislike extra connector stubs. Daisy-chaining two DIMMs onto one desktop channel causes signal reflections that force the memory controller to step transfer speeds down substantially compared to running one DIMM per channel.#footnote[Clocked unbuffered modules, called CUDIMMs, add a tiny clock-redriver chip on the stick to keep clock edges clean past 6,400 MT/s. Large servers scale capacity instead with registered RDIMMs that buffer command and address lines on the module while fanning out across eight or twelve channels per socket.] Unified-memory laptops and phones sidestep socket reflections completely by soldering LPDDR5X packages millimeters from the SoC, running 0.5 V data swings up to 8,533 or 9,600 MT/s across multiple narrow 16-bit channels that drop into deep sleep during idle microseconds.
+Third, reading a DRAM cell is destructive: dumping charge onto the bitline depletes the capacitor. Every read operation must immediately feed the output of the sense amplifier back up the bitline to recharge the cell before the wordline closes, costing both energy and time.
 
-That same push to 16-gigabit and 32-gigabit cell density created one DDR5 spec-sheet term that misleads even experienced engineers: _on-die ECC_. At current densities, manufacturing variation leaves an occasional weak cell on perfectly good dies, so every DDR5 chip computes internal check bits to fix single-bit cell errors before driving its output pins. On-die ECC is a manufacturing yield aid, not end-to-end protection. It cannot catch bits flipped on motherboard traces, and it reports zero error counts to the kernel. Production servers and databases that require protection against silent corruption still need _sideband ECC_ DIMMs, which widen each sub-channel from 32 data wires to 40 so the CPU's memory controller verifies, corrects, and logs errors all the way into processor cache.
+Fourth, charging and draining a capacitor through a resistive path is not instantaneous. Charge follows exponential $R C$ settling curves:
 
-== What main-memory physics means for software
+$ Q_"charge" (t) = Q_0 (1 - e^(-t / (R C))) $
+$ Q_"discharge" (t) = Q_0 e^(-t / (R C)) $
 
-If you do not design memory controllers or validate firmware for a living, you can forget tRCD, tRP, tRAS, and 16n prefetch ratios ten minutes from now.#footnote[Enthusiasts sometimes hand-tighten these timing registers in motherboard firmware to shave a few nanoseconds off latency. Trimming safety margins on capacitor recharge windows is also an easy way to invite intermittent single-bit corruption under load, so production machines keep validated JEDEC timings.] Everything in this chapter boils down to four behaviors your code actually feels at runtime:
+where $Q_0$ is full capacitor charge and the time constant $R C$ is path resistance multiplied by cell capacitance. Because the signal reaching the sense amplifier rises and falls gradually rather than as a sharp rectangle, DRAM access protocols enforce conservative timing margins before a read output can be sampled or a write wordline closed.
 
-1. *Main memory always transfers in 64-byte cache-line bursts.* Reading a single 4-byte integer or 1-byte flag from uncached RAM still moves a full 64-byte block across the sub-channel. Packing fields that are used together into the same 64-byte neighborhood lets one burst feed many instructions; scattering one hot field every few hundred bytes wastes over ninety percent of your memory bandwidth.
-2. *Sequential access stays inside open row buffers.* Walking consecutively through memory reads straight from sense amplifiers already latched open in a 4 or 8 KiB row buffer, streaming 2.5-nanosecond bursts back to back while the controller opens the next row in an adjacent bank ahead of time.
-3. *Independent requests unlock bank parallelism.* A dual-channel DDR5 desktop holds 4 sub-channels and 128 banks per rank; an eight-channel server holds 512 banks per rank, or 1,024 banks with dual-rank DIMMs. Exposing a dozen independent reads lets the controller overlap row activations across banks, whereas chasing a linked list feeds a queue of length one and leaves hundreds of banks idle.
-4. *Some latency jitter comes from the hardware itself.* Periodic 3.9-microsecond refresh commands, read-to-write bus turnarounds, and background NVMe or network DMA share the same channels and banks as your threads, explaining why clean streaming loops top out around 75 to 85 percent of peak pin bandwidth and why individual reads see occasional tail spikes.
+=== Conclusions
 
-Even on an open-row hit with zero contention, going off-chip to DRAM still costs tens of nanoseconds, an eternity when a core can finish more than a dozen instructions every nanosecond. Keeping modern cores busy requires holding active instructions and hot working sets inside small banks of fast six-transistor SRAM right on the processor die, managed transparently by hardware. Chapter 3 looks at how CPU caches pull off that trick, and why small choices in data layout decide whether those caches hit ninety-nine percent of the time or thrash continuously.
+You do not need to memorize the transistor wiring above to follow the rest of this paper. Four conclusions carry forward:
+
+- area and static power explain why main memory is built from DRAM rather than SRAM,
+- every DRAM read drains its cell capacitor and must wait on analog sense amplification and restoration,
+- DRAM cells leak charge continuously and require periodic refresh pauses, and
+- packing billions of cells onto separate DRAM chips requires careful addressing to keep pin counts affordable.
+
+== Rows, Columns, Banks, and Bursts
+
+A program references memory through a virtual address, which the processor translates into a physical address before the memory controller selects the target DRAM chip and cell. Selecting billions of cells individually with flat wiring is unworkable. A single 16 Gbit x8 DRAM chip ($2^34$ bits, or 2 GiB) holds $2^31$ byte locations. Addressing those locations in one flat one-dimensional array would require a 31-to-$2^31$ demultiplexer driving over two billion select lines across the die, plus 31 dedicated address pins routed at matched lengths to every module.
+
+Commodity DRAM solves both scaling problems at once. Internally, cells are split across independent _banks_ of two-dimensional grids: in a 16 Gbit x8 DDR5 chip, 32 banks each hold 65,536 rows by 1,024 byte columns (1 KiB per chip row), replacing billions of select wires with compact 16-bit row and 10-bit column decoders. Externally, the controller multiplexes the address in two phases over shared command/address pins, transmitting the row address first and the column offset second to cut address pin count roughly in half.
+
+Because a single commercial DRAM chip exposes only 4, 8, or 16 data pins (x4, x8, or x16), modules wire several identical chips in parallel to form a _rank_. All chips in a rank receive the same command and address signals in lockstep while each supplies its own slice of every data transfer. Four x8 chips across a 32-bit DDR5 sub-channel open four 1 KiB slices together as one 4 KiB logical row; eight x4 server chips open an 8 KiB logical row.
+
+#figure(
+  align(center)[
+    #box(width: 214pt, height: 152pt)[
+      #set text(font: "Libertinus Serif", size: 7.4pt, fill: ink)
+      // Row address arrows r0, r1 entering Row Decoder
+      #mp-harrow(14pt, 40pt, 30pt, both: false, head: 3.5pt)
+      #mp-harrow(14pt, 56pt, 30pt, both: false, head: 3.5pt)
+      #place(top + left, dx: 2pt, dy: 34pt, text(size: 7.4pt)[$r_0$])
+      #place(top + left, dx: 2pt, dy: 50pt, text(size: 7.4pt)[$r_k$])
+
+      // Vertical Row Decoder bar (pastel green, matching Fig 2.7 aesthetic)
+      #place(
+        top + left,
+        dx: 30pt,
+        dy: 10pt,
+        rect(
+          width: 22pt,
+          height: 86pt,
+          fill: mp-pastel-green,
+          stroke: 0.6pt + rule-black,
+          align(center + horizon, rotate(-90deg, reflow: true, text(weight: "bold", size: 7.6pt)[Row Decoder])),
+        ),
+      )
+
+      // 3x3 DRAM cell matrix (wordlines at y = 24, 52, 80; bitlines at x = 82, 126, 170)
+      #for ry in (24pt, 52pt, 80pt) {
+        let is-act = ry == 52pt
+        place(
+          top + left,
+          dx: 52pt,
+          dy: ry,
+          line(end: (142pt, 0pt), stroke: (if is-act { 1.1pt + mp-red } else { 0.65pt + rule-black })),
+        )
+      }
+      #for cx in (82pt, 126pt, 170pt) {
+        place(top + left, dx: cx, dy: 12pt, line(end: (0pt, 88pt), stroke: 0.65pt + rule-black))
+      }
+
+      // Draw mini 1T1C cell at each of the 9 intersections
+      #for ry in (24pt, 52pt, 80pt) {
+        for cx in (82pt, 126pt, 170pt) {
+          // Gate drop from wordline (cx+7, ry -> ry+4.3)
+          place(top + left, dx: cx + 7pt, dy: ry, line(end: (0pt, 4.3pt), stroke: 0.55pt + rule-black))
+          place(top + left, dx: cx + 4pt, dy: ry + 4.3pt, line(end: (6pt, 0pt), stroke: 0.7pt + rule-black))
+          // Drain/source wire from bitline cx at ry+7 through closed U-shaped MOSFET channel to cap at cx+16
+          place(top + left, dx: cx, dy: ry + 7pt, line(end: (4.5pt, 0pt), stroke: 0.55pt + rule-black))
+          place(top + left, dx: cx + 4.5pt, dy: ry + 5.7pt, line(end: (0pt, 1.3pt), stroke: 0.55pt + rule-black))
+          place(top + left, dx: cx + 4.5pt, dy: ry + 5.7pt, line(end: (5pt, 0pt), stroke: 0.55pt + rule-black))
+          place(top + left, dx: cx + 9.5pt, dy: ry + 5.7pt, line(end: (0pt, 1.3pt), stroke: 0.55pt + rule-black))
+          place(top + left, dx: cx + 9.5pt, dy: ry + 7pt, line(end: (6.5pt, 0pt), stroke: 0.55pt + rule-black))
+          // Mini capacitor plates & ground bar at cx+16
+          place(top + left, dx: cx + 16pt, dy: ry + 7pt, line(end: (0pt, 3.5pt), stroke: 0.55pt + rule-black))
+          place(top + left, dx: cx + 12.5pt, dy: ry + 10.5pt, line(end: (7pt, 0pt), stroke: 0.85pt + rule-black))
+          place(top + left, dx: cx + 12.5pt, dy: ry + 13pt, line(end: (7pt, 0pt), stroke: 0.85pt + rule-black))
+          place(top + left, dx: cx + 16pt, dy: ry + 13pt, line(end: (0pt, 3.5pt), stroke: 0.55pt + rule-black))
+          place(top + left, dx: cx + 13.5pt, dy: ry + 16.5pt, line(end: (5pt, 0pt), stroke: 0.55pt + rule-black))
+        }
+      }
+
+      // Row Buffer (Sense Amplifiers) bar at y = 100pt
+      #place(
+        top + left,
+        dx: 58pt,
+        dy: 100pt,
+        rect(
+          width: 138pt,
+          height: 15pt,
+          fill: mp-pastel-blue,
+          stroke: 0.6pt + rule-black,
+          align(center + horizon, text(weight: "bold", size: 7.3pt)[Row Buffer (Sense Amplifiers)]),
+        ),
+      )
+
+      // Short bitline drops into Column Multiplexer
+      #for cx in (82pt, 126pt, 170pt) {
+        place(top + left, dx: cx, dy: 115pt, line(end: (0pt, 5pt), stroke: 0.65pt + rule-black))
+      }
+
+      // Column address arrows c0, cm entering Column Mux
+      #mp-harrow(38pt, 124pt, 58pt, both: false, head: 3.5pt)
+      #mp-harrow(38pt, 131pt, 58pt, both: false, head: 3.5pt)
+      #place(top + left, dx: 25pt, dy: 118.5pt, text(size: 7.3pt)[$c_0$])
+      #place(top + left, dx: 24pt, dy: 126pt, text(size: 7.3pt)[$c_m$])
+
+      // Column Selection Multiplexer bar (pastel tan/salmon)
+      #place(
+        top + left,
+        dx: 58pt,
+        dy: 120pt,
+        rect(
+          width: 138pt,
+          height: 15pt,
+          fill: mp-pastel-tan,
+          stroke: 0.6pt + rule-black,
+          align(center + horizon, text(weight: "bold", size: 7.3pt)[Column Address Selection]),
+        ),
+      )
+
+      // Output burst arrow at bottom
+      #mp-varrow(127pt, 135pt, 148pt, both: true, head: 3.6pt)
+      #place(top + left, dx: 134pt, dy: 139pt, text(weight: "bold", size: 7.4pt)[64 B Data Burst])
+    ]
+  ],
+  kind: image,
+  caption: [Dynamic RAM Bank Array and Row Buffer],
+) <fig-dram-array>
+
+=== Read Protocol, Row Hits, and Precharge
+
+Figure 2.3 shows how one DRAM bank reads and writes data. Before a row opens, all vertical bitlines sit precharged halfway between logical 0 and 1. When a request targets an idle bank, the controller places the row bits on the address bus and issues an Activate command (ACT, corresponding to lowering $overline("RAS")$ on classical SDRAM interfaces). Raising the selected wordline dumps every cell in that 4 or 8 KiB rank row onto its bitline simultaneously.#footnote[Hardware data sheets call an open DRAM row a _DRAM page_. Because operating systems also divide virtual memory into 4 KiB and 2 MiB _pages_ (Section 4), this paper uses _row_ and _row buffer_ exclusively for DRAM hardware.]
+
+The sense amplifiers at the bottom of the array amplify all columns in parallel, latch the full row, and drive current back up the bitlines to restore the drained capacitors. Only after the _row-to-column delay_ ($t_"RCD"$, roughly 14 to 16 ns depending on speed bin; we use 14 ns in the example below) may the controller issue a column Read command (RD, classical $overline("CAS")$). Once latched, those sense amplifiers act as a temporary hardware cache called the _row buffer_. After _CAS latency_ ($"CL"$, roughly another 14 ns), the column multiplexer streams sixteen consecutive 4-byte beats across a 32-bit DDR5 sub-channel, filling an entire 64-byte CPU cache line in 2.5 ns at 6,400 MT/s. Transferring a single word after nearly 30 ns of row setup would waste most of the transaction, so DRAM modules always transfer cache-line bursts.
+
+#figure(
+  placement: top,
+  scope: "parent",
+  align(center)[
+    #box(width: 472pt, height: 126pt)[
+      #set text(font: "Libertinus Serif", size: 7.6pt, fill: ink)
+      // Background colored timing phase bands snapped strictly to rising CLK edges (48 + k*28pt)
+      // Band 1: CL1 (Cycles 1..3: x = 76..132, light blue)
+      #place(top + left, dx: 76pt, dy: 8pt, rect(width: 56pt, height: 98pt, fill: rgb("#e3ebfb"), stroke: none))
+      // Band 2a: Burst 1 (Cycle 3..4: x = 132..160, pale blue)
+      #place(top + left, dx: 132pt, dy: 8pt, rect(width: 28pt, height: 98pt, fill: rgb("#eef2fb"), stroke: none))
+      // Band 2b: Precharge tRP (Cycles 4..7: x = 160..244, pastel green)
+      #place(top + left, dx: 160pt, dy: 8pt, rect(width: 84pt, height: 98pt, fill: rgb("#e2f2e2"), stroke: none))
+      // Band 3: Activate Row B tRCD (Cycles 7..10: x = 244..328, pastel tan)
+      #place(top + left, dx: 244pt, dy: 8pt, rect(width: 84pt, height: 98pt, fill: rgb("#fae7dc"), stroke: none))
+      // Band 4a: CL2 (Cycles 10..12: x = 328..384, light blue) & Band 4b: Burst 2 (Cycle 12..13: x = 384..412)
+      #place(top + left, dx: 328pt, dy: 8pt, rect(width: 56pt, height: 98pt, fill: rgb("#e3ebfb"), stroke: none))
+      #place(top + left, dx: 384pt, dy: 8pt, rect(width: 28pt, height: 98pt, fill: rgb("#eef2fb"), stroke: none))
+
+      // Vertical dashed clock-grid lines every 28pt from x = 48..440
+      #for i in range(15) {
+        let gx = 48pt + i * 28pt
+        place(top + left, dx: gx, dy: 8pt, line(end: (0pt, 98pt), stroke: (paint: rule-muted, thickness: 0.45pt, dash: "dotted")))
+      }
+
+      // Row labels on left
+      #place(top + left, dx: 4pt, dy: 13pt, text(weight: "bold")[CLK])
+      #place(top + left, dx: 4pt, dy: 38pt, text(weight: "bold")[Cmd])
+      #place(top + left, dx: 4pt, dy: 63pt, text(weight: "bold")[Address])
+      #place(top + left, dx: 4pt, dy: 89pt, text(weight: "bold")[DQ Bus])
+
+      // CLK square wave: 14 cycles * 28pt = 392pt (x = 48..440)
+      #wf-clock(48pt, 12pt, 14, 28pt, 12pt)
+
+      // Cmd baseline & command hexagons centered on rising edges 76, 160, 244, 328
+      #place(top + left, dx: 48pt, dy: 44pt, line(end: (400pt, 0pt), stroke: 0.65pt + rule-black))
+      #wf-hex(63pt, 36pt, 26pt, 15pt, [RD], fill-col: mp-pastel-blue, text-size: 6.8pt)
+      #wf-hex(146pt, 36pt, 28pt, 15pt, [PRE], fill-col: mp-pastel-green, text-size: 6.8pt)
+      #wf-hex(230pt, 36pt, 28pt, 15pt, [ACT], fill-col: mp-pastel-tan, text-size: 6.8pt)
+      #wf-hex(315pt, 36pt, 26pt, 15pt, [RD], fill-col: mp-pastel-blue, text-size: 6.8pt)
+
+      // Address bus trace & hexagons centered on rising edges 76, 244, 328
+      #place(top + left, dx: 48pt, dy: 69pt, line(end: (400pt, 0pt), stroke: 0.65pt + rule-black))
+      #wf-hex(59pt, 61pt, 34pt, 15pt, [Col $A_1$], fill-col: white, text-size: 6.6pt)
+      #wf-hex(227pt, 61pt, 34pt, 15pt, [Row $B$], fill-col: white, text-size: 6.6pt)
+      #wf-hex(311pt, 61pt, 34pt, 15pt, [Col $B_1$], fill-col: white, text-size: 6.6pt)
+
+      // DQ Data Bus trace & 64B burst hexagons snapped to Cycles 3..4 (132..160) & Cycles 12..13 (384..412)
+      #place(top + left, dx: 48pt, dy: 95pt, line(end: (400pt, 0pt), stroke: 0.65pt + rule-black))
+      #wf-hex(132pt, 87pt, 28pt, 15pt, [64 B], fill-col: mp-pastel-blue, text-size: 6.5pt)
+      #wf-hex(384pt, 87pt, 28pt, 15pt, [64 B], fill-col: mp-pastel-blue, text-size: 6.5pt)
+
+      // Timing interval arrows along bottom (y = 113pt) snapped to clock edges
+      #mp-harrow(76pt, 113pt, 132pt, both: true, col: mp-red, head: 3.6pt)
+      #place(top + left, dx: 76pt, dy: 115pt, box(width: 56pt, align(center, text(weight: "bold", fill: mp-red, size: 7.3pt)[CL])))
+
+      #mp-harrow(160pt, 113pt, 244pt, both: true, col: mp-red, head: 3.6pt)
+      #place(top + left, dx: 160pt, dy: 115pt, box(width: 84pt, align(center, text(weight: "bold", fill: mp-red, size: 7.3pt)[$t_"RP"$ (Precharge)])))
+
+      #mp-harrow(244pt, 113pt, 328pt, both: true, col: mp-red, head: 3.6pt)
+      #place(top + left, dx: 244pt, dy: 115pt, box(width: 84pt, align(center, text(weight: "bold", fill: mp-red, size: 7.3pt)[$t_"RCD"$ (Activate)])))
+
+      #mp-harrow(328pt, 113pt, 384pt, both: true, col: mp-red, head: 3.6pt)
+      #place(top + left, dx: 328pt, dy: 115pt, box(width: 56pt, align(center, text(weight: "bold", fill: mp-red, size: 7.3pt)[CL])))
+    ]
+  ],
+  kind: image,
+  caption: [DRAM Column Read Followed by a Same-Bank Row Conflict (Schematic Timing, Not to Scale)],
+) <fig-dram-timing>
+
+What happens on the next access depends on whether it hits that open row. When consecutive requests target addresses inside the already-latched row, the controller skips activation and pipelines back-to-back RD commands directly against the row buffer, keeping the data bus 100 percent occupied without dead cycles.
+
+Figure 2.4 illustrates the penalty when the next request instead targets a different row in the same bank, causing a _row conflict_. Raising a second wordline while the first is active would short two rows together on the shared bitlines. After ensuring the open row has remained active for at least $t_"RAS"$ ($approx 32 "ns"$) so its drained cells finish restoring, the controller issues a Precharge command (PRE), disconnecting the old row and resetting the bitlines to half-voltage over $t_"RP"$ ($approx 14 "ns"$). Only then can it issue ACT for Row $B$ ($t_"RCD" approx 14 "ns"$) and RD for Column $B_1$ ($"CL" approx 14 "ns"$).
+
+Notice the idle gap on the DQ bus in Figure 2.4. While a 32-bit DDR5-6400 sub-channel peaks at $4 "B" times 6.4 "GT/s" = 25.6 "GB/s"$ and clocks out a 64-byte burst in 2.5 ns, a same-bank row conflict spends roughly 42 ns in precharge, activation, and column delay before those 2.5 ns of data appear:
+
+$ (2.5 "ns") / (42 "ns" + 2.5 "ns") times 25.6 "GB/s" approx 1.44 "GB/s" $
+
+More than 94 percent of the sub-channel's theoretical bandwidth is lost to protocol downtime. That 42 ns sum covers only the work inside the DRAM array; once a load checks L1, L2, and L3 processor caches, passes through controller queues, and crosses package pins and board traces in both directions, the CPU core observes the 75 ns stall discussed in Section 1.1.
+
+#figure(
+  {
+    set text(size: 8.4pt)
+    table(
+      columns: (auto, auto, auto, 1fr),
+      inset: (x: 4.5pt, y: 3.2pt),
+      align: (left, right, right, left),
+      table.header(
+        [*Symbol*], [*Cycles*], [*Time*], [*Parameter (DDR5-5600 JEDEC)*],
+      ),
+      [CL], [46], [16.4 ns], [CAS Read Latency],
+      [$t_"RCD"$], [45], [16.1 ns], [Row Activate to Column Delay],
+      [$t_"RP"$], [45], [16.1 ns], [Row Precharge Time],
+      [$t_"RAS"$], [90], [32.1 ns], [Row Active Restoration Time],
+      [CR], [1N / 2N], [n/a], [Command Rate],
+    )
+  },
+  caption: [Primary DDR5-5600 Timing Tuple (2,800 MHz Clock)],
+) <tab-ddr5-timings>
+
+DRAM modules summarize these primary constants as a hyphenated tuple such as 46-45-45-90, shown in Table 2.1. Although clock-cycle counts climbed from single digits on early DDR modules to forty or fifty cycles on DDR5, the underlying bus frequency rose by the same factor, leaving the physical nanosecond waits nearly constant across generations. Adventurous readers sometimes tighten these programmable registers in motherboard firmware profiles to trim a few nanoseconds from memory latency. Pushing below validated capacitor restoration margins under thermal load is an easy way to induce silent single-bit corruption, so production machines leave firmware training at tested JEDEC values. Anyone overriding trained timings on a workstation should run an extended memory test under thermal load before trusting the machine with code or data.
+
+=== Banks and Bank Groups
+
+To avoid leaving the data bus idle during row conflicts, mainstream DDR5 chips divide storage into 32 independent banks organized into 8 _bank groups_ of 4 banks each. Every bank maintains its own cell matrix, row decoder, and slice of the row buffer while sharing the chip's external pins. While Bank 0 precharges and activates a fresh row, the controller interleaves 64-byte bursts from open rows in other banks onto the data wires, issuing commands with shorter internal spacing when consecutive requests target separate bank groups.#footnote[Because data pins carry both reads and writes over bidirectional traces, switching from writing back to reading requires a mandatory dead interval called a _bus turnaround_ ($t_"WTR"$). Memory controllers queue writes and drain them in batches to avoid paying turnaround delays on alternating requests.]
+
+== Refresh, Channels, and Modern DDR5 and LPDDR5X
+
+Periodic refresh adds its own stalls on top of row conflicts. Earlier DDR3 and DDR4 specifications required every cell to be refreshed within 64 ms. Smaller cell capacitances in DDR5 halved the normal retention window to 32 ms, and down to 16 ms above 85 °C. To cover all rows in time, a DDR5 controller issues a refresh command every 3.9 µs on average (1.95 µs at high temperature), performing a dummy activation and restoration on a batch of rows without driving the data bus. Where older standards stalled an entire rank during refresh, DDR5 and LPDDR5 support _same-bank refresh_, stalling one bank index per bank group while the remaining banks stay open for traffic, though a read hitting the refreshing bank still waits.#footnote[High cell density also created a physical disturbance bug known as _Rowhammer_: activating and precharging one aggressor row hundreds of thousands of times within a 32 ms window leaks electromagnetic charge across neighboring wordlines and can flip bits in adjacent rows the program never touched. Modern DRAM chips and controllers track hot rows and inject targeted neighbor refreshes.]
+
+Inside a 2026 DDR5 chip, the capacitor array still cycles at only a few hundred megahertz, barely faster than SDRAM two decades ago. Dynamic power explains why:
+
+$ P_"dynamic" prop C times V^2 times f $
+
+Raising frequency $f$ across sixteen billion high-capacitance bitlines and sense amplifiers, together with the higher voltage needed for fast analog stability, would exceed module power and thermal limits. Instead, successive DDR generations left the capacitor array at a low clock $f$, lowered core voltage to 1.1 V on DDR5 (with voltage regulation moved onto the DIMM), and widened how many bits each data pin fetches in parallel from the open row buffer into a high-speed I/O shift register at the pad, as shown in Figure 2.5.
+
+#figure(
+  align(center)[
+    #box(width: 214pt, height: 74pt)[
+      #set text(font: "Libertinus Serif", size: 7.6pt, fill: ink)
+      // DRAM Cell Array block
+      #place(top + left, dx: 4pt, dy: 16pt, mp-block(54pt, 42pt, mp-cache, [DRAM\ Cell Array], font-size: 7.6pt))
+      #place(top + left, dx: 27pt, dy: 2pt, text(style: "italic", size: 8.2pt)[f])
+
+      // 16 parallel prefetch arrows from Cell Array into I/O Buffer
+      #place(top + left, dx: 58pt, dy: 2pt, box(width: 36pt, align(center, text(style: "italic", size: 7.5pt)[16b @ f])))
+      #for k in range(6) {
+        let py = 21pt + k * 6.2pt
+        mp-harrow(58pt, py, 94pt, both: false, head: 3.3pt, stroke-w: 0.65pt)
+      }
+
+      // 16n I/O Buffer block
+      #place(top + left, dx: 94pt, dy: 16pt, mp-block(44pt, 42pt, mp-cache, [16n I/O\ Buffer], font-size: 7.6pt))
+
+      // High-speed DDR output arrow + square-wave data pulses at 16f (8f bus clock, double-pumped)
+      #mp-harrow(138pt, 37pt, 151pt, both: false, head: 3.6pt)
+      #place(top + left, dx: 141pt, dy: 2pt, box(width: 73pt, align(center, text(style: "italic", size: 7.5pt)[8f clk · 16f DDR])))
+      #wf-clock(152pt, 31pt, 6, 9.2pt, 12pt, stroke-w: 0.65pt)
+    ]
+  ],
+  kind: image,
+  caption: [DDR5 16n I/O Prefetch Operation],
+) <fig-ddr5-prefetch>
+
+First-generation DDR prefetched 2 bits per pin (2n), DDR2 fetched 4 (4n), DDR3 and DDR4 fetched 8 (8n), and DDR5 and LPDDR5 fetch 16 bits per pin (16n), clocking data out on both rising and falling edges of an $8 f$ bus clock to reach 6,400 to 8,533+ MT/s, summarized in Table 2.2.#footnote[Vendors routinely advertise a 6,400 MT/s stick as "6,400 MHz", even though a double-data-rate bus transfers two bits per clock cycle (3,200 MHz I/O clock, and a 400 MHz internal array clock). Inflated numbers look better on retail boxes; this paper uses MT/s.] Widening that I/O prefetch multiplied burst bandwidth more than tenfold over twenty years while single-read array latency barely moved.
+
+#figure(
+  {
+    set text(size: 8.1pt)
+    table(
+      columns: (auto, auto, auto, auto, auto),
+      inset: (x: 3.6pt, y: 3.2pt),
+      align: (left, right, right, center, right),
+      table.header(
+        [*Memory Type*], [*$V_"dd"$*], [*Prefetch*], [*Channels*], [*Peak Rate*],
+      ),
+      [DDR3-1600], [1.5 V], [8n], [$1 times 64$ b], [12.8 GB/s],
+      [DDR4-3200], [1.2 V], [8n], [$1 times 64$ b], [25.6 GB/s],
+      [DDR5-6400], [1.1 V], [16n], [$2 times 32$ b], [51.2 GB/s],
+      [DDR5-8000], [1.1 V], [16n], [$2 times 32$ b], [64.0 GB/s],
+      [LPDDR5X-8533], [1.05 V], [16n], [$4 times 16$ b], [68.3 GB/s],
+    )
+  },
+  caption: [Prefetch, Channel Geometry, and 64-Bit Peak Bandwidth],
+) <tab-ddr-gens>
+
+That 16-beat burst also changed DIMM channel geometry. On a legacy 64-bit channel, a 16-beat burst would transfer 128 bytes, which is twice a 64-byte CPU cache line and wastes half the transfer on isolated misses. DDR5 therefore splits every DIMM into two independent 32-bit sub-channels with separate command buses, so one 16-beat burst still delivers an exact 64-byte cache line while doubling request concurrency per module. Because parallel traces above 6,400 MT/s suffer signal reflections at extra connector stubs, daisy-chaining two DIMMs on one desktop channel forces a steep clock drop compared to running one DIMM per channel.#footnote[Clocked unbuffered modules (CUDIMMs) add an on-module clock driver to sustain rates above 6,400 MT/s, while servers use registered RDIMMs and fan out across eight to twelve channels per socket.] Unified-memory SoCs avoid socket stubs entirely by soldering LPDDR5X packages millimeters from the processor die, running 0.5 V I/O swings across multiple narrow 16-bit channels with fast idle clock gating.
+
+One DDR5 specification term requires caution: _on-die ECC_. At 16 and 32 Gbit chip densities, manufacturing variation leaves occasional weak cells per die, so every DDR5 chip computes internal parity bits to repair single-bit array errors before driving its pins. On-die ECC improves manufacturing yield; it does not protect data crossing motherboard traces and reports zero error telemetry to the operating system. Servers requiring end-to-end protection against silent corruption still use _sideband ECC_ DIMMs, widening each sub-channel from 32 bits to 40 bits so the CPU's memory controller checks, corrects, and logs errors all the way into cache.
+
+== What Main-Memory Physics Means for Software
+
+Programmers who do not write memory-controller firmware can safely forget $t_"RCD"$, $t_"RP"$, and $t_"RAS"$ once this section ends. Four physical behaviors carry directly into everyday software performance:
+
+1. Main memory transfers data in 64-byte cache-line bursts. Reading a single 4-byte integer from uncached RAM still moves a full 64-byte block across the sub-channel, so packing co-accessed fields into the same 64-byte cache line multiplies useful bandwidth while sparse object layouts waste most of every transfer.
+2. Sequential access stays inside open 4 or 8 KiB row buffers, streaming 2.5 ns column bursts back to back while the controller activates upcoming rows in neighboring banks ahead of demand.
+3. Exposing independent loads lets the controller overlap work across banks and sub-channels. A dual-channel DDR5 desktop provides 4 sub-channels and 128 banks per rank; an eight-channel server provides 512 banks per rank, or 1,024 with dual-rank DIMMs. Independent array accesses overlap across banks, whereas chasing a linked list serializes requests at queue depth one.
+4. Periodic 3.9 µs refresh commands, read-to-write bus turnarounds, and device DMA streams share the same channels and banks as application threads, explaining why clean streaming loops top out around 65 to 85 percent of theoretical pin bandwidth and why individual reads show occasional tail-latency spikes.
+
+Even on an open-row hit with zero bus contention, crossing package pins to off-chip DRAM still takes tens of nanoseconds, spanning hundreds of instruction slots on a modern core. Keeping execution units busy requires holding active instructions and working data inside small arrays of fast 6-T SRAM directly on the processor die, managed transparently by hardware. Section 3 examines how CPU caches perform that job and how software locality governs their hit rates.

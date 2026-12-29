@@ -1,66 +1,61 @@
 ---
 name: textbook-chapter-author
-description: Author a continuous, human-voiced Typst chapter from a bounded Baton Packet and advance book/state/reader-baton.md. Trigger when drafting book/chapters/<chapter>.typ, splitting a 10k+ word mega-chapter across sequential sub-baton arcs, or updating the narrative baton after drafting.
+description: Author a continuous, human-voiced Typst monograph section or chapter from a bounded Baton Packet, audit against avoid-ai-writing, and advance book/state/reader-baton.md. Trigger when drafting book/chapters/<slug>.typ, splitting a 10k+ word mega-section across sequential sub-baton arcs, or updating the narrative baton.
 ---
 
 # Textbook Chapter Author
 
-Write whole, breathing chapters (`2,500–5,000` words per pass) from a bounded O(1) context packet so a book of any length reads like one seasoned practitioner teaching at a whiteboard.
+Write whole, continuous sections (`2,500–5,000` words per pass) from a bounded O(1) context packet so a monograph of any length reads like one seasoned systems author, verified clean against `.agents/skills/avoid-ai-writing/`.
 
 ## Procedure
 
-### 1. Compile and read the bounded Chapter Baton Packet
+### 1. Read `avoid-ai-writing` rules and compile the bounded Baton Packet
 
-Verify harvested sources and build the chapter's deterministic context packet:
+Read `.agents/skills/avoid-ai-writing/SKILL.md` and `.agents/skills/avoid-ai-writing/references/patterns.md`, then verify harvested sources and build the target section's deterministic context packet:
 
 ```bash
-python3 tools/validate_sources.py --chapter <chapter-slug>
-python3 tools/compile_chapter_baton.py <chapter-slug> --out book/build/packets/<chapter-slug>-baton.md
+python3 tools/validate_sources.py --chapter <section-slug>
+python3 tools/compile_chapter_baton.py <section-slug> --out book/build/packets/<section-slug>-baton.md
 ```
 
-Read `book/build/packets/<chapter-slug>-baton.md` (~4k–10k tokens) and `book/template.typ` (for available Typst helpers). Avoid loading other finished chapters into context so attention stays focused on the active seam, the Voice Exemplar, and the chapter's harvested sources.
+Read `book/build/packets/<section-slug>-baton.md` (~4k–10k tokens) and `book/template.typ` (for MetaPost, circuit, waveform, and table primitives). Keep other finished sections out of context so attention stays focused on the active seam, the Voice Exemplar, and the section's harvested sources.
 
-**Completion criterion:** Baton packet compiles with `sources_ready=True` and its Voice Exemplar, trailing Chapter `N-1` seam, `reader-baton.md`, and harvested sources are read in full.
+**Completion criterion:** `avoid-ai-writing` pattern rules, `book/template.typ`, and the compiled Baton Packet (`sources_ready=True`) are read in full.
 
-### 2. Draft `book/chapters/<chapter-slug>.typ` in continuous human voice
+### 2. Draft `book/chapters/<section-slug>.typ` in authentic research-paper style
 
-Write the chapter in one continuous pass (or sequential ~3,500–4,500-word arcs for mega-chapters exceeding `5,500` target words, passing a brief intra-chapter sub-baton and trailing ~500 words across each seam):
+Write the section in one continuous pass (or sequential ~3,500–4,500-word arcs for mega-sections exceeding `5,500` target words, passing a brief intra-section sub-baton and trailing ~500 words across each seam):
 
-- **Honor the seam**: Pick up directly from Chapter `N-1`'s closing bridge and unpack the *Active simplifications* listed in `reader-baton.md` without re-asking or re-explaining mental models already marked earned.
+- **Honor the seam without acknowledgment loops**: In continuous two-column flow, Section `N` appears immediately below Section `N-1`. Open directly on the new technical question without recapping what Section `N-1` just covered, and unpack the *Active simplifications* in `reader-baton.md`. Refer to *"this paper"* and *"Section N"* in paper mode.
 - **Climb the 0-to-100 ramp inside each major topic**:
-  1. *Plain-English puzzle + 2-line envelope math*: Open major mechanisms with concrete intuition and an `#envelope-calc(title: "...")[...]` calculation before introducing domain jargon. Verify every power-of-two, unit, and latency/throughput ratio so napkin math reconciles cleanly with earlier chapters.
-  2. *Compact native Typst vector schematic*: Draw clean diagrams with Typst primitives (`block`, `grid`, `box`, `place`, `line`, `rect`, `circle`, `diag-box`, `diag-link`) using `DejaVu Sans` labels and the template's monochrome + 1-accent palette. Give sibling columns matching heights and centered connectors.
-  3. *Flowing prose mechanics*: Write multi-step explanations as continuous prose paragraphs. Reserve bold-lead-in numbered lists (`1. *Rule.* ...`, ~45–55 words per item) for concise end-of-chapter takeaways.
-  4. *Reassuring practitioner takeaway*: After dense mechanics, tell the reader plainly which details they can forget and which behaviors matter in daily practice, bridging naturally into Chapter `N+1`.
-- **Keep prose warm and `$unslop`-clean**:
-  - Write with calm, candid whiteboard authority and occasional dry wit; tuck caveats, vendor quirks, and historical or security side notes into `#footnote[...]` rather than parenthetical clutter or em dashes.
-  - Use straight ASCII quotes, `_italics_` on first definition of a domain term, plain serif prose for domain acronyms and numbers, and inline backticks strictly for actual code tokens, commands, and file/API identifiers.
-  - Vary sentence length naturally—never chop prose into robotic 15-word Simplified Technical English fragments or split explanations into reference-doc silos.
+  1. *Plain-English motivation + display equation*: Motivate mechanisms plainly and show back-of-the-envelope arithmetic with centered Typst display equations (`$ ... $`) and thin-ruled LaTeX tables (`table(...)`) rather than web-UI callout cards. Verify every power-of-two, unit, and latency/throughput sum across sections.
+  2. *Classic technical vector diagrams directly on white paper*: Float figures directly on the white column (or `placement: top, scope: "parent"` for wide timing waveforms) without outer rounded card wrappers. Use `mp-block` sharp-cornered shadowed blocks for system topologies and I/O pipelines, black-line gate/mux schematics (`ckt-dot`, `ckt-ground`) for circuits and arrays, and `wf-clock` / `wf-hex` traces with pastel phase bands for timing protocols, paired with concise `Figure N.M:` serif captions.
+  3. *Flowing prose + proper `===` subsections*: Write multi-step explanations in continuous prose paragraphs, use numbered `===` subsections for distinct subtopics, and use plain unbolded `•` bullets or plain `1.` items only for brief inventories and concluding takeaways.
+  4. *Reassuring checkpoints*: After dense hardware or formal subsections, include a brief `Conclusions` checkpoint (`"Do not worry if the details in this section feel dense at first..."`) summarizing the three or four points practitioners actually need to retain.
+- **Enforce `avoid-ai-writing` hygiene while writing**:
+  - Strip `*bold*` emphasis from body prose and list items (zero `- *Label.*` or `- *Label:*` list-label habits; use `_italics_` sparingly on first definition of a term).
+  - Avoid Tier 1A/1B vocabulary (`unpack`, `delve`, `tapestry`, `robust`, `seamless`, `leverage`, `utilize`, `serves as`), Tier 2 clusters, transition flags (`notably` / `most notably`, `moreover`, `furthermore`, `when it comes to`), hollow intensifiers (`actually`, `remarkably`, `vastly`, `wildly`), aphorism punchlines, and prose em dashes (`—`).
+  - Use straight ASCII quotes, plain serif text for domain acronyms and numbers (reserving backticks strictly for code tokens and identifiers), `$approx 32 "ns"$` instead of Typst NBSP `~32`, and `#footnote[...]` for caveats and wry asides.
 
-Wire `#include "chapters/<chapter-slug>.typ"` and `yaml("sources/<chapter-slug>.yaml")` into `book/main.typ`.
+Wire `#include "chapters/<section-slug>.typ"` and `yaml("sources/<section-slug>.yaml")` into `book/main.typ`.
 
-**Completion criterion:** `book/chapters/<chapter-slug>.typ` is authored in full within its target word budget and included in `book/main.typ`.
+**Completion criterion:** `book/chapters/<section-slug>.typ` is authored in full within its target word budget and wired into `book/main.typ`.
 
-### 3. Pass automated prose and Typst compilation checks
+### 3. Pass `avoid-ai-writing` detector, Typst prose rules, and PDF compilation
 
-Run the prose linter and compile the book PDF:
+Run `tools/check_prose.py` (which executes `avoid-ai-writing/scripts/detect.js --context technical --source-mode rendered-markdown` plus Typst research-paper checks) and compile the PDF:
 
 ```bash
-python3 tools/check_prose.py book/chapters/<chapter-slug>.typ
-~/.local/bin/typst compile book/main.typ book/build/book-check.pdf
+python3 tools/check_prose.py book/chapters/<section-slug>.typ
+~/.local/bin/typst compile book/main.typ book/build/<book-slug>.pdf
 ```
 
-(Replace `book-check.pdf` with the book's canonical PDF output path, e.g., `book/build/<book-slug>.pdf`, and fall back to `typst` on `PATH` if `~/.local/bin/typst` is absent.) Fix every reported `$unslop` token, em dash, curly quote, LaTeX math brace, figure wrapper, bold-bullet wall, or Typst warning.
+Fix every reported `avoid-ai-writing` issue, bold/list-label tell, math/figure issue, or Typst warning.
 
 **Completion criterion:** Both `python3 tools/check_prose.py` and `typst compile` exit 0 with zero issues.
 
 ### 4. Advance `book/state/reader-baton.md`
 
-Update `book/state/reader-baton.md` in plain prose, keeping total baton length compact (<1,800 words):
+Update `book/state/reader-baton.md` in plain prose (<1,800 words): fold newly taught mechanisms and numbers into **Earned reader mental model**, set **Active simplifications to unpack next** for Section `N+1`, update **Open forward promises**, and preserve voice/visual guardrails.
 
-- Fold the chapter's newly taught mechanisms and key numbers into **Earned reader mental model**.
-- Replace unpacked simplifications with the new **Active simplifications to unpack next** for Chapter `N+1`.
-- Update **Open forward promises** (removing fulfilled promises and recording any new forward references).
-- Preserve **Voice & rhythm notes**.
-
-**Completion criterion:** `book/state/reader-baton.md` reflects the post-Chapter-`N` reader state in plain prose under 1,800 words, ready for `textbook-voice-judge`.
+**Completion criterion:** `book/state/reader-baton.md` reflects the post-Section-`N` reader state in under 1,800 words, ready for `textbook-voice-judge`.

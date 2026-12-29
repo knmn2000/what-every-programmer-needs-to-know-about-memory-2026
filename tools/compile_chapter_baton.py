@@ -23,8 +23,20 @@ import yaml
 
 
 def strip_typst_figures_and_imports(src: str) -> str:
-    """Remove `#import` lines and `#figure(...) <label>` blocks to leave readable prose."""
-    lines = [ln for ln in src.splitlines() if not ln.lstrip().startswith("#import ")]
+    """Remove `#import` blocks and `#figure(...) <label>` blocks to leave readable prose."""
+    lines: list[str] = []
+    in_import_parens = 0
+    for ln in src.splitlines():
+        stripped = ln.lstrip()
+        if in_import_parens > 0:
+            in_import_parens += ln.count("(") - ln.count(")")
+            continue
+        if stripped.startswith("#import "):
+            delta = ln.count("(") - ln.count(")")
+            if delta > 0:
+                in_import_parens = delta
+            continue
+        lines.append(ln)
     text = "\n".join(lines)
 
     out: list[str] = []
