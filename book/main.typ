@@ -16,9 +16,11 @@
     yaml("sources/01-introduction.yaml"),
     yaml("sources/02-main-memory.yaml"),
     yaml("sources/03-cpu-caches.yaml"),
+    yaml("sources/04-virtual-memory.yaml"),
   ),
 )
 
 #include "chapters/01-introduction.typ"
 #include "chapters/02-main-memory.typ"
 #include "chapters/03-cpu-caches.typ"
+#include "chapters/04-virtual-memory.typ"
