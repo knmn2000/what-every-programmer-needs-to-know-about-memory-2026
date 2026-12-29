@@ -88,7 +88,7 @@ chapters:
     file: "chapters/03-cpu-caches.typ"
     sources_file: "sources/03-cpu-caches.yaml"
     title: "CPU Caches"
-    status: "planned"
+    status: "drafted"
     target_words: 4200
     share_of_book: "10.5%"
     reader_goal: "Master how L1, L2, and L3 CPU caches organize 64-byte lines, exploit spatial and temporal locality, map tags and sets, handle writes and evictions, and overlap misses via prefetching and out-of-order execution."

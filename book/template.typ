@@ -272,15 +272,19 @@
         heading(level: 3, numbering: none)[
           Section #str(int(manifest.chapter.slice(0, 2))): #manifest.title
         ]
-        list(
-          ..adapted.map(src => {
-            if src.attribution_text.contains(src.license) or src.attribution_text.contains("licensed under") {
-              [#src.attribution_text]
-            } else {
-              [#src.attribution_text (#src.license)]
-            }
-          }),
-        )
+        [
+          #set par(justify: false, leading: 0.52em)
+          #set text(size: 8.6pt)
+          #list(
+            ..adapted.map(src => {
+              if src.attribution_text.contains(src.license) or src.attribution_text.contains("licensed under") {
+                [#src.attribution_text]
+              } else {
+                [#src.attribution_text (#src.license)]
+              }
+            }),
+          )
+        ]
       }
     }
   }

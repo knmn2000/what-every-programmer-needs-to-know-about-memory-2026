@@ -1,0 +1,400 @@
+chapter: "08-what-programmers-can-do"
+title: "What Programmers Can Do"
+sources:
+  - id: "bakhvalov-perf-book-layout-loops-2024"
+    mode: "adapt_prose"
+    title: "Performance Analysis and Tuning on Modern CPUs, second edition: cache-friendly data structures, data layout, loop optimizations, and software prefetching"
+    authors: "Denis Bakhvalov and contributors"
+    year: 2024
+    url: "https://github.com/dendibakh/perf-book"
+    license: "CC0-1.0"
+    license_verified_at: "https://raw.githubusercontent.com/dendibakh/perf-book/main/LICENSE"
+    sections_informed: ["8.1", "8.2", "8.3", "8.4"]
+    explanatory_insights:
+      - "Walk memory in the order it is laid out. A C matrix is stored row by row, so stepping along a row uses every byte of each fetched line, while stepping down a column uses one element per line and then moves on. Swapping the two loops changes nothing in the result and can change the run time several times over."
+      - "Binary search on a large sorted array is a poor match for a cache, because the first probes are far apart and each lands on a new line. Storing the array in Eytzinger order (the root first, then its two children, then their four, as in a binary heap) puts the elements that every search touches next to each other."
+      - "Order struct fields from largest to smallest. A struct with a bool, an int and a short takes 12 bytes because the compiler pads to alignment; reordering the same fields takes 8. An array of a million of them is then a third smaller, with no change in the logic."
+      - "Bitfields go further: three small fields can fit in 1 byte where they used 3. Each access now needs a shift and a mask, so the trade pays only when memory traffic, not arithmetic, is the bottleneck."
+      - "Group fields by when they are used. In the book's game example, a Soldier has fields for battle, for movement and for trade. Fields that one phase reads together belong on the same cache line, so each phase loads fewer lines."
+      - "Structure splitting: if a hot loop reads only a point's coordinates, move the rest of the point's data to a parallel array. The hot array gets denser and more of it fits in each cache level. The reverse move, pointer inlining, copies a small, often-used value (an edge weight, for example) into the parent so that reading it does not follow a pointer."
+      - "Avoid containers that chase pointers unless there is a reason. One good reason is reordering: sorting an array of pointers to large objects moves 8 bytes per swap where sorting the objects would move all of each one."
+      - "To find which field misses, record memory samples with perf mem and view them by type; since Linux 6.8, perf annotate has a data-type mode that attributes samples to individual struct members."
+      - "Loop blocking (tiling) handles data that is too big for the cache. Process a small square of the matrix completely, then the next. The block has to fit the private L1 or L2 cache, so the best size changes from one machine to another. Cache-oblivious recursion avoids choosing a size."
+      - "Loop fusion merges two loops over the same data so that each element is loaded once. Fission splits one loop that touches many arrays, which lowers pressure on the cache and on the hardware prefetchers. They are opposites, so measure rather than assume."
+      - "Compilers can do these transformations but often do not, because they cannot prove that two pointers never overlap or that the reordering is legal. In practice, interchange and blocking are usually written by hand."
+      - "Software prefetching suits random accesses whose addresses are known early. If iteration i computes a random index, compute the index for iteration i+1 as well, prefetch it, and do the current work while it loads. For graph edges the book prefetches a fixed look-ahead of several edges. The prefetch must be early enough to finish and late enough not to be evicted, and that window depends on the machine."
+      - "Prefetching does not rescue a linked list, because the next address is unknown until the current node arrives. It also costs instructions and cache space, so confirm afterwards that L3 misses and run time both fell."
+    attribution_text: "Adapted from Performance Analysis and Tuning on Modern CPUs, second edition, by Denis Bakhvalov and contributors (https://github.com/dendibakh/perf-book), dedicated to the public domain under CC0 1.0. Credit is given although the license does not require it."
+
+  - id: "bakhvalov-perf-book-memory-costs-2024"
+    mode: "adapt_prose"
+    title: "Performance Analysis and Tuning on Modern CPUs, second edition: memory allocation, DTLB misses, memory bandwidth, low-latency techniques, and cache coherence issues"
+    authors: "Denis Bakhvalov and contributors"
+    year: 2024
+    url: "https://github.com/dendibakh/perf-book/tree/main/chapters"
+    license: "CC0-1.0"
+    license_verified_at: "https://raw.githubusercontent.com/dendibakh/perf-book/main/LICENSE"
+    sections_informed: ["8.1", "8.5", "8.6", "8.7"]
+    explanatory_insights:
+      - "Find out whether bandwidth is the limit before rewriting a loop. One DDR5-6400 channel moves at most 51.2 GB/s (6.4 billion transfers of 8 bytes per second). Measure the machine's real maximum, then measure the program. If the program already sits near that maximum, wider vector instructions will not make it faster, but moving fewer bytes will."
+      - "Lower precision is a bandwidth optimization. Going from fp32 to fp16 halves the traffic and going to int8 cuts it to a quarter, if the application can accept the loss of accuracy."
+      - "Stack allocation is one pointer adjustment. Heap allocation walks allocator data structures, may take a lock, may enter the kernel, and scatters objects. Look first for temporary allocations, the ones freed soon after they are made, because they are the easiest to remove."
+      - "An arena hands out memory by moving a pointer inside a big block and frees everything at once. It is cheap, and it places objects that are allocated together next to each other. Separate arenas for hot and cold objects keep the hot ones dense."
+      - "Huge pages reduce translation misses. A 20 MB buffer needs 5,120 translations with 4 KB pages and 10 with 2 MB pages. A Skylake core has 64 first-level data TLB entries for 4 KB pages and 32 for 2 MB pages, so the huge-page entries cover 64 MB where the small ones cover 256 KB."
+      - "Expect gains that depend on the program. The book cites improvements of up to about 30 percent for large, scattered working sets. In a SPEC CPU2006 study it cites, 15 of 29 benchmarks changed by less than 1 percent, while the best two gained 22 and 27 percent."
+      - "Explicit huge pages must be reserved ahead of time but are then guaranteed. Transparent huge pages need no code change, but the kernel may stall while it compacts memory, and it falls back to small pages when no contiguous block is free. Latency-sensitive programs prefer the explicit kind. An allocator can also be told to ask for them, for example MALLOC_CONF=thp:always with jemalloc."
+      - "Cache warming: a path that runs rarely but must be fast when it does (sending an order, for example) will find its code and data evicted. Running it periodically with the final effect disabled keeps both in cache."
+      - "True sharing: many threads update one variable, and an atomic makes the result correct but forces the updates to happen one at a time. Give each thread its own copy and combine the copies at the end."
+      - "False sharing: threads update different variables that happen to be on one line. The program is already correct, only slow, and the repair is alignment, for example alignas(64) on each thread's data."
+    attribution_text: "Adapted from Performance Analysis and Tuning on Modern CPUs, second edition, by Denis Bakhvalov and contributors (https://github.com/dendibakh/perf-book), dedicated to the public domain under CC0 1.0. Credit is given although the license does not require it."
+
+  - id: "nethercote-rust-perf-heap-types-2025"
+    mode: "adapt_prose"
+    title: "The Rust Performance Book: Type Sizes, Heap Allocations, Standard Library Types, and Hashing"
+    authors: "Nicholas Nethercote and contributors"
+    year: 2025
+    url: "https://nnethercote.github.io/perf-book/heap-allocations.html"
+    license: "Apache-2.0"
+    license_verified_at: "https://raw.githubusercontent.com/nnethercote/perf-book/master/LICENSE-APACHE"
+    sections_informed: ["8.2", "8.3", "8.5"]
+    explanatory_insights:
+      - "Shrinking a type helps twice. It uses less cache, and it is cheaper to move: Rust copies types larger than 128 bytes by calling memcpy rather than with inline instructions, so getting a hot type down to 128 bytes or less can remove that call from a profile."
+      - "The Rust compiler already sorts fields to remove padding unless the type is marked repr(C). In C and C++ this is the programmer's job."
+      - "An enum is as big as its largest variant. If one rare variant is large, put its contents behind a Box so that every other value gets smaller. The cost is one extra allocation when the rare variant is used."
+      - "Indices do not have to be 64 bits. Storing u32, u16 or u8 and widening at the point of use halves or quarters an index-heavy structure."
+      - "The handle has a size too. A Vec is three words (pointer, length, capacity), a boxed slice is two, and a ThinVec is one because it keeps its length and capacity in the heap block. This matters for types that hold many vectors, most of them empty."
+      - "A static assertion on the size of a hot type stops it from growing unnoticed."
+      - "A growing vector reallocates at capacities 4, 8, 16, 32 and 64. Pushing 20 items one at a time therefore makes 4 allocations; reserving 20 up front makes 1."
+      - "Inline buffers skip the heap for short contents. SmallVec holds N elements inside itself and moves to the heap beyond that. It has costs: every access checks which mode it is in, and the value itself is larger to move. If the maximum length is known, ArrayVec needs no fallback and is a little faster."
+      - "Reuse a workhorse collection. Declare the vector outside the loop and clear it on each pass; clearing keeps the capacity, so the allocations stop after the first few passes. Reading lines into one reused String follows the same idea."
+      - "A rough guide to the payoff, measured in the Rust compiler: removing 10 allocations per million instructions executed can give about a 1 percent speedup."
+      - "The default hash function may matter more than the table. In the Rust compiler, moving from fnv to fxhash gave speedups of up to 6 percent, and an attempt to go back to the default, denial-of-service-resistant hash caused slowdowns between 4 and 84 percent."
+    attribution_text: "Adapted from The Rust Performance Book by Nicholas Nethercote and contributors (https://nnethercote.github.io/perf-book/), used under the Apache License 2.0 (the work is dual-licensed MIT or Apache-2.0). Text has been changed."
+
+  - id: "mckenney-perfbook-partitioning-2026"
+    mode: "adapt_prose"
+    title: "Is Parallel Programming Hard, And, If So, What Can You Do About It? Chapters on counting, hardware overheads, data ownership, partitioning, and data structures"
+    authors: "Paul E. McKenney and contributors"
+    year: 2026
+    url: "https://mirrors.edge.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html"
+    license: "CC BY-SA 3.0"
+    license_verified_at: "https://raw.githubusercontent.com/paulmckrcu/perfbook/master/legal.tex"
+    sections_informed: ["8.2", "8.5", "8.7"]
+    explanatory_insights:
+      - "Scope of the license: the book's text is CC BY-SA 3.0 US, but its source code is GPLv2. Use the explanations and numbers here; write new code for every example."
+      - "Losing updates is easy to demonstrate. Several threads adding to one plain counter on a 6-core laptop performed 285,824,000 increments and left the counter at 35,385,525. Most of the updates overwrote one another."
+      - "Making the counter atomic gives the right answer but still sends one cache line around every core. Giving each thread its own counter and adding them up on a read removes the traffic. Updates become as cheap as local memory; reads become slower and slightly out of date. This is data ownership: only one thread writes each datum."
+      - "Distance sets the price of a compare-and-swap. On an eight-socket Xeon Platinum 8176 at 2.1 GHz it takes 7 ns when the line is already on the same CPU, 18 ns from the other hardware thread of the core, 102 ns from another core in the socket, 443 ns from another socket, and 945 ns across the longest interconnect path, about 2,000 clock cycles."
+      - "Even read-only work can stop scaling. In the book's hash-table test, throughput rises up to 28 CPUs, one full socket, and collapses at the 29th. Adding buckets does not repair it, because the cost comes from lines, including the locks, moving between sockets, and not from collisions."
+      - "Rules for laying out shared structures: keep read-mostly fields away from frequently written ones; keep an uncontended lock on the same line as the data it protects; keep a heavily contended lock on a line of its own, since waiting CPUs would otherwise take the data line from the holder; give each CPU or thread its own aligned part."
+      - "Do not hardcode 64. Cache lines range from 32 to 256 bytes across machines, and Linux lists the local value under /sys/devices/system/cpu/cpu0/cache/."
+      - "The parallel fastpath, seen in memory allocators: each CPU keeps a small private pool and touches the shared global pool only when its own is empty or too full. Pure partitioning would fail when one thread allocates and another frees, because memory would pile up on the freeing side. The global pool lets it flow back in batches, so the cost of the shared lock is spread over many operations."
+      - "First ask whether parallelism is needed at all. If one thread is fast enough, the sequential program is easier to write and to trust."
+    attribution_text: "Adapted from the text of Is Parallel Programming Hard, And, If So, What Can You Do About It? edited by Paul E. McKenney (https://mirrors.edge.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html), used under CC BY-SA 3.0 United States. Text has been changed. No GPL-licensed source code from the book is reproduced."
+
+  - id: "leijen-mimalloc-2026"
+    mode: "adapt_prose"
+    title: "mimalloc: design overview and usage documentation"
+    authors: "Daan Leijen, Microsoft Research"
+    year: 2026
+    url: "https://github.com/microsoft/mimalloc"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/microsoft/mimalloc/main/LICENSE"
+    sections_informed: ["8.5"]
+    explanatory_insights:
+      - "Most allocators keep one free list per size class. After a program has run for a while that list wanders all over memory, so objects allocated one after another end up far apart. mimalloc keeps a separate small free list in each page (its own unit, usually 64 KiB), so objects allocated close in time come from the same page and stay close in memory."
+      - "Each page has separate lists for frees by its own thread and frees by other threads. The common local case needs no atomic instruction. A free from another thread is a single compare-and-swap onto that page's list, and because there are thousands of pages, threads rarely collide."
+      - "When a page becomes empty its memory is offered back to the operating system early, which lowers the resident size of long-running programs."
+      - "The project reports about 0.2 percent space overhead for metadata, and a security mode with guard pages and randomized, encoded free lists that costs around 10 percent on its benchmarks."
+      - "It supports several heaps in one program. Allocating a group of objects from one heap and destroying the heap frees them together, which is an arena with an ordinary malloc interface."
+      - "Trying a different allocator needs no source change on Linux: preload its shared library with LD_PRELOAD and measure again."
+    attribution_text: "Adapted from the mimalloc documentation (https://github.com/microsoft/mimalloc) by Daan Leijen, Microsoft Research, used under the MIT License. Copyright (c) 2018-2025 Microsoft Corporation, Daan Leijen."
+
+  - id: "jemalloc-tuning-2026"
+    mode: "adapt_prose"
+    title: "jemalloc: TUNING.md"
+    authors: "jemalloc contributors"
+    year: 2026
+    url: "https://github.com/jemalloc/jemalloc/blob/dev/TUNING.md"
+    license: "BSD-2-Clause"
+    license_verified_at: "https://raw.githubusercontent.com/jemalloc/jemalloc/dev/COPYING"
+    sections_informed: ["8.5", "8.6"]
+    explanatory_insights:
+      - "An allocator trades CPU time against memory, and jemalloc exposes that trade as settings. When memory is freed, its pages can stay mapped in case they are needed again or be given back. The dirty_decay_ms and muzzy_decay_ms options say how long to wait: longer means fewer system calls and page faults, shorter means a smaller process."
+      - "By default the work of returning pages is done by whichever application thread happens to call the allocator. Setting background_thread:true moves it to a helper thread, which usually improves tail latency."
+      - "The narenas option controls how many independent pools threads are spread over. More pools means less lock contention and more fragmentation; fewer means the reverse. The percpu_arena option ties the pool to the CPU that a thread is running on."
+      - "Setting metadata_thp:auto lets the allocator's own bookkeeping use transparent huge pages and so reduces TLB misses inside malloc."
+      - "A starting point aimed at speed: background_thread:true, metadata_thp:auto, dirty_decay_ms:30000, muzzy_decay_ms:30000. A starting point aimed at small memory: one arena, a limited thread cache and short decay times."
+      - "Applications that know the lifetime of their data can create arenas explicitly. Keeping long-lived and short-lived objects apart prevents one survivor from holding a whole page of dead neighbours."
+    attribution_text: "Adapted from the jemalloc tuning guide (https://github.com/jemalloc/jemalloc/blob/dev/TUNING.md) by the jemalloc contributors, used under the BSD 2-Clause License. Copyright (C) 2002-present Jason Evans; Copyright (C) 2007-2012 Mozilla Foundation; Copyright (C) 2009-present Facebook, Inc. All rights reserved by the respective holders under the license terms."
+
+  - id: "google-tcmalloc-design-2026"
+    mode: "adapt_prose"
+    title: "TCMalloc documentation: Design, Tuning, and Temeraire (hugepage-aware allocator)"
+    authors: "Google LLC and TCMalloc contributors"
+    year: 2026
+    url: "https://github.com/google/tcmalloc/blob/master/docs/design.md"
+    license: "Apache-2.0"
+    license_verified_at: "https://raw.githubusercontent.com/google/tcmalloc/master/LICENSE"
+    sections_informed: ["8.5", "8.6", "8.7"]
+    explanatory_insights:
+      - "The design has three layers. The front end is a private cache that answers most requests without locks. The middle tier refills the front end and passes objects freed on one CPU to another. The back end gets memory from the operating system in large pieces."
+      - "The front end used to be one cache per thread. Programs with thousands of threads then had thousands of mostly idle caches, so TCMalloc now keeps one cache per CPU. A thread can be moved to another CPU at any moment, and Linux restartable sequences (rseq) solve this: if a thread is interrupted in the short critical section, it starts the section again. The fast path needs neither a lock nor an atomic instruction."
+      - "Requests are rounded up to one of roughly 60 to 80 size classes, so a 12-byte request gets 16 bytes. That wastes a little space inside each object and lets any freed slot of a class serve any later request of that class."
+      - "A span is a run of pages cut into objects of one class, and it can be returned only when every object in it is free. An 8 KiB span holds sixteen 512-byte objects. A 256 KiB span holds 512 of them, which means less bookkeeping but a greater chance that one long-lived object keeps the whole span alive."
+      - "The allocator can help or hurt huge pages. Returning small pieces to the kernel breaks a 2 MiB page into 4 KiB pages, and every later access pays more TLB misses. Temeraire packs new small allocations into huge pages that are already partly used, so that other huge pages empty completely and can be returned whole."
+      - "An unexpected result from Google's fleet: some services ran faster after memory release was turned off, because the TLB misses caused by broken huge pages had cost more than the memory was worth. Time spent inside malloc is a poor measure of an allocator; what matters is the speed of the whole program using the memory it was given."
+    attribution_text: "Adapted from the TCMalloc documentation (https://github.com/google/tcmalloc/tree/master/docs) by Google LLC and TCMalloc contributors, used under the Apache License 2.0. Text has been changed."
+
+  - id: "abseil-swiss-tables-2025"
+    mode: "adapt_prose"
+    title: "Abseil documentation: Swiss Tables Design Notes and Abseil Containers"
+    authors: "The Abseil Authors"
+    year: 2025
+    url: "https://abseil.io/about/design/swisstables"
+    license: "Apache-2.0"
+    license_verified_at: "https://raw.githubusercontent.com/abseil/abseil.github.io/master/LICENSE"
+    sections_informed: ["8.3"]
+    explanatory_insights:
+      - "A Swiss table is an open-addressing hash table with a second, tiny array beside the slots. Each slot has one control byte that says empty, deleted, or full plus 7 bits of the key's hash. A lookup scans control bytes and touches the big slot array only for likely matches."
+      - "The hash is split in two. The upper 57 bits (H1) choose where to start and the lower 7 bits (H2) are stored in the control byte. An SSE instruction compares 16 control bytes with H2 at once, so one load and one compare rule out nearly all wrong slots. A wrong slot passes by chance 1 time in 128."
+      - "Search stops at a group that contains an empty slot. This is why deletion needs its own marker: turning a deleted slot into an empty one could end a search too early."
+      - "In flat_hash_map the values are stored in the slot array itself, so a hit costs no extra pointer dereference. The table grows at 7/8 full. After a doubling it is about 7/16 full, so budget memory for a load between those two."
+      - "Growing moves the elements, so pointers and references into a flat map become invalid. If code depends on stable addresses, use node_hash_map, or a flat map whose values are unique_ptr, and accept one more cache miss per lookup."
+      - "When ordering is needed, a B-tree map stores many keys per node. It has fewer pointers and fewer cache misses than std::map, which allocates one node for each element. The cost is again that inserting or erasing can move elements."
+    attribution_text: "Adapted from the Abseil documentation, 'Swiss Tables Design Notes' (https://abseil.io/about/design/swisstables) and 'Abseil Containers' (https://abseil.io/docs/cpp/guides/container), by The Abseil Authors, used under the Apache License 2.0. Text has been changed."
+
+  - id: "go-gc-guide-2026"
+    mode: "adapt_prose"
+    title: "A Guide to the Go Garbage Collector"
+    authors: "The Go Authors"
+    year: 2026
+    url: "https://go.dev/doc/gc-guide"
+    license: "CC BY 4.0"
+    license_verified_at: "https://go.dev/copyright"
+    sections_informed: ["8.5"]
+    explanatory_insights:
+      - "A simple cost model for a tracing collector: each cycle costs a fixed amount plus an amount for each byte of live heap, because the collector must visit everything still reachable. Garbage itself costs nothing to trace. Total GC time is this cost multiplied by how often cycles run, and a higher allocation rate makes them run more often."
+      - "GOGC sets the trade. The next cycle ends near a heap of live + (live + roots) x GOGC / 100. At the default of 100 the heap grows to about twice the live size. Doubling GOGC doubles the extra memory and roughly halves the CPU spent on collection."
+      - "GOMEMLIMIT adds a ceiling on total memory, and near it the collector runs more often. If live data by itself approaches the limit, the program would do nothing but collect, so the limit is soft: the runtime caps GC at about 50 percent of CPU and lets memory exceed the limit."
+      - "Go's collector does not move objects, so the layout chosen at allocation is the layout the program keeps. This differs from compacting collectors, which can restore locality."
+      - "Pointers cost work. The collector does not scan memory that has no pointers, so replacing pointers by indices, or placing pointer fields first in a struct, reduces its work even when the byte count stays the same."
+      - "The cheapest allocation is the one that never reaches the heap. Escape analysis keeps a value on the stack when the compiler can prove that it does not outlive the function. Compiling with -gcflags=-m=3 prints those decisions."
+    attribution_text: "Adapted from 'A Guide to the Go Garbage Collector' by The Go Authors (https://go.dev/doc/gc-guide), used under CC BY 4.0. Text has been changed."
+
+  - id: "microsoft-dotnet-gc-loh-2026"
+    mode: "adapt_prose"
+    title: ".NET documentation: Fundamentals of garbage collection, and The large object heap on Windows systems"
+    authors: "Microsoft and .NET documentation contributors"
+    year: 2026
+    url: "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap"
+    license: "CC BY 4.0"
+    license_verified_at: "https://raw.githubusercontent.com/dotnet/docs/main/LICENSE"
+    sections_informed: ["8.5"]
+    explanatory_insights:
+      - "In a managed runtime with a compacting collector, allocating is adding a number to a pointer, almost as fast as using the stack. Objects allocated in sequence are adjacent in memory, so building related objects together gives good locality for free."
+      - "Generations rest on an observation: most objects die young. New objects go in generation 0, which is small and collected often. Survivors move to generation 1 and then generation 2, which is collected rarely because doing so means examining the whole heap."
+      - "After a collection the survivors are slid together. This removes the holes and keeps neighbours next to each other, at the price of copying them and updating every reference."
+      - "Copying big objects costs too much, so .NET puts objects of 85,000 bytes or more on a separate large object heap. That heap is collected only with generation 2 and is normally swept, not compacted, so it can fragment."
+      - "The practical result: allocating large temporary arrays in a loop triggers full collections. Rent the buffers from a pool and reuse them."
+    attribution_text: "Adapted from the .NET documentation, 'Fundamentals of garbage collection' (https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals) and 'The large object heap on Windows systems' (https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap), by Microsoft and contributors, used under CC BY 4.0. Text has been changed."
+
+  - id: "scaling-book-batching-tiling-2025"
+    mode: "adapt_prose"
+    title: "How to Scale Your Model: chapters All About Rooflines, How to Think About TPUs, and All About Transformer Inference"
+    authors: "Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson, Reiner Pope"
+    year: 2025
+    url: "https://jax-ml.github.io/scaling-book/inference/"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/jax-ml/scaling-book/main/LICENSE"
+    sections_informed: ["8.8"]
+    explanatory_insights:
+      - "Batching is reuse. The weights are read from HBM once per step however many requests are in the batch, so a larger batch spreads that cost. On a TPU v5e, with bf16 weights and arithmetic, the linear layers become compute-bound at a batch of about 240."
+      - "Quantizing the weights to int8 while computing in bf16 halves the bytes read and brings that batch down to 120."
+      - "A lower bound on the time to generate one token for every request in the batch: (batch size x key-value cache size + parameter size) / total memory bandwidth. Example from the book: a 30-billion-parameter int8 model on 16 TPU v5e chips takes at least about 2.5 ms per step at batch 4 and about 21 ms at batch 256."
+      - "The example also shows the limit of batching. Each request brings its own key-value cache, so once the caches together outweigh the parameters, a bigger batch adds latency and gives little extra throughput. For LLaMA 2 13B with 8,192 tokens, the cache for one sequence is about 6.7 GB."
+      - "Keeping a working tile in on-chip memory is blocking for accelerators. Multiplying tiles of sizes bm and bn that are held on chip has an intensity proportional to bm x bn / (bm + bn), so larger tiles raise the arithmetic done per byte loaded until the on-chip memory is full."
+      - "If the weights themselves fit in on-chip memory, the needed batch falls sharply. With on-chip bandwidth at 22 times HBM bandwidth in the book's TPU example, the critical batch drops from 240 to about 11 in theory and about 20 in practice."
+    attribution_text: "Adapted from How to Scale Your Model by Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson and Reiner Pope (https://jax-ml.github.io/scaling-book/), used under the MIT License. Copyright (c) 2022 Maruan Al-Shedivat; Copyright (c) 2025 Google LLC."
+
+  - id: "pytorch-pinned-overlap-2024"
+    mode: "adapt_prose"
+    title: "A guide on good usage of non_blocking and pin_memory() in PyTorch"
+    authors: "Vincent Moens"
+    year: 2024
+    url: "https://github.com/pytorch/tutorials/blob/main/intermediate_source/pinmem_nonblock.py"
+    license: "BSD-3-Clause"
+    license_verified_at: "https://raw.githubusercontent.com/pytorch/tutorials/main/LICENSE"
+    sections_informed: ["8.8"]
+    explanatory_insights:
+      - "Practical rule for sending data to a GPU: calling tensor.to(device, non_blocking=True) is generally a good default. Calling pin_memory() on the main thread immediately before it is generally not, because the pinning copy blocks and can make the transfer up to about twice as slow."
+      - "Pinning pays when it happens somewhere else: in a data-loader worker (pin_memory=True), or once for a buffer that is reused for the whole run."
+      - "To overlap input transfer with computation, load batch i+1 on a second stream from pinned memory while the GPU works on batch i. The GPU then waits for the link only when a transfer takes longer than a step."
+      - "Copies from the GPU to the CPU need an explicit synchronize before the CPU reads the result. Without it the program may read stale bytes, and nothing reports the mistake."
+    attribution_text: "Adapted from 'A guide on good usage of non_blocking and pin_memory() in PyTorch' by Vincent Moens (https://github.com/pytorch/tutorials/blob/main/intermediate_source/pinmem_nonblock.py), used under the BSD 3-Clause License. Copyright (c) PyTorch contributors."
+
+  - id: "amd-hip-kernel-tuning-2026"
+    mode: "adapt_prose"
+    title: "HIP documentation: Hardware implementation and Performance theory"
+    authors: "Advanced Micro Devices, Inc. and HIP documentation contributors"
+    year: 2026
+    url: "https://github.com/ROCm/hip/blob/develop/docs/understand/hardware_implementation.rst"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/ROCm/hip/develop/LICENSE.md"
+    sections_informed: ["8.8"]
+    explanatory_insights:
+      - "Three layout rules for GPU kernels: let neighbouring threads read neighbouring addresses, align arrays to the 64 or 128 byte line, and store a structure of arrays."
+      - "Copy a tile from global memory into the on-chip scratchpad with sequential reads, then access the tile in whatever order the algorithm needs. The irregular pattern then falls on memory that tolerates it."
+      - "Pad scratchpad arrays whose row length is a multiple of the bank count. With 32 banks, a row of 33 floats spreads a column over all the banks where a row of 32 puts the whole column in one."
+      - "Double-buffer the tiles where a data movement engine exists (CDNA 3 and 4): start the copy of the next tile, compute on the current one, then synchronize and swap."
+      - "Check registers per thread as well as memory. A kernel that uses too many leaves few warps resident, and the hardware has nothing else to run while a load is outstanding."
+    attribution_text: "Adapted from the HIP documentation (https://github.com/ROCm/hip/tree/develop/docs) by Advanced Micro Devices, Inc. and contributors, used under the MIT License. Copyright (c) Advanced Micro Devices, Inc."
+
+  - id: "crotty-leis-pavlo-mmap-advice-2022"
+    mode: "adapt_prose"
+    title: "Are You Sure You Want to Use MMAP in Your Database Management System?"
+    authors: "Andrew Crotty, Viktor Leis, Andrew Pavlo"
+    year: 2022
+    url: "https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf"
+    license: "CC BY 4.0"
+    license_verified_at: "https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf (page 1, Creative Commons Attribution notice)"
+    sections_informed: ["8.6"]
+    explanatory_insights:
+      - "Mapping a file makes it look like memory, and that is also the danger: any load can become a disk read that blocks the thread, and the program is not told."
+      - "Mapping suits a data set that fits in memory and is mostly read. It is a poor choice when the data is larger than memory and needs high throughput, when writes must reach disk in a certain order, or when an I/O error must be handled in one place. A mapped file reports such an error as a SIGBUS signal at whatever line touched the page."
+      - "Hints such as MADV_RANDOM matter. The default for mapped files assumes some sequential access and reads neighbouring pages too, which wastes most of the bandwidth of a random workload."
+      - "For large data sets on fast SSDs, the authors recommend explicit I/O with a buffer pool managed by the program. It decides what to evict, can issue many requests at once, and avoids the TLB shootdowns that page eviction causes on many-core machines."
+    attribution_text: "Adapted from 'Are You Sure You Want to Use MMAP in Your Database Management System?' by Andrew Crotty, Viktor Leis and Andrew Pavlo, CIDR 2022 (https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf), used under CC BY 4.0. Text has been changed."
+
+  - id: "wikipedia-soa-alignment-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia: AoS and SoA, Data-oriented design, and Data structure alignment"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/AoS_and_SoA"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["8.2"]
+    explanatory_insights:
+      - "An array of structures (AoS) keeps all fields of item 0 together, then all fields of item 1. A structure of arrays (SoA) keeps field x of every item together, then field y of every item. The data is the same; what changes is which values share a cache line."
+      - "SoA wins when a loop reads a few fields of many items: only those fields are loaded, and one vector register fills with values of one kind. AoS wins when the code reads one whole item at a time, because everything it needs is on one or two lines."
+      - "SoA has a cost of its own. Reading k fields means k separate streams, which use more cache ways, more prefetcher streams and more TLB entries."
+      - "The hybrid, AoSoA, stores small blocks: 8 x values, then 8 y values, then the next 8 items. If the block is as wide as a vector register, it combines the vector efficiency of SoA with the locality of AoS."
+      - "On a GPU, SoA also helps the coalescer, because neighbouring threads reading the same field read neighbouring words."
+      - "Data-oriented design makes this a habit. Object-oriented code is organized by what a thing is; data-oriented code is organized by which data is processed together, so the layout follows the loops."
+      - "Alignment rule: a field of size n sits at an offset that is a multiple of its alignment, and the struct is padded at the end so that the next array element is aligned as well. Placing fields from largest to smallest alignment leaves the least padding."
+    attribution_text: "Adapted from the Wikipedia articles 'AoS and SoA' (https://en.wikipedia.org/wiki/AoS_and_SoA), 'Data-oriented design' (https://en.wikipedia.org/wiki/Data-oriented_design) and 'Data structure alignment' (https://en.wikipedia.org/wiki/Data_structure_alignment) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+
+  - id: "wikipedia-containers-regions-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia: Open addressing, B-tree, and Region-based memory management"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Open_addressing"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["8.3", "8.5"]
+    explanatory_insights:
+      - "Open addressing stores every entry in the table's own array. When a slot is taken, the search moves to another slot, with no linked list and no allocation per entry."
+      - "The probe order is a trade between caching and clustering. Linear probing tries the next slot, usually on the same cache line, but builds long runs of full slots. Double hashing avoids the runs but jumps to a new line each time. Quadratic probing lies between them."
+      - "Fullness is critical. As the table fills, the expected number of probes climbs steeply, so tables are resized before they are full; about 80 percent is a common limit."
+      - "Why wide nodes beat binary nodes: to find one record among a million, a binary search looks at about 20 places. A tree whose nodes hold 100 keys looks at 3 nodes. If the cost is fetching the node and not comparing keys, that is nearly seven times less work. B-trees were designed for disks, and the same arithmetic applies to cache lines."
+      - "A region, or arena, allocates by advancing a pointer within a block and frees everything in one step. It fits data with one shared end of life: one request, one frame, one compiler pass."
+      - "The weakness of regions is the same rule. Nothing can be freed early, so a region that lives too long holds dead data. Real programs often use a region for each phase and an ordinary heap for the rest."
+    attribution_text: "Adapted from the Wikipedia articles 'Open addressing' (https://en.wikipedia.org/wiki/Open_addressing), 'B-tree' (https://en.wikipedia.org/wiki/B-tree) and 'Region-based memory management' (https://en.wikipedia.org/wiki/Region-based_memory_management) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+
+  - id: "wikipedia-loop-tiling-prefetch-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia: Loop nest optimization, Loop interchange, Cache-oblivious algorithm, and Cache prefetching"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Loop_nest_optimization"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["8.4"]
+    explanatory_insights:
+      - "Loop interchange swaps the inner and outer loops so that the inner one moves along consecutive memory. It is legal only if no iteration depends on a result that the new order has not yet produced. It can also make one array better and another worse, as in a loop that reads one matrix by rows and another by columns."
+      - "Tiling a matrix multiply: the plain three-loop version reuses each value only after a whole row or column has passed, by which time it has been evicted. Working on a block of ib by kb elements at a time brings the reuse close enough to hit in cache."
+      - "A worked block size for a 16 KB L1 cache: a block of 24 by 64 doubles takes 12 KB. It deliberately leaves a quarter of the cache free for the other arrays, since a block that exactly fills the cache is evicted by conflicts."
+      - "A cache-oblivious algorithm has no block size in it. It splits the problem in half again and again, and at some depth the piece fits in L1, a little earlier in L2, and earlier still in L3. One program is close to optimal for every level, although a tuned blocked version is often faster in practice."
+      - "Three questions to ask of any prefetch. Coverage: how many of the misses did it remove? Accuracy: how many of the prefetched lines were used? Timeliness: did the line arrive before it was needed and stay until then?"
+      - "Prefetch distance is arithmetic. If a prefetch takes 12 cycles to complete and one iteration takes 3, prefetch 4 iterations ahead."
+    attribution_text: "Adapted from the Wikipedia articles 'Loop nest optimization' (https://en.wikipedia.org/wiki/Loop_nest_optimization), 'Loop interchange' (https://en.wikipedia.org/wiki/Loop_interchange), 'Cache-oblivious algorithm' (https://en.wikipedia.org/wiki/Cache-oblivious_algorithm) and 'Cache prefetching' (https://en.wikipedia.org/wiki/Cache_prefetching) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+
+  - id: "wikipedia-working-set-numa-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia: Working set, False sharing, and Non-uniform memory access"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Working_set"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["8.1", "8.7"]
+    explanatory_insights:
+      - "Peter Denning defined the working set W(t, tau) as the pages a process touched in the last tau units of time before t. The idea is that recent use predicts near-future use, so if this set fits in memory the program runs well, and if it does not the machine spends its time replacing pages."
+      - "The same definition works for each level of the hierarchy. Ask how many distinct lines a loop touches before it returns to the first one, and compare that with the size of L1, L2, the L3 share, and the TLB reach."
+      - "The total size of a data structure is not its working set. A 10 GB table whose queries touch 1 MB behaves like a 1 MB table, provided the hot parts are packed together and not spread one per page."
+      - "False sharing can be dramatic. In the article's demonstration on an AMD Ryzen 9 7950X, threads incrementing separate bytes on one cache line needed about 470 times more computing time than threads whose bytes were on separate lines."
+      - "Padding is the usual repair, and it has a price: each padded item takes a full line, so apply it to the few items written by different threads, not to a whole array."
+      - "On a NUMA machine each socket has its own memory, and reaching another socket's memory is slower. Extra sockets add bandwidth only when data is spread so that each thread mostly uses local memory."
+    attribution_text: "Adapted from the Wikipedia articles 'Working set' (https://en.wikipedia.org/wiki/Working_set), 'False sharing' (https://en.wikipedia.org/wiki/False_sharing) and 'Non-uniform memory access' (https://en.wikipedia.org/wiki/Non-uniform_memory_access) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+
+  - id: "drepper-cpumemory-2007-ch6-cache-facts"
+    mode: "facts_only"
+    title: "What Every Programmer Should Know About Memory, Sections 6.1 to 6.3 (cache bypass, cache access, prefetching)"
+    authors: "Ulrich Drepper"
+    year: 2007
+    url: "https://akkadia.org/drepper/cpumemory.pdf"
+    license: "All Rights Reserved"
+    license_verified_at: "cpumemory.pdf, page 1, copyright and redistribution notice (2007)"
+    sections_informed: ["8.1", "8.2", "8.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Every timing here is a 2007-era measurement (Core 2, Pentium 4). Keep the mechanism, re-measure the number."
+      - "Non-temporal store intrinsics on x86: _mm_stream_si32, _mm_stream_si128, _mm_stream_pd, _mm_stream_ps. Mechanism: no read of the target line, data held in a write-combining buffer, one burst to DRAM when the full line is written. Preconditions for a gain: all bytes of a line written back to back; data not re-read soon. Ordering: weakly ordered, sfence before publishing."
+      - "Initialization of a 3,000 x 3,000 matrix, normal vs non-temporal stores. Row order: 0.048 s vs 0.048 s. Column order: 0.127 s vs 0.160 s. Reading: write combining makes sequential normal and streamed stores equal; column order defeats write combining, so streamed stores lose."
+      - "Non-temporal load: movntdqa (_mm_stream_load_si128, SSE4.1). Fills a small streaming buffer from write-combining memory; useful for device memory."
+      - "Matrix multiply, 1,000 x 1,000 doubles, Core 2, cycles relative to the naive loop (16.77 billion): second matrix transposed first 23.4 percent; blocked by cache line 17.3 percent; blocked plus SSE2 9.47 percent. Block step = line size / sizeof(double), 8 for a 64-byte line. Blocking needs no temporary copy."
+      - "Struct layout measurements: spreading the used fields over more lines than needed cost about 17 percent with the working set in L2 and about 27 percent in main memory. Misaligned structures: up to about 300 percent in L2, 20 to 30 percent beyond it."
+      - "Alignment tools: posix_memalign for heap objects; __attribute__((aligned(64))) for a type or variable. Alignment on a type also rounds sizeof up, so arrays stay aligned."
+      - "Field order: the word that triggers the line fetch arrives first (critical word first), so put the field read first at the start of the struct and access the others in declaration order."
+      - "Shared cache budget per thread = cache size / number of bits set in shared_cpu_map. Files: size and shared_cpu_map under /sys/devices/system/cpu/cpu*/cache/index*/."
+      - "Hardware prefetcher behaviour (2007): triggers after 2 or more misses in a pattern; tracks 8 to 16 streams; stride limit about 512 bytes; never crosses a 4 KiB page boundary."
+      - "Software prefetch hints: _mm_prefetch with _MM_HINT_T0 (all levels), T1 (L2 and outward), T2 (L3 and outward), NTA (close to the core, minimal pollution). Experiment: random linked list, 160 cycles of work per node, prefetch 5 nodes ahead; saving 50 to 60 cycles per node, at most 8 percent, once the list exceeds L2."
+
+  - id: "drepper-cpumemory-2007-ch6-threads-numa-facts"
+    mode: "facts_only"
+    title: "What Every Programmer Should Know About Memory, Sections 6.4 and 6.5 (multi-thread and NUMA optimizations)"
+    authors: "Ulrich Drepper"
+    year: 2007
+    url: "https://akkadia.org/drepper/cpumemory.pdf"
+    license: "All Rights Reserved"
+    license_verified_at: "cpumemory.pdf, page 1, copyright and redistribution notice (2007)"
+    sections_informed: ["8.7"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Timings are 2007-era; the ratios show the effect, not current hardware."
+      - "False sharing on a four-processor Pentium 4 machine, each thread incrementing its own word 500 million times. Overhead vs separate lines: 2 threads 390 percent, 3 threads 734 percent, 4 threads 1,147 percent. The cost is much smaller when the threads share a cache."
+      - "Atomic increment, 4 threads x 1 million, three forms: fetch-and-add 0.23 s; add-and-fetch 0.21 s; compare-and-swap loop 0.73 s. Cause of the gap: a failed compare-and-swap must reload the line and retry. Rule: use the dedicated add instruction where one exists."
+      - "Variable placement classes: constant (const, read-only section); read-mostly (own section, away from written data); written together by one thread (same line); written by different threads (separate lines, or thread-local with __thread)."
+      - "Bandwidth-bound threads: threads working on the same data go on cores with a common cache; threads working on different data go on cores without one. Interfaces: sched_setaffinity (process or thread), pthread_setaffinity_np, pthread_attr_setaffinity_np, sched_getcpu, CPU_SET macros."
+      - "Kernel memory policies: MPOL_DEFAULT, MPOL_BIND, MPOL_PREFERRED, MPOL_INTERLEAVE. Lookup order: policy of the mapping, then of the task, then the system default."
+      - "set_mempolicy changes the calling thread only and applies to pages allocated afterwards. mbind sets a policy on an address range; pages already present move only with MPOL_MF_MOVE. move_pages queries or changes the node of individual pages. A page that is swapped out loses its node placement."
+      - "Data written by one node and read by all: read-mostly data can be replicated per node; reduction results are accumulated per node, then combined."
+
+  - id: "linux-numa-hugetlb-policy-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation: NUMA Memory Policy, HugeTLB Pages, and Transparent Hugepage Support"
+    authors: "The Linux kernel documentation authors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/mm/numa_memory_policy.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/COPYING"
+    sections_informed: ["8.6", "8.7"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Policy modes: MPOL_DEFAULT (local node), MPOL_BIND, MPOL_PREFERRED, MPOL_PREFERRED_MANY, MPOL_INTERLEAVE (round robin), MPOL_WEIGHTED_INTERLEAVE."
+      - "Weighted interleave: page share per node follows integer weights, one sysfs file per node: /sys/kernel/mm/mempolicy/weighted_interleave/nodeN. Weights 5 and 2 on nodes 0 and 1 give 5 pages to node 0 for every 2 to node 1. Purpose: match page share to bandwidth share, e.g. local DRAM plus CXL memory."
+      - "Default policy on a running system = allocate on the node of the CPU that first writes the page. Consequence: initialize data on the thread that will use it."
+      - "Policy scopes: system default; task (set_mempolicy, inherited by fork and exec); VMA (mbind); shared memory object. set_mempolicy_home_node picks the node tried first for a range under a BIND or PREFERRED_MANY policy."
+      - "Command-line equivalents (numactl package): --cpunodebind, --membind, --interleave, --preferred, --localalloc."
+      - "HugeTLB pool controls: /proc/sys/vm/nr_hugepages (persistent), nr_overcommit_hugepages (surplus limit); per size and per node under /sys. Counters in /proc/meminfo: HugePages_Total, HugePages_Free, HugePages_Rsvd, HugePages_Surp, Hugepagesize."
+      - "HugeTLB mapping: mmap with MAP_HUGETLB, or a file on hugetlbfs. The pool is reserved at mmap time, so later faults do not fail for lack of pages. Pool pages are not swappable and serve no other use. x86-64 sizes: 2 MiB, 1 GiB. Allocate at boot; fragmentation makes later allocation unreliable."
+      - "THP request per range: madvise MADV_HUGEPAGE; opt out MADV_NOHUGEPAGE; synchronous collapse MADV_COLLAPSE. Align the range to 2 MiB."

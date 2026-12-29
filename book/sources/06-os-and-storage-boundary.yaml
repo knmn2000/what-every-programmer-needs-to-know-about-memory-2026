@@ -1,0 +1,205 @@
+chapter: "06-os-and-storage-boundary"
+title: "The Operating System and Storage Boundary"
+sources:
+  - id: "freebsd-vm-design-2026"
+    mode: "adapt_prose"
+    title: "FreeBSD Architecture Handbook, Chapter 7 (Virtual Memory System) and Design Elements of the FreeBSD VM System"
+    authors: "Matthew Dillon and The FreeBSD Documentation Project"
+    year: 2026
+    url: "https://docs.freebsd.org/en/articles/vm-design/"
+    license: "BSD-2-Clause"
+    license_verified_at: "https://raw.githubusercontent.com/freebsd/freebsd-doc/main/website/content/en/copyright/freebsd-doc-license.adoc"
+    sections_informed: ["6.1", "6.2", "6.3"]
+    explanatory_insights:
+      - "Opens from what a user process sees, one private contiguous address space, and only then reveals the pieces behind it: program text shared from the file, initialized data mapped copy-on-write, BSS supplied as demand-zero pages. A page of program data that is modified stops being backed by its file, so from then on it needs swap. That one transition explains why some memory can be dropped and other memory must be written out."
+      - "Walks fork through a stack of layered memory objects. Both processes keep sharing the parent's pages under new top layers, so fork copies no data and returns quickly; the cost arrives later, one fault at a time, as either side writes. This is a clean way to teach that lazy allocation moves work instead of removing it."
+      - "Gives a plain argument for spending effort on page replacement: evicting the wrong page can cost hundreds of thousands of cycles in disk I/O, so bookkeeping that improves the choice pays for itself. Page history is built from the hardware-maintained page-used bit, sampled over time, because one bit read once says almost nothing."
+      - "Explains why a healthy system shows little free memory: RAM holding no data is wasted, so it caches files instead. Pages move through active, inactive, cache and free queues, and a page pulled back from the inactive queue costs only a cheap reactivation fault. File-backed objects and the page cache are the same physical pages, so mapping a file and reading it do not keep two copies."
+      - "Use with care: the VM-design article carries its own notice that it is outdated. Adapt its teaching order and reasoning, and take current queue names, defaults and Linux behaviour from the Linux entries below."
+    attribution_text: "Matthew Dillon, \"Design elements of the FreeBSD VM system\", and The FreeBSD Documentation Project, FreeBSD Architecture Handbook, Chapter 7, https://docs.freebsd.org/, Copyright 1994-2026 The FreeBSD Documentation Project, used under the FreeBSD Documentation License (BSD 2-Clause)."
+
+  - id: "crotty-leis-pavlo-mmap-2022"
+    mode: "adapt_prose"
+    title: "Are You Sure You Want to Use MMAP in Your Database Management System? (CIDR 2022)"
+    authors: "Andrew Crotty, Viktor Leis, and Andrew Pavlo"
+    year: 2022
+    url: "https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf"
+    license: "CC BY 4.0"
+    license_verified_at: "https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf"
+    sections_informed: ["6.1", "6.2"]
+    explanatory_insights:
+      - "Narrates one access to a mapped file as a numbered sequence: map the file, receive a pointer, touch it, miss in the page table, fault, read the block from storage into the page cache, install the translation, and cache it in that core's TLB. The reader sees exactly which steps repeat on a later access (none, if the TLB entry survives) and which are paid once per page."
+      - "Separates what mmap appears to promise from what it leaves out. The program gives up control of when dirty pages are written, cannot issue an asynchronous fault, so any pointer dereference can block a thread on storage, and receives I/O errors as a SIGBUS signal at an arbitrary instruction. mlock keeps a page resident but does not stop the kernel from flushing it."
+      - "Names three scaling limits once the data exceeds RAM: contention on page-table updates, eviction carried out by a single kernel thread (kswapd), and TLB shootdowns, where unmapping a page forces inter-processor interrupts that cost thousands of cycles. The last two are costs of evicting pages, not of reading them, so a benchmark that never fills the page cache does not show them."
+      - "Backs the argument with a reproducible experiment on a 64-core AMD EPYC 7713, Linux 5.11, 100 GB of page cache and a 2 TB range. Direct I/O with 100 threads held about 900,000 random reads per second at roughly 100 microseconds of NVMe latency. mmap matched it for 27 seconds, collapsed almost to zero for about five seconds when the page cache filled, then recovered to about half. A sequential scan over ten SSDs ended up around 20 times slower than direct I/O."
+      - "Shows the effect of hints concretely: with the default MADV_NORMAL advice, one 4 KiB fault brought in 128 KiB (the page, the next 16 and the previous 15), which helps scans and wastes bandwidth on random reads; MADV_RANDOM turns that off."
+      - "Closes with a fair boundary instead of a blanket ban: mapping is reasonable when the working set fits in memory and the access is read-only. Results are for one kernel version, and later kernels have changed parts of the fault path, so benchmark before quoting ratios."
+    attribution_text: "Andrew Crotty, Viktor Leis, and Andrew Pavlo, \"Are You Sure You Want to Use MMAP in Your Database Management System?\", 12th Annual Conference on Innovative Data Systems Research (CIDR 2022), https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf, licensed under CC BY 4.0. Changes made."
+
+  - id: "wikipedia-demand-paging-faults-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Demand paging, Page fault, and Copy-on-write"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Page_fault"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["6.1"]
+    explanatory_insights:
+      - "Sorts faults by what the kernel must do. A minor fault finds the page already in memory and only fills in the page table. A major fault must first read the page from storage. An invalid fault has no valid mapping behind it and becomes a segmentation fault. The hardware event is the same in all three; only the kernel's answer differs."
+      - "Gives the ratio that makes major faults memorable: a hard-disk fault of about 8 ms is roughly 40,000 times a 0.2 microsecond memory access, and a 30 microsecond SSD fault is still over 400 times a 70 ns access. A fault rate that looks negligible as a percentage can therefore dominate run time."
+      - "Uses the shared zero page to make lazy allocation concrete. Many virtual pages point read-only at one physical page of zeros, and the first write to each one triggers a copy. A process can thus reserve far more virtual memory than it has physically used, which is why virtual size says little about real consumption."
+    attribution_text: "Wikipedia contributors, \"Demand paging\", \"Page fault\", and \"Copy-on-write\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+
+  - id: "wikipedia-page-cache-mapped-files-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Page cache, Memory-mapped file, and mmap"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Page_cache"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["6.2"]
+    explanatory_insights:
+      - "Presents the page cache as the kernel putting otherwise idle RAM to work. Clean pages can be discarded at once because the file still has the data; dirty pages must be written back first. This also explains the common misreading of memory reports, where a machine looks nearly full although most of the used memory is reclaimable cache."
+      - "Points out a small but useful detail of writes: overwriting a whole page lets the kernel skip reading the old contents, while a partial-page write needs them first. That is the storage-level version of the read-for-ownership problem on cache lines."
+      - "Weighs mapped files evenly. They avoid one system call and one copy per read, and several processes share the same physical pages. In exchange the cost moves to minor faults, a 5 KiB file still occupies 8 KiB of address space, and I/O errors surface as SIGBUS or SIGSEGV instead of a return code. On fast NVMe devices the fault overhead is no longer hidden behind device latency."
+    attribution_text: "Wikipedia contributors, \"Page cache\", \"Memory-mapped file\", and \"mmap\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+
+  - id: "wikipedia-io-uring-nvme-dma-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: io_uring, NVM Express, and Direct memory access"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Io_uring"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["6.2"]
+    explanatory_insights:
+      - "Describes io_uring (Linux 5.1, 2019) as two ring buffers shared between the program and the kernel, one for submissions and one for completions, so requests and results pass through memory instead of one system call each. The older Linux AIO interface was effectively limited to O_DIRECT files and did not cover sockets, which is the gap io_uring filled."
+      - "Relates NVMe to the same idea one level down: the device also takes work from in-memory queues. Its command set was designed around the parallelism of flash, whereas AHCI was built for spinning disks and needs more slow uncacheable register accesses per command. Queues in memory appear at both the program-kernel and the kernel-device boundary."
+      - "Explains DMA from the processor's side: it sets up the transfer, does other work, and is interrupted when the data has landed. The article then raises the question a careful reader asks next, what happens if a cache still holds an old copy, and answers with coherent and non-coherent designs, plus Intel DDIO placing incoming data directly in the last-level cache."
+      - "Records the operational cost honestly: Google reported in 2023 that 60 percent of the exploits in its 2022 kernel bug-bounty programme used io_uring, and it was then disabled or restricted in Android apps, ChromeOS, Google servers and Docker's default seccomp profile. Check that the interface is available on the deployment target before designing around it."
+    attribution_text: "Wikipedia contributors, \"io_uring\", \"NVM Express\", and \"Direct memory access\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+
+  - id: "wikipedia-memory-pressure-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Page (computer memory), Memory paging, zram, zswap, Cgroups, and Out of memory"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Memory_paging"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["6.3"]
+    explanatory_insights:
+      - "Explains thrashing as a feedback loop: once the pages a program needs in a short interval exceed RAM, each fault evicts a page that is about to be needed, and the machine spends its time moving pages instead of running code. The slowdown is a cliff, not a slope."
+      - "Contrasts the two Linux ways of swapping into compressed RAM. zram is a compressed block device in memory that can be the only swap a system has (mainline since 3.14, about 0.1 percent of its size used when empty, default in Fedora since release 33). zswap is a compressed cache in front of a real swap device and hands colder pages on to it."
+      - "Lays out the last lines of defence in order: reclaim, then the out-of-memory killer, which became cgroup-aware in 4.19, and pressure-stall information from 4.20 that lets user-space daemons such as systemd-oomd act earlier. Control groups v2 (a single hierarchy, added in kernel 4.5) puts a limit on a group of processes, and that limit counts their file cache as well as their heap."
+      - "Notes that huge pages go by different names across systems (huge, large, super), and that Linux has offered transparent huge pages since 2.6.38. Useful when readers compare documentation across platforms."
+    attribution_text: "Wikipedia contributors, \"Page (computer memory)\", \"Memory paging\", \"zram\", \"zswap\", \"Cgroups\", and \"Out of memory\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+
+  - id: "bakhvalov-perf-book-os-costs-2024"
+    mode: "adapt_prose"
+    title: "Performance Analysis and Tuning on Modern CPUs, 2nd ed. (Reducing DTLB Misses; Dynamic Memory Allocation; Low Latency Tuning Techniques)"
+    authors: "Denis Bakhvalov and contributors"
+    year: 2024
+    url: "https://github.com/dendibakh/perf-book"
+    license: "CC0-1.0"
+    license_verified_at: "https://raw.githubusercontent.com/dendibakh/perf-book/main/LICENSE"
+    sections_informed: ["6.1", "6.2", "6.3"]
+    explanatory_insights:
+      - "Treats the pointer returned by malloc as a promise: physical memory arrives only when each page is first touched, through a minor fault that costs from just under a microsecond to several microseconds. Newly supplied pages must also be zeroed for security, which adds to the bill."
+      - "Shows how to see the cost and then remove it. The vMn column in top and perf stat -e page-faults count faults; perf record -e page-faults finds the code responsible. Writing one byte per page at start-up moves the faults out of the critical path, and mlockall together with glibc settings that stop memory being returned keeps them from coming back."
+      - "Teaches TLB shootdowns by contrast with cache coherence: hardware keeps caches coherent across cores but does not do so for TLBs, so the kernel must interrupt the other cores running threads of the process. munmap, mprotect and madvise can all trigger this, as can page migration, compaction and automatic NUMA balancing. The TLB row of /proc/interrupts shows the count per core, and the book's example has one latency-critical core with about ten times as many as its neighbours."
+      - "Compares explicit and transparent huge pages by who pays and when. Explicit pages are reserved up front, never swapped, and predictable, but idle memory stays reserved and an administrator must configure them. Transparent pages need no setup but add unpredictable latency while the kernel finds or builds 2 MiB blocks. That is why low-latency trading systems lean to the first and databases or virtual machine hosts often use madvise with the second."
+      - "Correct two statements when adapting: a failed 2 MiB allocation under transparent huge pages falls back to 4 KiB pages, so mmap itself does not fail for that reason, and whether the system-wide mode is enabled by default depends on the distribution."
+    attribution_text: "Denis Bakhvalov and contributors, Performance Analysis and Tuning on Modern CPUs, 2nd edition (2024), https://github.com/dendibakh/perf-book, dedicated to the public domain under CC0 1.0; credited here by courtesy."
+
+  - id: "linux-process-addresses-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (Process Addresses; Memory Management Concepts Overview)"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/mm/process_addrs.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/COPYING"
+    sections_informed: ["6.1", "6.2"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief (no quotes, analogies or diagram layouts carried over). A VMA (struct vm_area_struct) covers one contiguous virtual range with uniform permissions, flags and backing object. Each mm_struct indexes its VMAs in a maple tree. Default ceiling: vm.max_map_count = 65530."
+      - "Locking facts: page faults normally find the VMA under RCU and take only that VMA's read lock; if this fails they fall back to mmap_lock in read mode. mmap, munmap and mprotect need mmap_lock in write mode plus write locks on affected VMAs. Consequence: many threads can fault concurrently, while address-space changes serialize."
+      - "Memory classes: anonymous pages have swap as their only backing; file pages live in the page cache. Reclaimable: clean file pages, swappable anonymous pages. Not reclaimable while in use: DMA buffers, most kernel structures. Overcommit control: vm.overcommit_memory 0 = heuristic, 1 = always allow, 2 = strict accounting."
+
+  - id: "linux-madvise-mmap-man-2026-facts"
+    mode: "facts_only"
+    title: "Linux man-pages: madvise(2) and mmap(2)"
+    authors: "Linux man-pages project contributors"
+    year: 2026
+    url: "https://man7.org/linux/man-pages/man2/madvise.2.html"
+    license: "Linux-man-pages-copyleft"
+    license_verified_at: "https://man7.org/linux/man-pages/man2/madvise.2.license.html"
+    sections_informed: ["6.1", "6.2", "6.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Read-ahead advice: MADV_NORMAL, MADV_RANDOM, MADV_SEQUENTIAL; MADV_WILLNEED starts read-ahead early. Pre-faulting: MAP_POPULATE at map time; MADV_POPULATE_READ and MADV_POPULATE_WRITE since Linux 5.14."
+      - "Releasing memory: MADV_DONTNEED on private anonymous memory drops the pages at once, RSS falls, and later reads see zeros. MADV_FREE (4.5) is lazy: pages are discarded only under pressure, and a new write cancels the discard. MADV_COLD deactivates and MADV_PAGEOUT reclaims (both 5.4)."
+      - "Huge pages: MADV_HUGEPAGE opts a range in, MADV_NOHUGEPAGE opts it out, MADV_COLLAPSE (6.1) requests a synchronous collapse and can itself enter direct reclaim or compaction. Mapping flags: MAP_SHARED versus MAP_PRIVATE (copy-on-write), MAP_ANONYMOUS, MAP_HUGETLB, MAP_LOCKED."
+
+  - id: "linux-thp-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (Transparent Hugepage Support, administration and design)"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/mm/transhuge.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/COPYING"
+    sections_informed: ["6.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. On x86-64 a PMD-sized transparent huge page is 2 MiB, so one fault can replace 512 base-page faults. Two gains: shorter page walks on a TLB miss, and wider reach per TLB entry. Multi-size THP (mTHP) adds intermediate sizes such as 16, 32 and 64 KiB."
+      - "Controls under /sys/kernel/mm/transparent_hugepage/: enabled = always | madvise | never; defrag = always | defer | defer+madvise | madvise | never. always lets the faulting thread run direct reclaim and compaction, which is the source of allocation stalls. defer wakes kswapd and kcompactd and falls back to small pages meanwhile. madvise limits the stall to regions that opted in and is the default defrag setting."
+      - "Background path: khugepaged collapses runs of small pages; max_ptes_none sets how many empty slots it tolerates, so a high value can inflate RSS. Touching one byte of a huge page commits the full 2 MiB. shrink_underused lets reclaim split pages that are mostly zero."
+      - "Counters in /proc/vmstat: thp_fault_alloc, thp_fault_fallback, thp_collapse_alloc, thp_split_page, compact_stall, compact_success, compact_fail. Per mapping: AnonHugePages in /proc/PID/smaps. Rising compact_stall together with thp_fault_fallback indicates fragmentation."
+
+  - id: "linux-reclaim-mglru-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (Multi-Gen LRU design and administration; Documentation for /proc/sys/vm/)"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/mm/multigen_lru.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/COPYING"
+    sections_informed: ["6.2", "6.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Zone watermarks: below low, kswapd reclaims asynchronously; below min, the allocating thread performs direct reclaim and stalls. Compaction runs in kcompactd or synchronously in the allocator. If neither yields memory, the OOM killer runs. watermark_scale_factor defaults to 10, meaning 0.1 percent of the zone."
+      - "MGLRU sorts pages into generations by recency. Aging creates new generations by walking page tables and clearing accessed bits, and checks neighbouring PTEs for locality. Eviction consumes the oldest generation. Pages reached through file descriptors are placed in tiers by log2 of access count; refault rates feed a PID-style controller that decides which tier or type to evict."
+      - "MGLRU controls: /sys/kernel/mm/lru_gen/enabled and /sys/kernel/mm/lru_gen/min_ttl_ms. A nonzero min_ttl_ms protects pages used within that many milliseconds; if this cannot be honoured, the OOM killer is invoked. Default 0 disables the protection."
+      - "vm.swappiness range 0 to 200, default 60: relative I/O cost of swap versus file refaults. Values above 100 suit in-memory swap such as zram; for swap twice as fast as the filesystem the computed setting is 133. vm.page-cluster default 3 = 8 pages of swap read-ahead."
+      - "Dirty data: past dirty_background_ratio (or _bytes) flusher threads start writeback; past dirty_ratio (or _bytes) the writing process must flush pages itself, which appears as sudden write latency. compaction_proactiveness: 0 to 100, default 20."
+
+  - id: "linux-zram-zswap-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (zram: Compressed RAM-based block devices; zswap)"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/blockdev/zram.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/COPYING"
+    sections_informed: ["6.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. zram setup order: write comp_algorithm, then disksize, then mkswap and swapon on /dev/zram0. Planning numbers: compression near 2:1, idle metadata near 0.1 percent of disksize. mm_stat reports original size, compressed size and total memory used; the ratio of the first two is the achieved compression."
+      - "Optional zram features: recompression of idle or huge pages with a stronger secondary algorithm, and writeback of idle or incompressible pages to backing_dev. Incompressible pages are stored uncompressed and save nothing."
+      - "zswap intercepts pages on their way to an existing swap device, compresses them into a RAM pool bounded by max_pool_percent, and writes the least recently used ones to that device when full. Requires real swap; zram does not."
+
+  - id: "linux-cgroup-v2-psi-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (Control Group v2; PSI - Pressure Stall Information)"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/cgroup-v2.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/COPYING"
+    sections_informed: ["6.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Four cgroup v2 memory knobs. memory.low: best-effort protection from reclaim. memory.min: hard protection, never reclaimed. memory.high: throttling and heavy reclaim above it, never an OOM kill. memory.max: hard ceiling; failed reclaim there triggers a cgroup-local OOM kill."
+      - "Charged to the group: anonymous memory, page cache, kernel objects (slab, page tables, stacks) and socket buffers. The charge stays with the first group to touch a page, even if another group uses it more. memory.stat breaks usage down; memory.current includes reclaimable cache, so it alone does not show pressure."
+      - "memory.events counts low, high, max, oom and oom_kill. A climbing high count with zero oom_kill means the workload is being slowed, not killed. memory.oom.group=1 kills the whole group together. Swap limits: memory.swap.high, memory.swap.max. memory.reclaim triggers proactive reclaim."
+      - "PSI: /proc/pressure/memory, /proc/pressure/io, /proc/pressure/cpu, plus memory.pressure per group. some = share of time at least one task was stalled; full = share of time every non-idle task was stalled at once. Fields: avg10, avg60, avg300 (percent), total (microseconds)."
+      - "PSI triggers: write a line such as some 150000 1000000 to the pressure file and wait with poll() for POLLPRI. That example fires after 150 ms of stall within any 1 s window. Window range 500 ms to 10 s; unprivileged windows must be multiples of 2 s."

@@ -1,0 +1,116 @@
+chapter: "04-virtual-memory"
+title: "Virtual Memory"
+sources:
+  - id: "mit-xv6-page-tables-2026"
+    mode: "adapt_prose"
+    title: "xv6: a simple, Unix-like teaching operating system (Chapter 3, Page tables, and Chapter 5, Page faults)"
+    authors: "Russ Cox, Frans Kaashoek and Robert Morris"
+    year: 2026
+    url: "https://mit-pdos.github.io/xv6-riscv-book/"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/mit-pdos/xv6-riscv-book/xv6-riscv/LICENSE"
+    sections_informed: ["4.1", "4.2"]
+    explanatory_insights:
+      - "Give two processes the same virtual address and change the root of the page table. Their addresses can select different frames, or deliberately share one. A guard page shows what leaving a mapping inaccessible buys the programmer."
+      - "Price the flat table before introducing a tree. In Sv39, 39 address bits minus 12 offset bits leave 2²⁷ entries. At eight bytes each, that costs 1 GiB per complete table. A sparse three-level tree spends nothing on lower tables for entirely empty branches."
+      - "Separate a reservation from its first use. Reserving 1 GiB need not allocate 262,144 frames immediately. xv6 can supply a page on a valid first touch, which saves work for untouched ranges and moves some latency to the faulting instruction."
+    attribution_text: "Adapted from Russ Cox, Frans Kaashoek and Robert Morris, xv6: a simple, Unix-like teaching operating system, Chapters 3 and 5, https://mit-pdos.github.io/xv6-riscv-book/. © 2006–2024 the authors, Massachusetts Institute of Technology. Licensed under the MIT License for the book (https://github.com/mit-pdos/xv6-riscv-book/blob/xv6-riscv/LICENSE)."
+
+  - id: "freebsd-vm-2026"
+    mode: "adapt_prose"
+    title: "FreeBSD Architecture Handbook (Chapter 7, Virtual Memory System)"
+    authors: "The FreeBSD Documentation Project"
+    year: 2026
+    url: "https://docs.freebsd.org/en/books/arch-handbook/vm/"
+    license: "FreeBSD-Doc"
+    license_verified_at: "https://www.freebsd.org/copyright/freebsd-doc-license/"
+    sections_informed: ["4.1"]
+    explanatory_insights:
+      - "Follow one file page through two private mappings. FreeBSD records address ranges and backing objects separately from the page tables the processor walks. The readers can initially share the resident file data. A private modification can live in a shadow object while the original page remains available to other readers."
+      - "A missing page-table entry can refer to data already in RAM. Reinstating access to a resident page and reading one from storage have different costs. Keep the FreeBSD object names local to this example."
+    attribution_text: "Adapted from The FreeBSD Documentation Project, FreeBSD Architecture Handbook, Chapter 7, Virtual Memory System, https://docs.freebsd.org/en/books/arch-handbook/vm/. © 2000–2006, 2012–2023 The FreeBSD Documentation Project. © 1994–2026 The FreeBSD Project, licensed under the FreeBSD Documentation License (https://www.freebsd.org/copyright/freebsd-doc-license/)."
+
+  - id: "wikipedia-x86-page-tables-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: x86-64, Page table"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/X86-64"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["4.1", "4.2"]
+    explanatory_insights:
+      - "Build the x86-64 address split from a single 4 KiB table of eight-byte entries. Each table supplies 512 choices, hence nine bits. Four indices and a 12-bit offset account for 48 bits. A fifth index adds nine more, giving 57. A canonical address repeats the highest implemented virtual address bit in the remaining high positions."
+      - "Trace the same offset through three possible leaf sizes. A 4 KiB mapping leaves 12 bits unchanged. Stopping one or two levels earlier leaves 21 or 30 bits unchanged for supported, aligned 2 MiB or 1 GiB mappings. Each skipped level removes a dependent lookup from a full walk."
+    attribution_text: "Adapted from Wikipedia contributors, x86-64 (https://en.wikipedia.org/wiki/X86-64), Page table (https://en.wikipedia.org/wiki/Page_table), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."
+
+  - id: "riscv-supervisor-2026"
+    mode: "adapt_prose"
+    title: "The RISC-V Instruction Set Manual, Volume II, Privileged Architecture, Supervisor-Level ISA, Version 1.13"
+    authors: "RISC-V International and contributors"
+    year: 2026
+    url: "https://docs.riscv.org/reference/isa/v20260120/priv/supervisor.html"
+    license: "CC BY 4.0"
+    license_verified_at: "https://raw.githubusercontent.com/riscv/riscv-isa-manual/main/LICENSE"
+    sections_informed: ["4.1", "4.2", "4.3"]
+    explanatory_insights:
+      - "Use Sv48 and Sv57 to check the arithmetic independently of x86 terminology. Each extra table level trades more reach for another potential memory reference. An upper-level leaf requires physical alignment to the span it maps."
+      - "Follow two nearby pages with a common prefix. A walker may reuse cached intermediate entries even when the final translation misses in the TLB. The entries it still fetches may hit in data caches. Counting page-table levels alone overstates DRAM traffic."
+      - "An address-space identifier (ASID) lets the processor retain translations across root changes. RISC-V permits implementations with no ASID bits. Changing a mapping or recycling an identifier still requires the appropriate translation synchronization, including on other cores that might hold the old mapping."
+    attribution_text: "Adapted from RISC-V International and contributors, The RISC-V Instruction Set Manual, Volume II, Privileged Architecture, Supervisor-Level ISA, Version 1.13 (20260120), https://docs.riscv.org/reference/isa/v20260120/priv/supervisor.html, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)."
+
+  - id: "wikipedia-tlb-vipt-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Translation lookaside buffer, CPU cache"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Translation_lookaside_buffer"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["4.2", "4.3"]
+    explanatory_insights:
+      - "Ask whether the data can still be cached when its translation is missing. A small instruction or data TLB may miss and a larger second-level TLB may hit. On a hardware walk, a valid permitted mapping can refill the TLB without a page fault."
+      - "Estimate nominal reach as entry count times page size for one supported size. With 64 entries, 4 KiB pages cover 256 KiB and 2 MiB pages cover 128 MiB. Check the actual entry count for each size. Touch one 64-byte line per 4 KiB page over a 4 GiB heap. Just 64 MiB of lines can demand 1,048,576 translations across a sweep, or 2,048 with complete 2 MiB coverage."
+      - "Revisit the 32 KiB eight-way L1. Its 64 sets need six index bits above the six byte-offset bits. All twelve lie within a 4 KiB page offset. A virtually indexed, physically tagged (VIPT) lookup can read the set during translation, then check the physical tag and permissions."
+      - "Give two address spaces the same virtual page number. On supporting x86 systems, a process-context identifier (PCID) distinguishes cached translations. The tag permits selective retention across switches. It cannot make a stale translation current."
+    attribution_text: "Adapted from Wikipedia contributors, Translation lookaside buffer (https://en.wikipedia.org/wiki/Translation_lookaside_buffer), CPU cache (https://en.wikipedia.org/wiki/CPU_cache), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."
+
+  - id: "riscv-iommu-2026"
+    mode: "adapt_prose"
+    title: "RISC-V IOMMU Architecture Specification (Introduction, version 20260222)"
+    authors: "RISC-V International and contributors"
+    year: 2026
+    url: "https://docs.riscv.org/reference/iommu/v20260222/iommu_intro.html"
+    license: "CC BY 4.0"
+    license_verified_at: "https://docs.riscv.org/reference/iommu/v20260222/copyright.html"
+    sections_informed: ["4.3"]
+    explanatory_insights:
+      - "Follow a buffer from a CPU access to device DMA. The device presents an I/O virtual address (IOVA). Its device identifier selects translation and protection settings. Two devices can issue the same number and reach different physical pages."
+      - "Show why a driver must use the DMA address it was given. Shared virtual addressing can use a process identifier to select a process mapping, but equal CPU and device addresses require explicit support. Cached device translations also need invalidation when mappings change."
+    attribution_text: "Adapted from RISC-V International and contributors, RISC-V IOMMU Architecture Specification, Introduction (20260222), https://docs.riscv.org/reference/iommu/v20260222/iommu_intro.html. © 2023 RISC-V International, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)."
+
+  - id: "drepper-cpumemory-2007-ch4-facts"
+    mode: "facts_only"
+    title: "What Every Programmer Should Know About Memory (Section 4, pages 37–42)"
+    authors: "Ulrich Drepper"
+    year: 2007
+    url: "https://akkadia.org/drepper/cpumemory.pdf"
+    license: "All Rights Reserved"
+    license_verified_at: "cpumemory.pdf, page 1, copyright and redistribution notice (2007)"
+    sections_informed: ["4.1", "4.2", "4.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. For page size 2ᵖ bytes, the low p address bits survive translation. A sparse radix tree can omit entire subtrees. A cold walk depends on successive table addresses."
+      - "Translation locality depends on the pages visited. Larger mappings increase coverage per cached translation but impose stronger alignment and contiguous allocation constraints. Distinct context tags permit concurrent residency of translations for different address spaces."
+      - "Separate the cost of a walk from the cost of fetching application data. Explain the single-stage case before introducing guest translation."
+
+  - id: "linux-x86-five-level-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (x86-64, 5-level paging)"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/arch/x86/x86_64/5level-paging.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/Documentation/arch/x86/x86_64/5level-paging.rst"
+    sections_informed: ["4.1"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Four-level x86-64 translation spans 256 TiB of canonical addresses in total. Five levels span 128 PiB. Linux normally selects user mappings below 2⁴⁷ on these systems. A high mmap hint can request a wider search for that allocation."

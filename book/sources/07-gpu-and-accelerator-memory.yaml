@@ -1,0 +1,160 @@
+chapter: "07-gpu-and-accelerator-memory"
+title: "GPU and Accelerator Memory"
+sources:
+  - id: "scaling-book-gpu-roofline-2025"
+    mode: "adapt_prose"
+    title: "How to Scale Your Model: chapters How to Think About GPUs, All About Rooflines, All About Transformer Inference, and How to Think About TPUs"
+    authors: "Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson, Reiner Pope; GPU chapter by Jacob Austin, Swapnil Patil, Adam Paszke, Reiner Pope"
+    year: 2025
+    url: "https://jax-ml.github.io/scaling-book/gpus/"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/jax-ml/scaling-book/main/LICENSE"
+    sections_informed: ["7.1", "7.2", "7.3"]
+    explanatory_insights:
+      - "Two times bound any kernel: the time to do the arithmetic (operations divided by peak operations per second) and the time to move the bytes (bytes divided by bandwidth). If the two overlap perfectly the run takes the larger of them; if they do not overlap at all it takes the sum. The sum is never more than twice the larger, so the simple model is always within a factor of two of the overlapped bound."
+      - "Arithmetic intensity is floating-point operations per byte moved. A dot product of two long bf16 vectors does about 2N operations on 4N bytes, so its intensity tends to 1/2 no matter how long the vectors are. A matrix multiply reuses each loaded weight for every row of the batch, so its intensity grows with batch size B (about B when B is much smaller than the other two dimensions, in bf16). Bigger inputs do not help a dot product; more reuse helps a matrix multiply."
+      - "Worked balance point: an NVIDIA H100 peaks at 9.89e14 bf16 operations per second and reads HBM at 3.35 TB/s, so it needs about 295 operations for every byte loaded before arithmetic becomes the limit. A B200 needs about 281 and a TPU v5e (1.97e14 operations per second, 8.2e11 bytes per second) needs 240. Below that number the chip waits for memory."
+      - "Changing the number format moves the balance point. Storing weights in int8 but computing in bf16 halves the bytes and drops the TPU v5e critical batch from 240 to 120. Computing in int8 as well doubles the arithmetic rate and puts it back at 240."
+      - "Elementwise addition of two float32 arrays reads 8 bytes and writes 4 for one operation, an intensity of 1/12. On an H100, adding arrays of 2^30 elements is predicted to take 3.84 ms from bandwidth alone and measures 4.1 ms. Adding 65,536 elements is predicted to take 0.23 microseconds and measures about 1.5 microseconds, because at that size latency and launch cost dominate and the bandwidth model no longer applies."
+      - "Where the transistors go: an H100 has 132 streaming multiprocessors (SMs), each split into 4 subpartitions with 32 float32 lanes, for 16,896 lanes in total. Each subpartition has 16,384 32-bit registers, so one SM holds 256 KiB of registers. Summed over the chip, registers come to about 33 MB and the software-managed scratchpad (SMEM) to about another 33 MB, against an L2 cache of about 50 MB."
+      - "Threads are cheap to keep but registers are not. An SM can hold up to 64 warps (groups of 32 threads) and switch between them each cycle, which is how it hides memory latency. If every thread uses the maximum of 256 registers, only 8 warps fit, and there are fewer others to run while one waits."
+      - "HBM figures across three generations: H100 has 80 GB at 3.35 TB/s, H200 has 141 GB at 4.8 TB/s, and B200 has 192 GB at 8 TB/s. The authors measured about 5.5 TB/s from the H100 L2 cache, so L2 is less than twice as fast as HBM. That is a much smaller step than between a CPU last-level cache and DDR."
+      - "A TPU shows the software-managed extreme. Its on-chip VMEM (128 MiB on TPU7x) is filled and emptied by the program, not by a cache policy, and has roughly 7 times the bandwidth of its 192 GiB HBM. A multiply that reads its weights from VMEM therefore becomes compute-bound at a batch several times smaller than one that reads them from HBM."
+      - "Transformer inference contains both regimes. Processing the prompt (prefill) reuses each weight across many tokens and is usually compute-bound. Generating one token at a time reads the whole key-value cache for a tiny amount of arithmetic, an attention intensity near 1, and is always bandwidth-bound."
+      - "Peak figures need checking before use. A FLOP rate marked with an asterisk for sparsity on a vendor sheet is twice the dense rate, and well-tuned code tends to reach roughly 80 to 85 percent of the dense peak."
+      - "The host link is far slower than device memory. The book gives a TPU v4 PCIe rate of about 16 GB/s in each direction, close to 100 times slower than its HBM, so data that crosses the link every step sets the step time."
+    attribution_text: "Adapted from How to Scale Your Model by Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson and Reiner Pope, with the GPU chapter by Jacob Austin, Swapnil Patil, Adam Paszke and Reiner Pope (https://jax-ml.github.io/scaling-book/), used under the MIT License. Copyright (c) 2022 Maruan Al-Shedivat; Copyright (c) 2025 Google LLC."
+
+  - id: "amd-hip-docs-2026"
+    mode: "adapt_prose"
+    title: "HIP documentation: Hardware implementation, Performance theory, and Host memory"
+    authors: "Advanced Micro Devices, Inc. and HIP documentation contributors"
+    year: 2026
+    url: "https://github.com/ROCm/hip/tree/develop/docs"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/ROCm/hip/develop/LICENSE.md"
+    sections_informed: ["7.1", "7.2", "7.3"]
+    explanatory_insights:
+      - "A CPU core spends its area on making one thread finish sooner: large caches, branch prediction, out-of-order logic. A GPU compute unit spends it on arithmetic lanes and on register files large enough to keep many warps resident. A warp's state never leaves the unit, so switching to another warp costs nothing and can happen every cycle."
+      - "Little's law gives the amount of parallelism needed to hide latency: operations in flight equal latency times throughput. A longer memory latency does not have to lower throughput, provided enough independent work is resident to fill the gap."
+      - "Occupancy is the share of a compute unit's warp slots that are in use. Registers and local scratchpad are divided among resident warps, so a kernel that uses more registers per thread leaves room for fewer warps and hides less latency. Raising occupancy past the point where latency is already hidden gains nothing."
+      - "The coalescer looks at the addresses issued by all threads of a warp and merges them into as few cache-line requests as it can. Sixty-four threads reading consecutive elements need about 4 to 8 requests. The same threads reading scattered addresses can each need their own, losing a factor of 16 or more in effective bandwidth."
+      - "Layout advice follows from the coalescer: give consecutive threads consecutive addresses, align data to 64 or 128 byte lines, and prefer a structure of arrays, because then the same field of neighbouring items sits in neighbouring words."
+      - "The Local Data Share (LDS) is an on-chip scratchpad built from independent banks 4 bytes wide: 32 banks on CDNA 1 to 3, and 64 on CDNA 4 and on RDNA 2 and later. Each bank serves one address per cycle. If N threads of a warp need different addresses in one bank, those accesses go one after another and bandwidth falls to 1/N."
+      - "A bank conflict you can draw: in a 32 by 32 float array, walking down a column moves 32 times 4, or 128, bytes per step. With 32 banks of 4 bytes, every step lands on bank 0, and all the threads queue. Walking along the row touches each bank once. Threads that all read the same address do not conflict, because one read is broadcast to them all."
+      - "GPU caches relax the coherence that CPU programmers take for granted. The vector L1 cache writes through to L2, and one compute unit's L1 is not kept coherent with another's by hardware; visibility comes from fences, invalidations, atomics executed at L2, and kernel boundaries. Byte write masks at L2 let two units update different bytes of one line without losing data, so false sharing does not corrupt or ping-pong lines the way it does on a CPU."
+      - "Reference intensities for a roofline: SAXPY does 2 operations per 8 bytes read (1/4, counting reads only), a large FFT grows with log N as (5/32) log N, and dense matrix multiply grows with N. Only the last can be pushed to the compute limit by making the problem bigger. The roofline model says nothing about latency, so it does not explain a kernel with too little parallelism."
+      - "Pinned (page-locked) host memory cannot be moved or paged out, so the device can copy from it directly. Transfers can be up to three times faster than from ordinary pageable memory. The cost is host RAM the operating system can no longer reclaim."
+      - "Most GPUs have two copy (DMA) engines, so one transfer in each direction can run while kernels execute. On a multi-socket host, allocate the host buffer on the NUMA node nearest the GPU."
+      - "CDNA 3 and CDNA 4 add a data movement engine that copies strided tiles from HBM into the scratchpad in the background. One warp issues the copy, computes on the previous tile, and synchronizes only when it needs the next one."
+    attribution_text: "Adapted from the HIP documentation (https://github.com/ROCm/hip/tree/develop/docs) by Advanced Micro Devices, Inc. and contributors, used under the MIT License. Copyright (c) Advanced Micro Devices, Inc."
+
+  - id: "rocm-compute-profiler-lds-2025"
+    mode: "adapt_prose"
+    title: "ROCm Compute Profiler documentation: Local Data Share, vector L1 and L2 cache, and worked LDS examples"
+    authors: "Advanced Micro Devices, Inc. and ROCm Compute Profiler contributors"
+    year: 2025
+    url: "https://github.com/ROCm/rocprofiler-compute/tree/amd-staging/docs"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/ROCm/rocprofiler-compute/amd-staging/LICENSE"
+    sections_informed: ["7.2"]
+    explanatory_insights:
+      - "A measured demonstration that a GPU pays per instruction, not per byte used. On an MI200, a scratchpad load is charged as if it moved 256 bytes for the whole wavefront of 64 work-items. A kernel with a single active work-item loads 4 useful bytes and is still charged 256. As work-items are added, useful bytes rise in a straight line while charged bytes rise in steps, one step per wavefront."
+      - "The same load takes 2 cycles, because 32 banks of 4 bytes deliver 128 bytes per cycle and the instruction covers 256."
+      - "The documentation then makes two work-items hit one bank on purpose. The load goes from 2 cycles to 3, and the profiler reports exactly 1 cycle of bank conflict. Adding work-items one at a time shows the conflict cycles climb, which makes a clean experiment for a book benchmark."
+      - "The worst case is 32 accesses to one bank, where only one cycle in 32 is productive. This is why the profiler's bank-conflict rate has a ceiling of 96.875 percent (31/32) and never reaches 100."
+    attribution_text: "Adapted from the ROCm Compute Profiler documentation (https://github.com/ROCm/rocprofiler-compute/tree/amd-staging/docs) by Advanced Micro Devices, Inc., used under the MIT License. Copyright (c) 2021-2025 Advanced Micro Devices, Inc."
+
+  - id: "pytorch-pinned-memory-2024"
+    mode: "adapt_prose"
+    title: "A guide on good usage of non_blocking and pin_memory() in PyTorch"
+    authors: "Vincent Moens"
+    year: 2024
+    url: "https://github.com/pytorch/tutorials/blob/main/intermediate_source/pinmem_nonblock.py"
+    license: "BSD-3-Clause"
+    license_verified_at: "https://raw.githubusercontent.com/pytorch/tutorials/main/LICENSE"
+    sections_informed: ["7.3"]
+    explanatory_insights:
+      - "Why ordinary memory is slow to send: the operating system may move or evict a pageable page at any time, so the copy engine cannot be pointed at it. The driver first copies the data into a page-locked staging buffer and then sends that. Pinning the source in advance removes the extra copy."
+      - "Pinning is itself a copy plus a locking step, and it blocks the calling thread. Pinning a tensor just before sending it can make the whole transfer up to about twice as slow as sending it directly. Pin buffers once and reuse them, or pin on a separate thread such as a data-loader worker."
+      - "An asynchronous copy returns control to the CPU before the bytes have arrived. Sending many tensors this way is usually faster than one at a time even from pageable memory, because the program synchronizes once at the end and not after each copy."
+      - "A copy overlaps with GPU computation only when three things hold: the device has a free copy engine, the copy is issued on a different stream from the kernels, and the source is pinned."
+      - "The hazard: after an asynchronous copy from the GPU to the CPU, the host buffer may still hold old bytes. Reading it before synchronizing gives wrong values without any error. Overwriting a pinned source before the send completes corrupts the transfer in the same silent way."
+    attribution_text: "Adapted from 'A guide on good usage of non_blocking and pin_memory() in PyTorch' by Vincent Moens (https://github.com/pytorch/tutorials/blob/main/intermediate_source/pinmem_nonblock.py), used under the BSD 3-Clause License. Copyright (c) PyTorch contributors."
+
+  - id: "wikipedia-hbm-interconnects-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia: High Bandwidth Memory, PCI Express, NVLink, Shared graphics memory, and Direct memory access"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/High_Bandwidth_Memory"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["7.2", "7.3"]
+    explanatory_insights:
+      - "High Bandwidth Memory (HBM) gets its speed from width, not from fast pins. DRAM dies are stacked, linked by vertical wires through the silicon, and placed beside the processor on a shared interposer. The short, dense wiring makes a 1,024-bit interface per stack practical, where a DDR5 module has 64 data bits."
+      - "Bandwidth per stack by generation: 128 GB/s for the first HBM, 256 GB/s for HBM2, 819 GB/s for HBM3 at 6.4 Gb/s per pin, and roughly 1 to 1.2 TB/s for HBM3E at 8 to 9.6 Gb/s per pin."
+      - "HBM4, published by JEDEC in April 2025, doubles the interface to 2,048 bits. At 8 Gb/s per pin that is up to 2 TB/s per stack, with stacks of 4 to 16 dies and up to 64 GB. A July 2026 variant, SPHBM4, keeps the HBM4 dies but uses a 512-bit external interface at higher pin rates so that it can sit on a standard organic package."
+      - "HBM is expensive in silicon as well as packaging. One figure cited to Micron is a trade of about three to one: a bit of HBM uses about three times the wafer capacity of a bit of DDR5. Accelerator demand therefore reduces the supply of ordinary server and desktop memory."
+      - "PCI Express is a set of point-to-point lanes, and each generation roughly doubles the rate per lane. Usable bandwidth for 16 lanes in one direction is about 31.5 GB/s for generation 4, 63 GB/s for generation 5, about 121 GB/s for generation 6, and up to 242 GB/s for generation 7. Vendor sheets often quote the sum of both directions, so check before comparing."
+      - "NVLink is NVIDIA's direct link between GPUs, and between GPU and CPU on some products. It exists because PCI Express is one to two orders of magnitude slower than HBM. Wikipedia lists the sixth generation at 3.6 TB/s per GPU, both directions added together."
+      - "Integrated GPUs and unified-memory machines share one DRAM pool with the CPU. Nothing has to be copied across a link, but the GPU gets the bandwidth of system memory, not of HBM, and CPU and GPU traffic compete for it."
+      - "Direct memory access (DMA) is a copy done by a device engine. The processor describes the transfer, does other work, and is told when it finishes. Host-to-GPU transfers use the same idea."
+    attribution_text: "Adapted from the Wikipedia articles 'High Bandwidth Memory' (https://en.wikipedia.org/wiki/High_Bandwidth_Memory), 'PCI Express' (https://en.wikipedia.org/wiki/PCI_Express), 'NVLink' (https://en.wikipedia.org/wiki/NVLink), 'Shared graphics memory' (https://en.wikipedia.org/wiki/Shared_graphics_memory) and 'Direct memory access' (https://en.wikipedia.org/wiki/Direct_memory_access) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+
+  - id: "wikipedia-simt-roofline-scratchpad-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia: Single instruction, multiple threads; Roofline model; and Scratchpad memory"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Single_instruction,_multiple_threads"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["7.1", "7.2", "7.3"]
+    explanatory_insights:
+      - "Single instruction, multiple threads (SIMT) means one control unit broadcasts each instruction to many lanes, and every lane applies it to its own registers and its own addresses. The programmer writes code for one thread, and the hardware runs a group of them in lockstep. NVIDIA calls the group a warp and uses 32 threads; AMD calls it a wavefront, traditionally 64."
+      - "Because the group shares one program counter, a branch that splits it is handled by masking: the lanes on the other side do nothing while one side runs. Divergent branches therefore cost arithmetic, and divergent addresses cost memory transactions."
+      - "SIMT is paired with latency hiding. Memory access stays slow in absolute terms, and the machine reaches high throughput by running other groups while one group waits."
+      - "The roofline model puts the limits on one chart. Attainable performance P is min(peak, bandwidth times intensity). On log axes this is a slope that meets a flat ceiling, and the corner sits at intensity = peak divided by bandwidth. Left of the corner, move fewer bytes per operation. Right of it, use the arithmetic units better."
+      - "Lower ceilings can be drawn under the roof. Bandwidth ceilings show what is reachable without a given memory optimization, and compute ceilings show what is reachable without vector or parallel execution. The nearest ceiling above a measured point is the next thing to fix."
+      - "Intensity is not purely a property of the algorithm. Cache misses add traffic, so the same code moves left on the chart when its working set stops fitting."
+      - "A scratchpad is fast on-chip memory with its own addresses and explicit copies, usually made by DMA. A cache guesses what to keep, while a scratchpad keeps what the program put there. The timing is predictable and there is no tag or coherence hardware. In exchange, the program must be tuned to a particular size, which is why scratchpads are common in accelerators, embedded chips and consoles such as the Cell-based PlayStation 3, and rare in general-purpose CPUs."
+    attribution_text: "Adapted from the Wikipedia articles 'Single instruction, multiple threads' (https://en.wikipedia.org/wiki/Single_instruction,_multiple_threads), 'Roofline model' (https://en.wikipedia.org/wiki/Roofline_model) and 'Scratchpad memory' (https://en.wikipedia.org/wiki/Scratchpad_memory) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+
+  - id: "nvidia-cuda-memory-2026-facts"
+    mode: "facts_only"
+    title: "CUDA Programming Guide (kernels, unified memory, advanced kernel programming) and CUDA C++ Best Practices Guide"
+    authors: "NVIDIA Corporation"
+    year: 2026
+    url: "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+    license: "All Rights Reserved"
+    license_verified_at: "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html (page footer, copyright 2007-2026 NVIDIA)"
+    sections_informed: ["7.1", "7.2", "7.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Device memory traffic unit: 32-byte transaction; an L1 line is 128 bytes, i.e. 4 transactions. Transaction count for one warp = number of distinct 32-byte segments touched by its 32 threads."
+      - "Counts for 32 threads loading 4-byte words: aligned consecutive = 4 transactions (128 B moved, 128 B used); consecutive but offset from a 32-byte boundary = 5; stride of 2 words = 8 (50 percent efficiency); stride of 8 words or more = 32 (1,024 B moved, 128 B used, 12.5 percent efficiency). Order of threads inside a segment has no effect."
+      - "Measured example, V100: about 790 GB/s for aligned access; the 5-transaction case has a floor of 4/5 of that per warp, and measures better when neighbouring warps reuse lines from cache."
+      - "Shared memory: per-SM scratchpad, 32 banks, 4 bytes per bank per clock. Bank index = (byte address / 4) mod 32. Conflict = different addresses, same bank, same instruction; N-way conflict takes N passes. Stride 2 words gives 2-way conflicts; every odd word stride is conflict-free. Several threads reading one word: a single broadcast."
+      - "Uses of shared memory: reuse of loaded values, exchange between threads of a block, and staging. In staging, a block loads a tile from global memory with unit stride, then accesses the tile in any order on chip (matrix transpose is the standard case)."
+      - "Pinned host allocation calls: cudaHostAlloc (new buffer), cudaHostRegister (existing buffer). Reported rate about 12 GB/s on PCIe 3.0 x16. Pinning is slow and takes RAM away from the OS."
+      - "cudaMemcpyAsync: requires pinned host memory and a stream argument. The device property asyncEngineCount gives the number of copy engines: 0 = no overlap of copy and kernel, 1 = one direction, 2 = both directions at once."
+      - "Zero copy: pinned host memory mapped into the GPU address space. Each kernel access crosses the link and is not kept in device memory, so it suits data touched once; on integrated GPUs it always removes a copy."
+      - "Unified memory has two implementations. Software-coherent (separate CPU and GPU page tables): a GPU access to a page resident on the host faults, and the driver migrates the page. Hardware-coherent (Grace Hopper class; combined page table): the access is served remotely at cache-line granularity with no fault, and access counters trigger migration of pages the GPU uses often. Concurrent CPU and GPU access to one page is cheap on the second and expensive on the first."
+
+  - id: "nvidia-gpu-specs-2026-facts"
+    mode: "facts_only"
+    title: "NVIDIA product specification tables: H100, GH200, GB200 NVL72, and Vera Rubin NVL72"
+    authors: "NVIDIA Corporation"
+    year: 2026
+    url: "https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/"
+    license: "All Rights Reserved"
+    license_verified_at: "https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/ (page footer, copyright 2026 NVIDIA)"
+    sections_informed: ["7.2", "7.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Vendor peak figures, all decimal units, read from the live pages in December 2026. Link figures are totals of both directions."
+      - "H100 SXM (2022): device memory 3.35 TB/s; PCIe 5.0 128 GB/s; NVLink 900 GB/s. Ratio of device memory to one PCIe direction: 3,350 / 64, about 52."
+      - "GH200: Hopper GPU with 96 GB HBM3 at up to 4 TB/s or 144 GB HBM3e (4.9 TB/s peak); CPU LPDDR5X up to 500 GB/s; CPU-GPU link NVLink-C2C up to 900 GB/s (450 GB/s each way, about 7 times PCIe 5.0 x16)."
+      - "GB200 superchip (2 GPUs + 1 CPU): 372 GB HBM3E at 16 TB/s; NVLink 3.6 TB/s; CPU memory up to 480 GB LPDDR5X at up to 512 GB/s. Per GPU: 186 GB and 8 TB/s."
+      - "Rubin GPU: 288 GB HBM4 at 19.2 TB/s; NVLink 3 TB/s. Vera Rubin superchip (2 GPUs + 1 CPU): 576 GB HBM4 at 38.5 TB/s; NVLink 6 TB/s; NVLink-C2C 1.8 TB/s; LPDDR5X capacity 1.5 TB maximum."
+      - "Discrepancy to resolve before print: the NVIDIA table gives sixth-generation NVLink as 3 TB/s per Rubin GPU (216 TB/s per 72-GPU rack), while Wikipedia gives 3.6 TB/s per GPU and 260 TB/s per rack. Prefer the vendor table and date the figure."
+      - "Derived trend from the figures above: from H100 to Rubin, device memory bandwidth rose by a factor of 5.7 (3.35 to 19.2 TB/s) and capacity by 3.6 (80 to 288 GB)."

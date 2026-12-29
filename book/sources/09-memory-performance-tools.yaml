@@ -1,0 +1,248 @@
+chapter: "09-memory-performance-tools"
+title: "Memory Performance Tools"
+sources:
+  - id: "bakhvalov-perf-book-tma-sampling-2024"
+    mode: "adapt_prose"
+    title: "Performance Analysis and Tuning on Modern CPUs, second edition: performance counters, sampling, Top-down Microarchitecture Analysis, hardware-based sampling, and memory latency measurement"
+    authors: "Denis Bakhvalov and contributors"
+    year: 2024
+    url: "https://github.com/dendibakh/perf-book"
+    license: "CC0-1.0"
+    license_verified_at: "https://raw.githubusercontent.com/dendibakh/perf-book/main/LICENSE"
+    sections_informed: ["9.1"]
+    explanatory_insights:
+      - "Top-down analysis asks one question about every slot in which the core could have started a micro-operation: what happened to it? If the operation finished usefully, the slot is Retiring. If it was started and thrown away, Bad Speculation. If nothing was started because no instruction was ready, Frontend Bound. If nothing was started because the core could not accept more work, Backend Bound. Memory trouble appears in the last group."
+      - "The groups then split. Backend Bound divides into Memory Bound and Core Bound, and Memory Bound into L1, L2, L3, DRAM and Store Bound. Follow the largest number down one level at a time and ignore the others. Numbers on the first two levels are percentages of slots, but deeper ones can be percentages of cycles or stalls, so do not add up numbers from different levels."
+      - "A worked case: a program makes 100 million random reads in a 200 MB array on a Core i5-8259U. Level 1 shows 53.4 percent Backend Bound, and going down leads through Memory Bound to DRAM Bound at 47.1 percent. A raw counter agrees: about 60 percent of all cycles are stalled with an L3 miss outstanding."
+      - "Top-down analysis names the kind of bottleneck, not the line of code. The second step samples on a precise event that matches it, here retired loads that missed L3. In the example 99.95 percent of the samples fall in one function, and the annotated assembly shows the exact load."
+      - "Then repair and repeat. Prefetching the next random element cut the run time from 8.5 to 6.5 seconds, and the L3-miss stall cycles fell from 19 billion to 2 billion. After a fix the bottleneck moves, so measure again from the top."
+      - "A high Retiring share is not proof of good code. A spin loop retires many useless instructions, and scalar code that could be vectorized retires more instructions than it needs."
+      - "Do not begin here if the program has an obvious flaw such as a bad algorithm. Top-down analysis tells you how well the machine runs the code, not whether the code should run at all."
+      - "Counters are few. A core has only a handful of programmable ones (six on AMD Zen 4, for example), so if you ask for more events, the tool rotates them and scales the results. Short runs then give poor estimates. Ask for fewer events, or repeat the run."
+      - "Sampling by event works by overflow. The counter is preset so that it overflows after N events; the overflow interrupts the program, and the tool records where it was. A function with many samples caused many of the events."
+      - "On an out-of-order core the interrupt arrives late, so the recorded instruction may not be the guilty one. Precise mechanisms repair this: Intel PEBS has the hardware write the record itself, AMD IBS tags one operation and follows it through the pipeline, and Arm SPE does something similar. For memory they can also record which address was read and how long the load took."
+      - "Know the machine before judging a program. With Intel's Memory Latency Checker, a Core i7-1260P shows about 1.1 ns for L1, 3.2 ns for L2, 12 ns for L3 and 90 ns for DRAM on a performance core, and reads 33.7 GB/s from memory out of a theoretical 38.4."
+    attribution_text: "Adapted from Performance Analysis and Tuning on Modern CPUs, second edition, by Denis Bakhvalov and contributors (https://github.com/dendibakh/perf-book), dedicated to the public domain under CC0 1.0. Credit is given although the license does not require it."
+
+  - id: "bakhvalov-perf-book-memory-profiling-2024"
+    mode: "adapt_prose"
+    title: "Performance Analysis and Tuning on Modern CPUs, second edition: memory profiling, cache coherence issues, and the roofline model"
+    authors: "Denis Bakhvalov and contributors"
+    year: 2024
+    url: "https://github.com/dendibakh/perf-book/tree/main/chapters"
+    license: "CC0-1.0"
+    license_verified_at: "https://raw.githubusercontent.com/dendibakh/perf-book/main/LICENSE"
+    sections_informed: ["9.2", "9.3"]
+    explanatory_insights:
+      - "Four answers to the question of how much memory a process uses. VSZ counts all the address space it has reserved, touched or not. RSS counts pages now in RAM, including shared ones. USS counts only pages that belong to this process alone. PSS adds a fair share of the shared pages: 10 MB private plus 10 MB shared with one other process is 15 MB."
+      - "A heap profile in practice: running heaptrack on the Stockfish chess engine shows 10,614 allocations, a peak of 204 MB, and one aligned allocation routine responsible for 182 MB of it. That large block is allocated once and is not a performance problem."
+      - "The same profile shows that almost half of the allocations are temporary, freed right after they are made. Most of them come from std::stable_sort, which allocates a buffer. An in-place stable sort removed them but cost 8 percent of performance, so the change was dropped. A profiler finds candidates; only a timing run says whether removing one helps."
+      - "Two more useful measures. Memory footprint is the number of distinct bytes a program touches in a whole run. Memory intensity is the number it touches in each interval, say every billion instructions. Plotted over time, intensity shows phases and unexpected spikes. Examples of footprint: Clang 487 MB, Stockfish 188 MB, an image segmentation network 1,888 MB, a Blender render 149 MB."
+      - "What the tools cannot yet show: as of early 2024 the author knew of no production-quality tool that reports the locality of a program's accesses, that is, how long it takes until the same location is used again."
+      - "The path to a sharing problem: top-down analysis shows L3 Bound, and under it Contested Accesses. This says that lines are being pulled out of other cores' caches. Then switch to a tool that records addresses (the book uses VTune's memory access analysis, and perf c2c does this on Linux) to find which lines, and which fields on them."
+      - "Placing a program on a roofline takes two machine numbers and one program number. The book's test machine, a small Intel NUC, peaks at 486.4 GFLOP/s and 38.4 GB/s. A simple matrix multiply that does 2 operations for each 16 bytes loaded has an intensity of 0.125, so memory limits it to about 4.8 GFLOP/s, 1 percent of the peak, until its loops are reordered or blocked."
+    attribution_text: "Adapted from Performance Analysis and Tuning on Modern CPUs, second edition, by Denis Bakhvalov and contributors (https://github.com/dendibakh/perf-book), dedicated to the public domain under CC0 1.0. Credit is given although the license does not require it."
+
+  - id: "nethercote-rust-perf-profiling-2025"
+    mode: "adapt_prose"
+    title: "The Rust Performance Book: Profiling, Benchmarking, Heap Allocations, and Type Sizes"
+    authors: "Nicholas Nethercote and contributors"
+    year: 2025
+    url: "https://nnethercote.github.io/perf-book/profiling.html"
+    license: "Apache-2.0"
+    license_verified_at: "https://raw.githubusercontent.com/nnethercote/perf-book/master/LICENSE-APACHE"
+    sections_informed: ["9.1", "9.3"]
+    explanatory_insights:
+      - "Different profilers answer different questions, so use more than one. A sampling profiler shows where time goes, a heap profiler shows where allocations come from, and a cache simulator or hardware counters show why a piece of code is slow."
+      - "Give the profiler what it needs. Build with optimization and also with line information (in Cargo, debug = line-tables-only), and turn on frame pointers if call stacks come out broken (-C force-frame-pointers=yes)."
+      - "DHAT shows which allocation sites are hot, how long blocks live, and how much of them is used. Its copy mode reports the sites that cause large amounts of memcpy traffic, which is how oversized types are found."
+      - "The compiler can print layouts. With nightly Rust, RUSTFLAGS=-Zprint-type-sizes shows the size, alignment, padding and every enum variant of each type, so the one variant that makes an enum big is easy to see."
+      - "Heap behaviour can be tested like any other behaviour. The dhat crate lets a test assert that a piece of code makes no more than a given number of allocations, so a regression fails the build."
+      - "Wall time is what users feel, but it is noisy. Small changes in memory layout can shift it by themselves. Instruction counts vary far less and suit automatic checks, though they do not see cache misses. Use counts to notice a change and time to judge it."
+    attribution_text: "Adapted from The Rust Performance Book by Nicholas Nethercote and contributors (https://nnethercote.github.io/perf-book/), used under the Apache License 2.0 (the work is dual-licensed MIT or Apache-2.0). Text has been changed."
+
+  - id: "wikipedia-hardware-counters-perf-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia: Hardware performance counter, Perf (Linux), and Valgrind"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Hardware_performance_counter"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["9.1", "9.3"]
+    explanatory_insights:
+      - "Hardware performance counters are special registers that count events inside the processor: cycles, instructions, cache misses, branch mispredictions. Counting costs almost nothing, because the hardware does it alongside normal work and the source code is not changed."
+      - "The drawbacks: there are few counters, so a full picture may need several runs, and the names and meanings of events differ between processor models, so a script written for one CPU may measure something else on another."
+      - "Out-of-order execution blurs the link between an event and an instruction. When the counter interrupt is delivered, the program has already moved on. Sampling one marked instruction, as AMD's instruction-based sampling does, avoids this."
+      - "Linux perf has been part of the kernel source since version 2.6.31 (2009). One tool gives access to counting (stat), sampling (record, report, annotate) and live display (top), through one system call and a memory-mapped buffer."
+      - "Valgrind takes the opposite approach. It translates the program and runs it on a synthetic CPU, so it sees every memory access exactly but runs far slower: Memcheck typically makes a program 20 to 30 times slower. Use it for exact answers on small inputs, and counters for real workloads."
+    attribution_text: "Adapted from the Wikipedia articles 'Hardware performance counter' (https://en.wikipedia.org/wiki/Hardware_performance_counter), 'Perf (Linux)' (https://en.wikipedia.org/wiki/Perf_(Linux)) and 'Valgrind' (https://en.wikipedia.org/wiki/Valgrind) by Wikipedia contributors, used under CC BY-SA 4.0. Text has been changed."
+
+  - id: "rocm-compute-profiler-roofline-2025"
+    mode: "adapt_prose"
+    title: "ROCm Compute Profiler documentation: profiling mode, command-line analysis, and roofline"
+    authors: "Advanced Micro Devices, Inc. and ROCm Compute Profiler contributors"
+    year: 2025
+    url: "https://github.com/ROCm/rocprofiler-compute/tree/amd-staging/docs/how-to"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/ROCm/rocprofiler-compute/amd-staging/LICENSE"
+    sections_informed: ["9.3"]
+    explanatory_insights:
+      - "Work with the tool has two stages. First rocprof-compute profile runs the application, more than once if needed, and merges the counters from each run. Then rocprof-compute analyze reads the saved results, and you can ask new questions without running the program again."
+      - "The roofline is measured, not taken from a data sheet. The profiler runs its own benchmark on the installed GPU to find the real peak arithmetic rate and memory bandwidths, and then plots each kernel against those lines. Use --roof-only to collect only this, or --no-roof to skip it."
+      - "Read the plot from left to right. A kernel under a sloping line is limited by the memory level that the line stands for; one under the flat part is limited by arithmetic. A kernel far below every line has another problem, such as too few resident wavefronts, bank conflicts or divergence."
+      - "Metrics have numbers, so you can ask for exactly one table. In the scratchpad example, analyze -b 12.2.6 prints only bank conflicts. This makes before-and-after comparisons easy to script."
+    attribution_text: "Adapted from the ROCm Compute Profiler documentation (https://github.com/ROCm/rocprofiler-compute/tree/amd-staging/docs) by Advanced Micro Devices, Inc., used under the MIT License. Copyright (c) 2021-2025 Advanced Micro Devices, Inc."
+
+  - id: "scaling-book-profiling-2025"
+    mode: "adapt_prose"
+    title: "How to Scale Your Model: chapter How to Profile TPU Programs"
+    authors: "Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson, Reiner Pope"
+    year: 2025
+    url: "https://jax-ml.github.io/scaling-book/profiling/"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/jax-ml/scaling-book/main/LICENSE"
+    sections_informed: ["9.3"]
+    explanatory_insights:
+      - "Accelerator code goes through a compiler that fuses and reorders operations, so the profiler shows compiled operations rather than source lines. Learning to read an operation's name, its input and output shapes, and its layout is most of the skill."
+      - "The compiled shape says where an array is stored. In XLA's notation, the S(1) in bf16[32,32,8192]{2,1,0:T(8,128)(2,1)S(1)} means the array is in on-chip memory, and arrays without a memory-space tag are in main HBM. You can see directly whether a hot operation reads from fast or slow memory."
+      - "Start with the trace viewer, a timeline of every operation on each core. Look for gaps, which usually mean waiting for the host or for communication, and then for the longest operations. The memory viewer shows what is allocated at the moment of peak use, which is the first place to look when a program runs out of device memory."
+      - "Compare measured time with a roofline estimate. Compute the operations and bytes of an operation from its shapes, divide by the peak rates, and see how far off the measurement is. A large gap points to a wrong layout, an unexpected copy or a missed fusion."
+    attribution_text: "Adapted from How to Scale Your Model by Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson and Reiner Pope (https://jax-ml.github.io/scaling-book/), used under the MIT License. Copyright (c) 2022 Maruan Al-Shedivat; Copyright (c) 2025 Google LLC."
+
+  - id: "linux-perf-stat-mem-2026-facts"
+    mode: "facts_only"
+    title: "Linux perf tool documentation: perf-stat, perf-mem, perf-list, and topdown"
+    authors: "The Linux perf developers"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/tools/perf/Documentation/perf-stat.txt"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/COPYING"
+    sections_informed: ["9.1"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Counting: perf stat -e EVENTS -- CMD. Repeats: -r N (prints mean and standard deviation). Time series: -I MS. System-wide: -a, split with --per-socket, --per-node or --per-core."
+      - "Detail levels: -d adds L1 data and last-level cache events; -d -d adds data and instruction TLB events; -d -d -d adds prefetch events."
+      - "Top-down: perf stat --topdown; depth with --td-level N; named metric or group with -M. Intel Ice Lake and later expose level 1 through a fixed slots counter plus a metrics register, so level 1 uses no programmable counters. Deeper levels need more events and may be multiplexed."
+      - "Multiplexing indicator: a percentage in parentheses at the end of a perf stat line = share of run time during which the event was actually counted; the printed value is scaled up from it."
+      - "Precision suffixes on an event: p = constant skid, pp = request zero skid, ppp = zero skid required; P = highest level the hardware offers."
+      - "Load sampling: perf mem record CMD, then perf mem report. Options: -t load or -t store to pick one type; --ldlat N to keep only loads slower than N cycles. On AMD, a latency filter needs an IBS version with that capability, accepts 128 to 2048, and is cheapest at multiples of 128."
+      - "Report sort keys: mem (level that supplied the data), snoop, tlb, dcacheline, symbol_daddr, phys_daddr, local_weight. Intel latency value = cycles from issue to data use, including queueing, so it exceeds pure cache latency."
+      - "Data-type view: perf mem report -T groups samples by struct type and field. Requires debug information in the binary."
+      - "Permission: kernel.perf_event_paranoid controls what unprivileged users may measure; -a normally needs elevated rights."
+
+  - id: "linux-perf-c2c-2026-facts"
+    mode: "facts_only"
+    title: "Linux perf tool documentation: perf-c2c"
+    authors: "The Linux perf developers"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/tools/perf/Documentation/perf-c2c.txt"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/COPYING"
+    sections_informed: ["9.2"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Purpose: locate cache lines that bounce between cores. Usage: perf c2c record -- CMD (or -a for the whole machine), then perf c2c report --stdio."
+      - "Key event, HITM: a load that hit a line held modified in another core's cache. Local HITM = same socket; remote HITM = other socket, much slower."
+      - "Sampling source by vendor: Intel memory load and store events with a default load-latency threshold of 30 cycles; AMD IBS op sampling; Arm SPE. Results are samples, so lines with little traffic may be missing."
+      - "Report part 1, shared line table: one row per cache line, ranked by HITM share, with totals of local and remote HITM, loads and stores."
+      - "Report part 2, per-line breakdown: one row per accessing offset within the line, with share of HITM and stores, process ID, code address, mean latency, CPU count, symbol, source line and NUMA nodes."
+      - "Diagnosis rule: one line, two or more different offsets, different threads, at least one writer = false sharing. One line, one offset, several threads = true sharing."
+      - "Options: -d rmt, lcl, tot or peer selects the ranking; -c tid,pid,iaddr,dso sets the grouping; -N shows node detail (repeat for more); --stats prints totals only; --double-cl merges adjacent line pairs, for machines whose prefetcher fetches lines in twos; -g on record adds call chains."
+
+  - id: "linux-numa-observability-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation: numastat counters and /proc/PID/numa_maps; numactl package: numastat manual page"
+    authors: "The Linux kernel documentation authors and the numactl developers"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/numastat.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/COPYING"
+    sections_informed: ["9.2"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Kernel file: /sys/devices/system/node/nodeN/numastat. Unit: pages."
+      - "Counter meanings, per node. numa_hit: page wanted here, obtained here. numa_miss: page wanted elsewhere, obtained here. numa_foreign: page wanted here, obtained elsewhere. interleave_hit: interleaved page placed here as planned. local_node: allocating CPU was on this node. other_node: allocating CPU was on a different node."
+      - "Limit: these counters record where pages were allocated, not where later loads and stores go. A page allocated locally and then read from another socket still counts as a hit. Use perf mem or perf c2c for access locality."
+      - "numastat command: no arguments = counters above; -p PID or name pattern = memory per node of a process; -m = per-node meminfo; -c = compact columns; -z = hide zero rows; -s = sort. With options, values are in MB."
+      - "/proc/PID/numa_maps: one row per mapping. Fields: start address, policy, file or heap or stack, anon= and dirty= pages, mapped=, mapmax= (highest sharing count), N0= N1= pages on each node, kernelpagesize_kB=."
+      - "Quick check for first-touch trouble: run numastat -p on the process. Nearly all memory on one node while threads run on several nodes means the data was initialized by one thread."
+
+  - id: "pahole-dwarves-2026-facts"
+    mode: "facts_only"
+    title: "pahole(1) manual page, dwarves package"
+    authors: "Arnaldo Carvalho de Melo and dwarves contributors"
+    year: 2026
+    url: "https://github.com/acmel/dwarves/blob/master/man-pages/pahole.1"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/acmel/dwarves/master/COPYING"
+    sections_informed: ["9.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Function: prints struct layout from debug information (DWARF, BTF or CTF), so compile with -g."
+      - "Basic use: pahole -C STRUCT FILE. Output per member: type, name, byte offset, size. Output per struct: total size, number of cache lines, sum of member sizes, holes, sum of holes, tail padding, and markers at each cache-line boundary."
+      - "Options: --reorganize (-R) proposes a packed order; --packable (-P) lists structs that would shrink; --holes N (-H) lists structs with at least N holes; --expand_types (-E) inlines nested types; --contains NAME (-i) lists structs that embed NAME; --cacheline_size N (-c) sets the line size for the markers."
+      - "Limit: the proposed order minimizes size only. It knows nothing about which fields are hot together or written by different threads."
+
+  - id: "valgrind-dhat-cachegrind-2026-facts"
+    mode: "facts_only"
+    title: "Valgrind User Manual: DHAT and Cachegrind chapters"
+    authors: "The Valgrind developers"
+    year: 2026
+    url: "https://valgrind.org/docs/manual/dh-manual.html"
+    license: "GFDL-1.2-or-later"
+    license_verified_at: "https://valgrind.org/docs/manual/index.html"
+    sections_informed: ["9.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. DHAT command: valgrind --tool=dhat PROG. Output file dhat.out.PID (JSON), opened in the bundled page dh_view.html. Build with -g and normal optimization."
+      - "Data per allocation site: total bytes and blocks; amount live at the global peak (t-gmax) and at exit (t-end); average lifetime in instructions; bytes read and written per byte allocated."
+      - "Signals: many blocks with short lifetimes = candidates for reuse or the stack. Reads near zero = data written and never used. Reads and writes well below 1 per byte = blocks larger than needed."
+      - "Access histogram: for sites whose blocks all have one size up to 1,024 bytes, a count per byte offset. Shows hot fields, cold fields and holes. The client request DHAT_HISTOGRAM_MEMORY raises the size limit for chosen blocks."
+      - "Modes: --mode=heap (default); --mode=copy (sites of memcpy and similar calls); --mode=ad-hoc (events the program reports). Merging of sites is affected by --num-callers."
+      - "Cachegrind: valgrind --tool=cachegrind PROG, then cg_annotate. Default output = instruction counts only, nearly identical from run to run. Cache simulation is off unless --cache-sim=yes; it models split first-level caches (I1, D1) and one last-level cache (LL), set with --I1, --D1 and --LL as size,associativity,line size. Prefer hardware counters for real miss rates."
+
+  - id: "heaptrack-2026-facts"
+    mode: "facts_only"
+    title: "heaptrack README and command documentation"
+    authors: "Milian Wolff and KDE contributors"
+    year: 2026
+    url: "https://github.com/KDE/heaptrack"
+    license: "LGPL-2.1-or-later"
+    license_verified_at: "https://github.com/KDE/heaptrack/tree/master/LICENSES"
+    sections_informed: ["9.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Function: records every heap call with its stack trace. Cost is paid per allocation call only, so code that does not allocate runs at full speed and threads stay parallel, unlike under Valgrind."
+      - "Commands: heaptrack PROG ARGS; attach with heaptrack --pid PID; open a recording with heaptrack --analyze FILE; include child processes with --follow-children."
+      - "Recording on a small device: heaptrack --raw PROG there, then heaptrack --interpret FILE --sysroot DIR on a workstation that has the debug symbols."
+      - "Reported quantities: peak heap, leaked bytes, number of allocation calls, temporary allocations (freed immediately after being made). Process RSS is sampled every 10 ms by a helper thread; --no-timer-thread disables that thread."
+      - "Compared with Massif: heaptrack keeps the raw event stream and aggregates it at analysis time, so allocation counts and temporary allocations remain visible. A recording can be exported to the Massif format."
+
+  - id: "nvidia-nsight-compute-2026-facts"
+    mode: "facts_only"
+    title: "NVIDIA Nsight Compute Profiling Guide"
+    authors: "NVIDIA Corporation"
+    year: 2026
+    url: "https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html"
+    license: "All Rights Reserved"
+    license_verified_at: "https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html (page footer, copyright 2018-2026 NVIDIA)"
+    sections_informed: ["9.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Command line: ncu -o REPORT PROG. Metrics are grouped in sections, and sections in sets. Default is a basic set; --set full collects all; --section NAME collects one."
+      - "Kernels are replayed when the requested metrics need more than one pass; the tool resets device memory to its earlier contents before each pass. Fewer metrics = fewer passes = lower overhead."
+      - "Memory sections: MemoryWorkloadAnalysis (traffic and hit rates per level), MemoryWorkloadAnalysis_Chart, MemoryWorkloadAnalysis_Tables. Roofline sections: SpeedOfLight_RooflineChart; SpeedOfLight_HierarchicalSingleRooflineChart and its Half, Double and Tensor variants."
+      - "Other sections for memory problems: Occupancy (resident warps and the limiting resource: registers, shared memory or barriers), WarpStateStats and SourceCounters (sampled stall reasons by source line)."
+      - "Caution: L2 and DRAM are shared units, so their metrics can include traffic from the display, copy engines or other processes. Profile on an otherwise idle GPU."
+
+  - id: "drepper-cpumemory-2007-ch7-facts"
+    mode: "facts_only"
+    title: "What Every Programmer Should Know About Memory, Section 7 (memory performance tools)"
+    authors: "Ulrich Drepper"
+    year: 2007
+    url: "https://akkadia.org/drepper/cpumemory.pdf"
+    license: "All Rights Reserved"
+    license_verified_at: "cpumemory.pdf, page 1, copyright and redistribution notice (2007)"
+    sections_informed: ["9.1", "9.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Tools named in 2007 and their current equivalents: oprofile = perf; valgrind cachegrind, massif and memusage still exist, joined by DHAT and heaptrack."
+      - "Raw counts mean little alone; use ratios. Cycles per instruction = CPU_CLK_UNHALTED / INST_RETIRED. Random linked-list walk on Core 2: about 1.0 with the list in L1, about 3 in L2, above 20 in main memory. Miss rate = misses / retired loads."
+      - "Two kinds of L2 miss must be separated: demand misses (an instruction waits) and prefetch misses (hardware fetched ahead). Sequential walk: nearly all are prefetch misses. Random walk: many demand misses, plus DTLB misses that start at a smaller working set than L2 misses do."
+      - "Software prefetch counters in the blocked matrix example: 2.84 percent of prefetches useful, 2.65 percent useful but late, the rest for lines already present. Conclusion: count useful, late and redundant prefetches before keeping any."
+      - "Page-fault counts: /usr/bin/time (major and minor); getrusage fields ru_minflt and ru_majflt; fields in /proc/PID/stat. A minor fault needs no disk read. Many faults at startup can be removed with MAP_POPULATE or huge pages."
+      - "Allocator overhead: the header before each heap block and the rounding of its size spread a list of small nodes over more lines, which can halve the useful share of prefetched data. Allocating nodes in blocks removes the headers."
+      - "Simulator caveat: a simulated cache uses strict LRU and sees no context switches, system calls or other processes, so its miss counts are lower than real ones."

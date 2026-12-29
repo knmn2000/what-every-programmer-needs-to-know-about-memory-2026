@@ -1,0 +1,178 @@
+chapter: "05-multicore-coherence-ordering-numa"
+title: "Multicore Coherence, Memory Ordering, and NUMA"
+sources:
+  - id: "mckenney-perfbook-ordering-2026"
+    mode: "adapt_prose"
+    title: "Is Parallel Programming Hard, And, If So, What Can You Do About It? (Chapters 3 and 15, plus Appendix C, Why Memory Barriers?)"
+    authors: "Paul E. McKenney and contributors"
+    year: 2026
+    url: "https://github.com/paulmckrcu/perfbook"
+    license: "CC BY-SA 3.0"
+    license_verified_at: "https://raw.githubusercontent.com/paulmckrcu/perfbook/ce0e941e2d07b19f0f4d6229c4e0f1b47b81161a/legal.tex"
+    sections_informed: ["5.1", "5.2", "5.3"]
+    explanatory_insights:
+      - "Ask what a core can do while other cores acknowledge an invalidation. A store buffer lets it continue. A later load of those bytes may need forwarding because the cache still holds the old contents. An independent load can finish before that store becomes visible elsewhere."
+      - "Introduce an invalidate queue as a possible way to acknowledge requests before processing them locally. The teaching model explains why ordering matters. The architecture specifies observable results and leaves the internal queues to the implementer."
+      - "Compare a compare-and-swap (CAS) on a line already writable locally with alternating updates from separate cores. A competing writer can change the value between a load and the CAS. The resulting retry adds work even before counting the time needed to obtain write permission."
+      - "Give each of two cores a store followed by a load of the other core’s location. With initially zero, relaxed atomic objects and stores of one, both loads can return zero even on x86-64 TSO. No observer has to reverse the order of two writes to the same location."
+    attribution_text: "Adapted from Paul E. McKenney and contributors, Is Parallel Programming Hard, And, If So, What Can You Do About It? Chapters 3 and 15, plus Appendix C (https://github.com/paulmckrcu/perfbook). Combined work © 2005–2026 Paul E. McKenney. Prose licensed under CC BY-SA 3.0 US (https://creativecommons.org/licenses/by-sa/3.0/us/). No source code adapted."
+
+  - id: "gem5-mesi-2026"
+    mode: "adapt_prose"
+    title: "gem5 Ruby documentation (MESI Two Level)"
+    authors: "Jason Lowe-Power and gem5 contributors"
+    year: 2026
+    url: "https://www.gem5.org/documentation/general_docs/ruby/MESI_Two_Level/"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/gem5/website/stable/LICENSE.md"
+    sections_informed: ["5.1"]
+    explanatory_insights:
+      - "Start with the first reader of a line. In this model the shared L2 directory can grant Exclusive when no other L1 holds it. The reader can then store locally and move to Modified. A read by a second core instead requires compatible read permissions."
+      - "Once two cores hold Shared copies, a writer must obtain permission and invalidate the other copy. Invalid means the old data can no longer satisfy a load. The controller needs transient states while messages are in flight. The four MESI letters describe only stable states."
+      - "A private L1 can drop a clean shared copy silently in this design. The directory may therefore need to contact a core that no longer holds the line. Treat the inclusive two-level hierarchy as a concrete example."
+    attribution_text: "Adapted from Jason Lowe-Power and gem5 contributors, MESI Two Level, gem5 Ruby documentation, https://www.gem5.org/documentation/general_docs/ruby/MESI_Two_Level/, The Regents of the University of California, licensed under MIT (https://github.com/gem5/website/blob/stable/LICENSE.md)."
+
+  - id: "wikipedia-coherence-moesi-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Cache coherence, MOESI protocol"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Cache_coherence"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["5.1", "5.3"]
+    explanatory_insights:
+      - "Ask which caches have to hear about a write. Broadcast snooping spends interconnect bandwidth even on cores with no copy. A snoop filter can exclude impossible holders. A directory can target the set of potential sharers."
+      - "Let another core read a modified line. In MOESI the supplier can move from Modified to Owned and give the reader a Shared copy while memory remains stale. The owner owes the eventual write-back and must regain exclusive permission before writing again."
+      - "Use a single location to explain agreement on the sequence of writes. Add a second location only when asking which orderings between different addresses the hardware promises."
+    attribution_text: "Adapted from Wikipedia contributors, Cache coherence (https://en.wikipedia.org/wiki/Cache_coherence), MOESI protocol (https://en.wikipedia.org/wiki/MOESI_protocol), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."
+
+  - id: "wikipedia-false-sharing-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia article: False sharing"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/False_sharing"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["5.2"]
+    explanatory_insights:
+      - "Put two independently updated eight-byte atomic counters at offsets 0 and 8 within an aligned 64-byte line. Alternating writers can repeatedly take write permission from one another despite never touching each other’s counters. Keep the atomic operation and ordering fixed, then have both threads update the same counter to illustrate true sharing."
+      - "Move the independent counters onto distinct lines and repeat with the same threads and work. Include a read-only control. Padding increases footprint and can make a later scan costlier, so compare it with thread-local accumulation and an occasional reduction."
+    attribution_text: "Adapted from Wikipedia contributors, False sharing (https://en.wikipedia.org/wiki/False_sharing), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."
+
+  - id: "rustonomicon-atomics-2026"
+    mode: "adapt_prose"
+    title: "The Rustonomicon (Atomics)"
+    authors: "The Rust Project Developers and contributors"
+    year: 2026
+    url: "https://doc.rust-lang.org/nomicon/atomics.html"
+    license: "Apache-2.0"
+    license_verified_at: "https://raw.githubusercontent.com/rust-lang/nomicon/master/LICENSE-APACHE"
+    sections_informed: ["5.2", "5.3"]
+    explanatory_insights:
+      - "Start with a statistic that needs indivisible updates but publishes no other data. A relaxed atomic increment prevents lost increments while leaving contention on the line. Now let a producer initialize a payload and publish a ready flag. This adds an ordering requirement."
+      - "A release store to the flag can synchronize with an acquire load that reads its value. Only then use the published payload, assuming no competing mutation. Sequential consistency adds a single total order for the sequentially consistent operations. It does not make an arbitrary sequence of loads and stores indivisible."
+    attribution_text: "Adapted from The Rust Project Developers and contributors, The Rustonomicon, Atomics, https://doc.rust-lang.org/nomicon/atomics.html, licensed under Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)."
+
+  - id: "riscv-rvwmo-2026"
+    mode: "adapt_prose"
+    title: "The RISC-V Instruction Set Manual, Volume I, Unprivileged Architecture, RVWMO Explanatory Material, Version 0.1"
+    authors: "RISC-V International and contributors"
+    year: 2026
+    url: "https://docs.riscv.org/reference/isa/v20260120/unpriv/mm-eplan.html"
+    license: "CC BY 4.0"
+    license_verified_at: "https://raw.githubusercontent.com/riscv/riscv-isa-manual/main/LICENSE"
+    sections_informed: ["5.3"]
+    explanatory_insights:
+      - "Keep the publication test fixed while changing the instruction set. Ordinary loads and stores to normal write-back memory on x86-64 often suffice for acquire and release. AArch64 has dedicated load-acquire and store-release instructions. Neither fact removes the need to express synchronization to the compiler."
+      - "In one base RVWMO mapping, an acquire load has a following fence and a release store has a preceding fence. Atomic read-modify-write instructions can carry acquire and release bits. The optional Ztso extension strengthens default ordering. Distinguish the base model from that extension when reading generated code."
+    attribution_text: "Adapted from RISC-V International and contributors, The RISC-V Instruction Set Manual, Volume I, Unprivileged Architecture, RVWMO Explanatory Material, Version 0.1 (20260120), https://docs.riscv.org/reference/isa/v20260120/unpriv/mm-eplan.html, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)."
+
+  - id: "wikipedia-numa-cxl-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Non-uniform memory access, Compute Express Link"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Non-uniform_memory_access"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["5.4"]
+    explanatory_insights:
+      - "Hold the physical page fixed and change the requesting core. A cache miss can reach a nearby memory controller or cross an inter-socket link. Compare the cost of an isolated remote read with the throughput of many remote streams sharing the link."
+      - "Change where the bytes reside. A Type 3 CXL expander exposes device memory to host loads and stores through CXL.mem and uses CXL.io for functions such as discovery and configuration. CXL.cache serves a different direction of access, allowing a capable device to cache host memory."
+      - "Treat locality as a property of the requesting CPU and the backing memory together. Additional capacity can help a large working set even when the new path has higher latency. Measure latency and sustained bandwidth separately for each placement."
+    attribution_text: "Adapted from Wikipedia contributors, Non-uniform memory access (https://en.wikipedia.org/wiki/Non-uniform_memory_access), Compute Express Link (https://en.wikipedia.org/wiki/Compute_Express_Link), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."
+
+  - id: "drepper-cpumemory-2007-ch5-facts"
+    mode: "facts_only"
+    title: "What Every Programmer Should Know About Memory (Section 5, pages 43–46)"
+    authors: "Ulrich Drepper"
+    year: 2007
+    url: "https://akkadia.org/drepper/cpumemory.pdf"
+    license: "All Rights Reserved"
+    license_verified_at: "cpumemory.pdf, page 1, copyright and redistribution notice (2007)"
+    sections_informed: ["5.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. NUMA costs depend on the requesting processor, physical page placement and interconnect path. A cache hit can hide the distance to backing RAM. Concurrent remote misses can saturate a shared link."
+      - "Thread migration and page migration are distinct operations. A scheduler move can leave previously local pages remote. Node distance values express relative costs. Inspect thread placement and page residency separately before interpreting timing differences."
+
+  - id: "linux-false-sharing-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (False Sharing)"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/kernel-hacking/false-sharing.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/Documentation/kernel-hacking/false-sharing.rst"
+    sections_informed: ["5.2"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. A reader and a writer accessing disjoint fields can incur false sharing. On supported systems, perf c2c identifies contended lines and offsets. Use pahole to associate those offsets with fields. A transfer alone does not identify which kind of sharing occurred."
+
+  - id: "amd-epyc-9004-topology-2024-facts"
+    mode: "facts_only"
+    title: "AMD EPYC 9004 Series Cloud Infrastructure and Datacenter Design & Configuration Tuning Guide (58004, revision 1.3)"
+    authors: "Advanced Micro Devices, Inc."
+    year: 2024
+    url: "https://docs.amd.com/api/khub/documents/lMgojqchIqt9ewPEdr8Mzw/content"
+    license: "All Rights Reserved"
+    license_verified_at: "https://docs.amd.com/api/khub/documents/lMgojqchIqt9ewPEdr8Mzw/content#page=2"
+    sections_informed: ["5.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. On supported EPYC 9004 configurations, NPS1, NPS2 and NPS4 select one, two or four memory domains within a socket. The setting affects channel interleaving. Firmware can separately expose last-level cache groups as NUMA domains. Socket, chiplet and OS node counts can differ."
+
+  - id: "linux-cxl-boot-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (Linux Init (Early Boot))"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/driver-api/cxl/linux/early-boot.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/Documentation/driver-api/cxl/linux/early-boot.rst"
+    sections_informed: ["5.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Linux uses firmware proximity information when establishing possible NUMA nodes at boot. Memory can come online later. Missing performance data can leave a CXL node in the default DRAM tier. Inspect tier membership separately from node identity."
+
+  - id: "linux-cxl-coordinates-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (CXL Access Coordinates Computation)"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/driver-api/cxl/linux/access-coordinates.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/Documentation/driver-api/cxl/linux/access-coordinates.rst"
+    sections_informed: ["5.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. For one serial path to a CXL region, estimated latency is the sum of component delays. The slowest segment bounds throughput. Apply these calculations separately to reads and writes. Firmware and device tables supply inputs, while contention can reduce measured throughput."
+
+  - id: "linux-cxl-placement-2026-facts"
+    mode: "facts_only"
+    title: "Linux kernel documentation (CXL, The Page Allocator)"
+    authors: "Linux kernel contributors"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/Documentation/driver-api/cxl/allocation/page-allocator.rst"
+    license: "GPL-2.0-only"
+    license_verified_at: "https://raw.githubusercontent.com/torvalds/linux/master/Documentation/driver-api/cxl/allocation/page-allocator.rst"
+    sections_informed: ["5.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. Default Linux allocation favors eligible local memory. Capacity pressure can force fallback. Explicit memory policies, permitted nodes and zone eligibility constrain placement. On a system without nearby DRAM, the local capacity can itself be CXL memory."

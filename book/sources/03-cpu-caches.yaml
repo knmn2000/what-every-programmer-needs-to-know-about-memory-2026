@@ -1,0 +1,104 @@
+chapter: "03-cpu-caches"
+title: "CPU Caches"
+sources:
+  - id: "mckenney-perfbook-caches-2026"
+    mode: "adapt_prose"
+    title: "Is Parallel Programming Hard, And, If So, What Can You Do About It? (Chapter 3, Hardware and its Habits, and Appendix C, Why Memory Barriers?)"
+    authors: "Paul E. McKenney and contributors"
+    year: 2026
+    url: "https://github.com/paulmckrcu/perfbook"
+    license: "CC BY-SA 3.0"
+    license_verified_at: "https://raw.githubusercontent.com/paulmckrcu/perfbook/ce0e941e2d07b19f0f4d6229c4e0f1b47b81161a/legal.tex"
+    sections_informed: ["3.1", "3.2", "3.3"]
+    explanatory_insights:
+      - "Ask which resources a second hardware thread actually adds. Two SMT siblings can issue work while one waits, yet compete for space in the same core’s caches. A second logical CPU need not double the available SRAM."
+      - "Start with an empty cache. A first reference misses, a repeat hits, and a later repeat can miss even while much of the cache sits empty. Trace which other lines could displace it before naming compulsory, capacity and conflict misses."
+      - "A partial store on a write-allocate miss may need both the untouched bytes and exclusive write permission. A read for ownership can obtain both. An existing shared copy may need only a permission upgrade."
+    attribution_text: "Adapted from Paul E. McKenney and contributors, Is Parallel Programming Hard, And, If So, What Can You Do About It? Chapter 3 and Appendix C (https://github.com/paulmckrcu/perfbook). Combined work © 2005–2026 Paul E. McKenney. Prose licensed under CC BY-SA 3.0 US (https://creativecommons.org/licenses/by-sa/3.0/us/). No source code adapted."
+
+  - id: "wikipedia-cache-hierarchy-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: CPU cache, Cache inclusion policy"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/CPU_cache"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["3.1", "3.2"]
+    explanatory_insights:
+      - "Follow a small loop that scans an array. Reusing the loop instructions illustrates temporal locality. Consuming adjacent elements from one fetched line illustrates spatial locality. Hardware fills the caches on demand. A software-managed scratchpad would require the program to arrange transfers and choose which bytes stay resident."
+      - "Trace instruction fetch through L1i and the loads through L1d. A micro-op cache can supply previously decoded work. A private unified L2 and a shared L3 are one possible arrangement. Name which cores share each level before adding capacities."
+      - "Evict a line from an inclusive outer level while a private cache still holds it. Maintaining inclusion requires invalidating the inner copy. A non-inclusive hierarchy can allow duplicates without requiring them. Only an exclusive policy rules them out."
+    attribution_text: "Adapted from Wikipedia contributors, CPU cache (https://en.wikipedia.org/wiki/CPU_cache), Cache inclusion policy (https://en.wikipedia.org/wiki/Cache_inclusion_policy), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."
+
+  - id: "nethercote-type-sizes-2026"
+    mode: "adapt_prose"
+    title: "The Rust Performance Book (Type Sizes)"
+    authors: "Nicholas Nethercote and contributors"
+    year: 2026
+    url: "https://nnethercote.github.io/perf-book/type-sizes.html"
+    license: "Apache-2.0"
+    license_verified_at: "https://raw.githubusercontent.com/nnethercote/perf-book/master/LICENSE-APACHE"
+    sections_informed: ["3.1", "3.2"]
+    explanatory_insights:
+      - "Measure a frequently allocated type before guessing which field costs space. One uncommon enum variant can determine every element’s stride. Moving that payload behind a pointer trades a smaller common case for allocation and an extra access on the uncommon path."
+      - "Give the reader a footprint to predict. With aligned arrays and 64-byte lines, 1,024 records of 32 bytes span 512 lines. At 16 bytes each they span 256. Check how many records the hot loop actually visits before predicting a speedup."
+    attribution_text: "Adapted from Nicholas Nethercote and contributors, The Rust Performance Book, Type Sizes, https://nnethercote.github.io/perf-book/type-sizes.html, licensed under Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)."
+
+  - id: "wikipedia-cache-placement-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Cache placement policies, Cache replacement policies"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Cache_placement_policies"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["3.2", "3.3"]
+    explanatory_insights:
+      - "Keep the data capacity fixed while changing the number of ways. For C data bytes, W ways and B bytes per line, S = C / (W × B) sets. With simple power-of-two indexing, the low log₂ B bits select the byte, the next log₂ S select the set, and the remaining address bits form the tag."
+      - "One way needs one valid tag match. A parallel W-way lookup compares W candidate tags and uses the matching way to select data through a multiplexer. Full associativity reduces the set count to one and makes every line a candidate."
+      - "Try a 32 KiB, eight-way cache with 64-byte lines. A 4 KiB stride advances 64 lines and repeats the set. Cycling through nine such lines defeats exact LRU in that set. A 4,160-byte stride advances by one set modulo 64. Real replacement heuristics such as tree pseudo-LRU and hashed indexing can change the result."
+    attribution_text: "Adapted from Wikipedia contributors, Cache placement policies (https://en.wikipedia.org/wiki/Cache_placement_policies), Cache replacement policies (https://en.wikipedia.org/wiki/Cache_replacement_policies), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."
+
+  - id: "gem5-memory-system-2026"
+    mode: "adapt_prose"
+    title: "gem5 documentation (Classic Caches and The gem5 Memory System)"
+    authors: "Jason Lowe-Power, Djordje Kovacevi and gem5 contributors"
+    year: 2026
+    url: "https://www.gem5.org/documentation/general_docs/memory_system/gem5_memory_system/"
+    license: "MIT"
+    license_verified_at: "https://raw.githubusercontent.com/gem5/website/stable/LICENSE.md"
+    sections_informed: ["3.2", "3.4"]
+    explanatory_insights:
+      - "Trace a miss in gem5’s nonblocking cache. A miss status holding register (MSHR) tracks a pending fill and its waiting requests. Two compatible loads of different words in the same missing line can share one transaction. Independent misses to different lines need distinct tracking space."
+      - "Account for the victim separately. A clean line can be discarded. A dirty eviction needs a write-back slot even as the new fill proceeds. In this model either a full write buffer or exhausted MSHRs can stop new requests. Treat the queue sizes as model parameters."
+    attribution_text: "Adapted from Jason Lowe-Power, Classic Caches (https://www.gem5.org/documentation/general_docs/memory_system/classic_caches/), and Djordje Kovacevi, The gem5 Memory System (https://www.gem5.org/documentation/general_docs/memory_system/gem5_memory_system/), gem5 documentation, The Regents of the University of California, licensed under MIT (https://github.com/gem5/website/blob/stable/LICENSE.md)."
+
+  - id: "wikipedia-prefetch-mlp-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Cache prefetching, Memory-level parallelism, Out-of-order execution"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Cache_prefetching"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["3.4"]
+    explanatory_insights:
+      - "Compare one dependent pointer chain with several independent chains over the same total footprint. The next address in each chain arrives with its current load. Out-of-order execution can issue ready loads from the other chains. Count outstanding misses separately from instructions issued per cycle."
+      - "A stream prefetcher predicts successive lines. A stride predictor can learn a repeated distance between addresses. If a fill takes 180 cycles and the loop consumes one new line every 12 cycles, the ideal lead is 15 lines. A late prefetch hides only part of the wait. A premature or unused fill can evict useful data."
+      - "Relate the lead to bandwidth. With N independent outstanding line fills of B bytes taking L seconds each, the ideal steady rate is N × B / L bytes per second, capped by the available transfer bandwidth."
+    attribution_text: "Adapted from Wikipedia contributors, Cache prefetching (https://en.wikipedia.org/wiki/Cache_prefetching), Memory-level parallelism (https://en.wikipedia.org/wiki/Memory-level_parallelism), Out-of-order execution (https://en.wikipedia.org/wiki/Out-of-order_execution), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."
+
+  - id: "drepper-cpumemory-2007-ch3-facts"
+    mode: "facts_only"
+    title: "What Every Programmer Should Know About Memory (Section 3, pages 13–36)"
+    authors: "Ulrich Drepper"
+    year: 2007
+    url: "https://akkadia.org/drepper/cpumemory.pdf"
+    license: "All Rights Reserved"
+    license_verified_at: "cpumemory.pdf, page 1, copyright and redistribution notice (2007)"
+    sections_informed: ["3.1", "3.2", "3.3", "3.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. A cache stores aligned blocks. Reuse distance, address mapping and competition from sibling threads affect residency. With simple indexing, set = floor(address / line_bytes) mod set_count."
+      - "Write-through propagates stores downstream. Write-back permits a dirty resident copy until eviction or a coherence event requires action. Some fills can deliver the requested word before the entire block arrives."
+      - "Vary the active footprint at fixed access order to locate latency plateaus. Compare predictable traversal with dependent, irregular loads separately. Prefetch, translation misses and concurrent traffic can all shift the observed transitions."
