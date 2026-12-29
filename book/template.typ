@@ -264,7 +264,7 @@
   if source-manifests.len() > 0 {
     heading(level: 1, numbering: none)[Sources and Attributions]
     [
-      Prose and figures in this paper are licensed under CC BY-SA 4.0 (`LICENSE-TEXT`); code listings, scripts, and build tools are licensed under MIT (`LICENSE-CODE`). Each section draws on open-licensed human technical explanations recorded in `book/sources/*.yaml` (`adapt_prose`) alongside clean-room factual briefs (`facts_only`). Adapted open-licensed works are credited below.
+      Prose and figures in this paper are licensed under CC BY-SA 4.0 (`LICENSE-TEXT`); code listings, scripts, and build tools are licensed under MIT (`LICENSE-CODE`). Each section draws on open-licensed human technical explanations alongside clean-room factual briefs recorded in `book/sources/*.yaml`. Adapted open-licensed works are credited below.
     ]
     for manifest in source-manifests {
       let adapted = manifest.sources.filter(s => s.mode == "adapt_prose")

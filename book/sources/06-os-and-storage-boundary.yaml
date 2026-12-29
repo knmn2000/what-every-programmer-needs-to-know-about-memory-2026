@@ -34,7 +34,7 @@ sources:
       - "Backs the argument with a reproducible experiment on a 64-core AMD EPYC 7713, Linux 5.11, 100 GB of page cache and a 2 TB range. Direct I/O with 100 threads held about 900,000 random reads per second at roughly 100 microseconds of NVMe latency. mmap matched it for 27 seconds, collapsed almost to zero for about five seconds when the page cache filled, then recovered to about half. A sequential scan over ten SSDs ended up around 20 times slower than direct I/O."
       - "Shows the effect of hints concretely: with the default MADV_NORMAL advice, one 4 KiB fault brought in 128 KiB (the page, the next 16 and the previous 15), which helps scans and wastes bandwidth on random reads; MADV_RANDOM turns that off."
       - "Closes with a fair boundary instead of a blanket ban: mapping is reasonable when the working set fits in memory and the access is read-only. Results are for one kernel version, and later kernels have changed parts of the fault path, so benchmark before quoting ratios."
-    attribution_text: "Andrew Crotty, Viktor Leis, and Andrew Pavlo, \"Are You Sure You Want to Use MMAP in Your Database Management System?\", 12th Annual Conference on Innovative Data Systems Research (CIDR 2022), https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf, licensed under CC BY 4.0. Changes made."
+    attribution_text: "Adapted from Andrew Crotty, Viktor Leis, and Andrew Pavlo, 'Are You Sure You Want to Use MMAP in Your Database Management System?', 12th Annual Conference on Innovative Data Systems Research (CIDR 2022), https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Text has been changed."
 
   - id: "wikipedia-demand-paging-faults-2026"
     mode: "adapt_prose"

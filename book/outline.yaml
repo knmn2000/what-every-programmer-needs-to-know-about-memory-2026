@@ -269,7 +269,7 @@ chapters:
     file: "chapters/09-memory-performance-tools.typ"
     sources_file: "sources/09-memory-performance-tools.yaml"
     title: "Memory Performance Tools"
-    status: "planned"
+    status: "drafted"
     target_words: 2200
     share_of_book: "7.5%"
     reader_goal: "Diagnose real memory bottlenecks systematically by answering three questions: is it memory, which level is stalling, and which line of code or data structure caused it."

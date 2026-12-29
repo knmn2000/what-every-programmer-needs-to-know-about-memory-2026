@@ -1,3 +1,5 @@
 # Build outputs (kept on disk in book/build/ for inspection)
 book/build/
+__pycache__/
+*.pyc
 .DS_Store

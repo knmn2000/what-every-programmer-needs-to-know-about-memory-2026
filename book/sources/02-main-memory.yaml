@@ -28,7 +28,7 @@ sources:
     explanatory_insights:
       - "Contrasts the six-transistor (6T) SRAM cell—four MOSFETs forming two cross-coupled inverters plus two wordline access transistors driving differential bitlines directly—against the single-transistor, single-capacitor (1T1C) DRAM cell."
       - "Walks clearly through DRAM bitline precharging to mid-rail voltage, millivolt charge-sharing swings when a wordline opens, positive-feedback sense amplification latching the whole open row, and simultaneous charge restoration back into the drained cells."
-    attribution_text: "Wikipedia contributors, \"Static random-access memory\" and \"Dynamic random-access memory\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+    attribution_text: "Adapted from Wikipedia contributors, 'Static random-access memory' (https://en.wikipedia.org/wiki/Static_random-access_memory) and 'Dynamic random-access memory' (https://en.wikipedia.org/wiki/Dynamic_random-access_memory), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "wikipedia-sdram-ddr5-lpddr-2026"
     mode: "adapt_prose"
@@ -43,7 +43,7 @@ sources:
       - "Explains synchronous command pipelining across independent banks and DDR5's architectural shift to 32 banks across 8 bank groups, 1.1 V modules with on-board power management (PMIC), and 32 ms (or 16 ms high-temperature) refresh windows with same-bank refresh."
       - "Details how DDR5 splits a 64-bit DIMM into two independent 32-bit sub-channels (40-bit with sideband ECC) paired with burst length 16 so each sub-channel still delivers one complete 64-byte CPU cache line while doubling request concurrency."
       - "Contrasts modular DDR5 DIMMs (and high-speed CUDIMM / server RDIMM signal buffering) with soldered low-voltage LPDDR5 and LPDDR5X channels on mobile and unified-memory SoC packages."
-    attribution_text: "Wikipedia contributors, \"Synchronous dynamic random-access memory\", \"DDR5 SDRAM\", and \"LPDDR\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+    attribution_text: "Adapted from Wikipedia contributors, 'Synchronous dynamic random-access memory' (https://en.wikipedia.org/wiki/Synchronous_dynamic_random-access_memory), 'DDR5 SDRAM' (https://en.wikipedia.org/wiki/DDR5_SDRAM), and 'LPDDR' (https://en.wikipedia.org/wiki/LPDDR), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "wikipedia-ecc-rowhammer-2026"
     mode: "adapt_prose"
@@ -57,7 +57,7 @@ sources:
     explanatory_insights:
       - "Clarifies the distinction between DDR5's internal on-die ECC (which masks dense-array cell defects inside the DRAM chip without extra bus lines or OS reporting) and true end-to-end sideband ECC across extra channel bits controlled by the CPU."
       - "Explains how extreme DRAM cell density enables electromagnetic charge disturbance across adjacent wordlines under rapid repeated activations (Rowhammer), motivating hardware target-row refresh mitigations."
-    attribution_text: "Wikipedia contributors, \"ECC memory\" and \"Row hammer\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+    attribution_text: "Adapted from Wikipedia contributors, 'ECC memory' (https://en.wikipedia.org/wiki/ECC_memory) and 'Row hammer' (https://en.wikipedia.org/wiki/Row_hammer), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Text has been changed."
 
   - id: "drepper-cpumemory-2007-ch2-facts"
     mode: "facts_only"

@@ -35,7 +35,7 @@ sources:
     sections_informed: ["9.2", "9.3"]
     explanatory_insights:
       - "Four answers to the question of how much memory a process uses. VSZ counts all the address space it has reserved, touched or not. RSS counts pages now in RAM, including shared ones. USS counts only pages that belong to this process alone. PSS adds a fair share of the shared pages: 10 MB private plus 10 MB shared with one other process is 15 MB."
-      - "A heap profile in practice: running heaptrack on the Stockfish chess engine shows 10,614 allocations, a peak of 204 MB, and one aligned allocation routine responsible for 182 MB of it. That large block is allocated once and is not a performance problem."
+      - "A heap profile in practice: running heaptrack on the Stockfish chess engine shows 10,614 allocations, a peak of 204 MB, and two long-lived blocks (134.2 MB and 48.4 MB) from Stockfish::std_aligned_alloc totaling about 182 MB of it. Those long-lived blocks are not a churn problem."
       - "The same profile shows that almost half of the allocations are temporary, freed right after they are made. Most of them come from std::stable_sort, which allocates a buffer. An in-place stable sort removed them but cost 8 percent of performance, so the change was dropped. A profiler finds candidates; only a timing run says whether removing one helps."
       - "Two more useful measures. Memory footprint is the number of distinct bytes a program touches in a whole run. Memory intensity is the number it touches in each interval, say every billion instructions. Plotted over time, intensity shows phases and unexpected spikes. Examples of footprint: Clang 487 MB, Stockfish 188 MB, an image segmentation network 1,888 MB, a Blender render 149 MB."
       - "What the tools cannot yet show: as of early 2024 the author knew of no production-quality tool that reports the locality of a program's accesses, that is, how long it takes until the same location is used again."
@@ -127,7 +127,7 @@ sources:
       - "Precision suffixes on an event: p = constant skid, pp = request zero skid, ppp = zero skid required; P = highest level the hardware offers."
       - "Load sampling: perf mem record CMD, then perf mem report. Options: -t load or -t store to pick one type; --ldlat N to keep only loads slower than N cycles. On AMD, a latency filter needs an IBS version with that capability, accepts 128 to 2048, and is cheapest at multiples of 128."
       - "Report sort keys: mem (level that supplied the data), snoop, tlb, dcacheline, symbol_daddr, phys_daddr, local_weight. Intel latency value = cycles from issue to data use, including queueing, so it exceeds pure cache latency."
-      - "Data-type view: perf mem report -T groups samples by struct type and field. Requires debug information in the binary."
+      - "Data-type view: perf mem report -T groups samples by struct type; perf annotate --data-type=TYPE (or perf mem report -s typeoff) breaks samples down by struct field. Requires debug information in the binary."
       - "Permission: kernel.perf_event_paranoid controls what unprivileged users may measure; -a normally needs elevated rights."
 
   - id: "linux-perf-c2c-2026-facts"

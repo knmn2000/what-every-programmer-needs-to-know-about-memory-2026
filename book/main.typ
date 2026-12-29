@@ -21,6 +21,7 @@
     yaml("sources/06-os-and-storage-boundary.yaml"),
     yaml("sources/07-gpu-and-accelerator-memory.yaml"),
     yaml("sources/08-what-programmers-can-do.yaml"),
+    yaml("sources/09-memory-performance-tools.yaml"),
   ),
 )
 
@@ -32,3 +33,4 @@
 #include "chapters/06-os-and-storage-boundary.typ"
 #include "chapters/07-gpu-and-accelerator-memory.typ"
 #include "chapters/08-what-programmers-can-do.typ"
+#include "chapters/09-memory-performance-tools.typ"
