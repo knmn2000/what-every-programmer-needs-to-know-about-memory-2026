@@ -146,7 +146,7 @@ chapters:
     file: "chapters/05-multicore-coherence-ordering-numa.typ"
     sources_file: "sources/05-multicore-coherence-ordering-numa.yaml"
     title: "Multicore Coherence, Memory Ordering, and NUMA"
-    status: "planned"
+    status: "drafted"
     target_words: 3800
     share_of_book: "9.5%"
     reader_goal: "Understand cache-coherence protocols, false sharing, per-core store buffers and memory-ordering models, and chiplet/multi-socket/CXL NUMA topologies."
@@ -158,17 +158,17 @@ chapters:
     skip_guidance: "Essential for multi-threaded and server software."
     sections:
       - id: "5.1"
-        title: "Cache Coherence Protocols"
-        summary: "MESI/MOESI states, invalidation traffic, and cache-to-cache transfers across many-core interconnects."
+        title: "Keeping Caches Coherent Across Cores"
+        summary: "MESI/MOESI/MESIF states, directories and snoop filters, invalidation traffic, and coherence-miss handoffs."
       - id: "5.2"
-        title: "True Sharing, False Sharing, and Atomic Operations"
-        summary: "How independent variables on one 64-byte line serialize cores, and what contested compare-and-swap loops cost."
+        title: "True Sharing, False Sharing, and Atomic Contention"
+        summary: "How independent variables on one 64-byte line serialize cores, LL/SC vs. LSE/Zacas atomics, and contested CAS loops."
       - id: "5.3"
         title: "Store Buffers and Hardware Memory Ordering"
-        summary: "Why cores buffer writes and reorder operations across x86-64, ARM64, and RISC-V, and how language atomics map to barriers."
+        summary: "Why cores buffer writes and reorder operations across x86-64 TSO, ARM64, and RISC-V, and how C11/C++/Rust atomics map to fences."
       - id: "5.4"
-        title: "Chiplet, Multi-Socket, and CXL NUMA"
-        summary: "Intra-socket sub-NUMA clusters, cross-socket links, and CXL memory-expander latency/bandwidth tiers."
+        title: "Chiplets, Multi-Socket Servers, and CXL NUMA"
+        summary: "Intra-socket NPS/SNC domains, cross-socket links and first-touch placement, and CXL.mem latency/bandwidth tiers."
 
   - number: 6
     slug: "06-os-and-storage-boundary"

@@ -176,3 +176,39 @@ sources:
     sections_informed: ["5.4"]
     explanatory_insights:
       - "Two-Agent Clean-Room factual brief. Default Linux allocation favors eligible local memory. Capacity pressure can force fallback. Explicit memory policies, permitted nodes and zone eligibility constrain placement. On a system without nearby DRAM, the local capacity can itself be CXL memory."
+
+  - id: "amd-intel-coherence-topology-2026-facts"
+    mode: "facts_only"
+    title: "AMD64 Architecture Programmer's Manual (MOESI), AMD EPYC 9004 Tuning Guide (58001), Intel QuickPath MESIF White Paper, Intel SDM Vol. 4, and Intel Xeon Scalable SNC Tuning Guide"
+    authors: "Advanced Micro Devices, Inc.; Intel Corporation"
+    year: 2024
+    url: "https://docs.amd.com/api/khub/documents/68GKiN0gMEd6bMddsmhPwg/content"
+    license: "All Rights Reserved"
+    license_verified_at: "Vendor architectural reference manuals and white papers (2024)"
+    sections_informed: ["5.1", "5.2", "5.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. AMD documents a five-state MOESI coherence protocol with an Owned state that defers dirty write-backs on shared reads. Intel QuickPath documents a five-state MESIF protocol with a designated clean Forward responder. On large Intel server processors with non-inclusive L3 and an inclusive snoop filter, evicting a snoop-filter entry can invalidate tracked private lines. Some Intel prefetchers fetch aligned 128-byte pairs while coherence granularity remains 64 bytes. EPYC 9004 connects up to twelve core chiplets to a central I/O die driving twelve DDR5 channels; Intel offers Sub-NUMA Clustering (SNC) to split a socket into multiple NUMA domains."
+
+  - id: "atomics-buslock-lse-zacas-2026-facts"
+    mode: "facts_only"
+    title: "Linux x86 Bus-Lock Documentation, Arm LSE and CHI Architecture Documentation, RISC-V Unprivileged A and Zacas Specifications, and Apple M1 Cache Measurements"
+    authors: "Linux kernel contributors; Arm Ltd.; RISC-V International; USENIX Security 2023 authors"
+    year: 2026
+    url: "https://www.kernel.org/doc/html/v6.6/arch/x86/buslock.html"
+    license: "All Rights Reserved"
+    license_verified_at: "Kernel GPL-2.0 docs, Arm Ltd. proprietary docs, RISC-V CC BY 4.0 spec, academic paper (2023-2026)"
+    sections_informed: ["5.2", "5.3"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. On x86-64, a locked atomic operand spanning two cache lines can trigger a bus lock that stalls memory traffic across cores, and Linux can trap split locks. ARMv8.1 Large System Extensions (LSE) add single-instruction LDADD and CAS that CHI interconnects may execute at a shared cache as far atomics; AArch64 STLR followed by LDAR prevents store-load reordering whereas weaker LDAPR does not. RISC-V A provides LR/SC and AMOs, while single-instruction CAS requires Zacas. Apple M1 cores pair 64-byte L1 lines with 128-byte L2 lines, leading concurrency libraries such as Crossbeam to pad conservatively to 128 bytes."
+
+  - id: "cxl-spec-and-measured-tier-2024-facts"
+    mode: "facts_only"
+    title: "CXL 2.0 Specification, Linux CXL DAX Driver Documentation, and Measured CXL Memory Expander Studies (arXiv:2409.14317)"
+    authors: "Compute Express Link Consortium; Linux kernel contributors; academic authors"
+    year: 2024
+    url: "https://arxiv.org/pdf/2409.14317"
+    license: "All Rights Reserved"
+    license_verified_at: "CXL Consortium specification, Linux GPL-2.0 docs, and arXiv preprint (2024)"
+    sections_informed: ["5.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual brief. PCIe 5.0 x16 provides 64 GB/s raw unidirectional signaling and 63.02 GB/s after 128b/130b encoding before protocol and controller overheads; measured CXL 2.0 expanders typically sustain roughly 18 to 52 GB/s. When configured via DAX as system RAM, Linux exposes a CXL expander as a CPU-less memory-only NUMA node."
