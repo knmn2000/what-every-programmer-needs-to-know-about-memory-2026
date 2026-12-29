@@ -21,6 +21,7 @@ book:
     - "Direct, candid systems-engineer voice matching classic systems monographs: dry wit, honest scope boundaries, footnotes for caveats, and reassuring 'Conclusions' checkpoints after dense hardware subsections."
     - "MetaPost-style sharp-cornered shadowed block diagrams, black-line gate/array schematics, digital timing waveforms, centered display equations, and thin-ruled LaTeX tables directly on white paper (no web-UI callout cards)."
     - "Strict avoid-ai-writing compliance (detect.js + full pattern catalog: zero bold-phrase overuse, zero list-label period walls, zero acknowledgment-loop recaps, zero Tier 1/2/3 AI tells or mannered aphorisms)."
+    - "Connect ideas by concept, never by bare section numbers: explain how mechanisms build on and combine with each other (for example, taking cache-line locality and multi-level lookup and combining them in virtual page tables, or noting that the hardware mechanics of DRAM, CPU caches, address translation, coherence, and GPU memory apply regardless of OS). Include a quiet parenthetical pointer like (Section 8) only after naming the actual concept when an impatient reader might flip straight to a skip-ahead target; never write bare section-number lists ('Sections 2 through 5 and Section 7') or mechanical catalogs ('Section 5 covers X. Section 6 covers Y.')."
     - "Ground every section in verified open-licensed human explanations (adapt_prose) and Two-Agent Clean-Room factual briefs (facts_only)."
 
 chapters:
@@ -51,7 +52,7 @@ chapters:
         summary: "Three single-column MetaPost block diagrams covering multi-core NUMA servers with IMCs and DMA (1.3.1), unified-memory SoCs with LPDDR5X (1.3.2), and discrete accelerators with HBM (1.3.3)."
       - id: "1.4"
         title: "Document Structure and Scope"
-        summary: "Unbolded prose guide to Sections 2-9 for software developers, skip-ahead guidance to Section 8, Linux focus, and honest hardware qualifiers."
+        summary: "Concept-first narrative arc showing how physical RAM, CPU caches, virtual address translation, multicore coherence and NUMA, the Linux/NVMe boundary, GPU throughput memory, software design and optimization (with one quiet Section 8 skip-ahead pointer), and profiling tools build on one another, plus Linux scope and hardware qualifiers."
 
   - number: 2
     slug: "02-main-memory"
