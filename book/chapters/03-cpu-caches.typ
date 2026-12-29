@@ -1,24 +1,24 @@
 #import "../template.typ": (
-  ink, ink-muted, heading-blue, rule-black, rule-mid, rule-muted,
-  mp-cpu, mp-cache, mp-ctrl, mp-ctrl-dark, mp-ram, mp-pastel-green, mp-pastel-tan, mp-pastel-blue, mp-red,
-  mp-block, mp-harrow, mp-varrow, mp-head, ckt-dot, wf-hex,
+  ink, heading-blue, rule-black, rule-muted, mp-cpu, mp-cache,
+  mp-pastel-green, mp-pastel-tan, mp-pastel-blue, mp-red,
+  mp-block, mp-harrow, mp-varrow, wf-hex,
 )
 
 = CPU Caches
 
-On a desktop with 32 MiB of on-die L3 cache and 32 GiB of DRAM, its L3 alone can hold one byte in every 1,024 at any moment. Every load and store depends on whether the byte it wants belongs to that small resident fraction, and the choice of what to keep is made in hardware, billions of times per second, without asking the program. Page tables, multicore sharing, and data layout all build on the vocabulary defined here.
+With 32 MiB of SRAM on the CPU and 32 GiB of DRAM, only one byte in 1,024 can have a copy in SRAM. Who chooses which bytes to keep?
 
-== Locality and the Cache Hierarchy
+== Locality and the cache hierarchy
 
-Nothing about SRAM requires it to be a cache. A processor could map its on-die SRAM to a fixed address range, called a _scratchpad_, and let software copy data in and out. Many microcontrollers and signal processors do exactly that. So do the GPUs and accelerators we examine later, where software allocates explicit scratchpad storage per thread block and stages tiles of known reuse by hand.
+A processor can give its fast SRAM a fixed range of addresses and let software copy data in and out. This arrangement, called a _scratchpad_, works well when the programmer knows which data the next calculation will reuse and how much SRAM the processor has.
 
-General-purpose machines rarely enjoy those conditions. On-die SRAM capacity changes with every processor model, so a program written to manage 1 MiB of scratchpad would waste half of a 2 MiB part and fail on a 512 KiB one. A library function cannot know what its caller has already placed there. The operating system would have to save and restore the contents on every context switch, or divide the space among processes that know nothing about each other. The copying itself also costs instructions, which are hard to recover when a successful access saves only tens of nanoseconds.
+A library routine faces a harder problem. It has to run on machines with different amounts of SRAM, and its caller may already occupy much of that space. To borrow the space, the routine may have to save the caller's data in DRAM and copy it back on return.
 
-A _cache_ avoids these problems by staying out of the programming model. It holds temporary copies of main memory, finds them by their ordinary memory addresses, and fills itself on demand as the program touches data. Software written before a given cache existed still computes the same results on it, without recompilation.#footnote[Processors do offer prefetch hints and, on some server parts, a way to reserve a share of the L3 for chosen processes. They change timing, never results.]
+A general-purpose CPU manages the SRAM as a _cache_. The program uses the same address whether the data is in the cache or in DRAM. On a load, the hardware looks for a copy on the chip. If it finds one, the load _hits_. If the load _misses_, the hardware fetches the data and keeps a copy for later use.
 
-=== Temporal and Spatial Locality
+=== What a loop reuses
 
-Automatic management works because programs are predictable in two ways. Consider a loop that sums an array:
+Consider the instructions and data the CPU needs to sum an array.
 
 ```
 long sum = 0;
@@ -26,114 +26,81 @@ for (size_t i = 0; i < n; i++)
     sum += a[i];
 ```
 
-The same few instructions run on every iteration. Reusing an address within a short time is called _temporal locality_. The elements of `a` are read only once each, but every element sits right beside the one read before it. Touching the neighbors of a recently used address is called _spatial locality_. A cache exploits the first by keeping what was just used, and the second by fetching more than was asked for. The unit of that fetch is the _cache line_, an aligned 64-byte block on x86-64 and on most ARM64 processors.#footnote[Apple's M-series ARM64 cores are a common exception, pairing 64-byte L1 lines with 128-byte L2 lines. Code that aligns data to avoid contention should query the platform's interference size. This paper uses 64 bytes throughout.]
+The same few instructions run on every iteration. Reusing an address after a short interval is _temporal locality_. The loop reads each element of `a` only once, but each read touches a neighbor of the previous element. This is _spatial locality_.
 
-With 4-byte elements, one line holds sixteen of them, so a cold miss on the first element brings in the next fifteen. To isolate the effect of cache lines before prefetching and load overlap enter later in this section, suppose each element waits serially for the previous one, with an L1 hit costing 4 cycles and a trip to DRAM costing 300:
+Keeping the loop instructions in the cache exploits temporal locality. To exploit spatial locality, the cache fetches a whole _cache line_ on a miss. We use 64-byte lines, each starting at a multiple of 64 bytes. One burst from a DRAM subchannel fills one line.
 
-$ 15 / 16 times 4 + 1 / 16 times 300 = 22.5 "cycles per element" $
+Suppose `a` starts on a line boundary and holds 4-byte integers. Each line contains 16 integers. For now, let the CPU fetch lines only on demand and wait for each load before starting the next. If the first load takes 300 cycles to fetch a line from DRAM, the next 15 hit in the first-level cache in 4 cycles apiece. The mean latency is
 
-Even under that deliberately serialized estimate, fetching whole lines cuts the average wait roughly thirteenfold compared with missing on every element. On a second pass over a resident array, every load hits in L1 at 4 cycles of latency, and an out-of-order core overlaps independent loads to retire multiple elements per cycle.
+$ (300 + 15 times 4) / 16 = 22.5 "cycles per element." $
 
-=== Levels, Slices, and Sharing
+Change the loop to read every sixteenth integer. It still fetches the same lines, but now each load waits 300 cycles for one integer.
 
-One cache is not enough, because an SRAM array gets slower as its wires lengthen. An array that answers in 4 or 5 cycles can hold a few tens of KiB, while one that holds tens of MiB needs at least ten times as long. Processors therefore stack several caches, each larger and slower than the last, and a request moves outward until some level holds the line. Figure 3.1 shows the usual arrangement and Table 3.1 lists typical sizes and latencies.
+=== Which cores share a cache
+
+Longer wires make a large SRAM array slower to read. A CPU can keep a small, fast cache next to each core and use a larger one to catch its misses. Figure 3.1 shows three levels. The first level has separate instruction and data caches so the loop can fetch instructions and array elements at the same time. We use L1 for the first-level data cache unless we specify otherwise.
 
 #figure(
   align(center)[
-    #box(width: 240pt, height: 222pt)[
-      #set text(font: "Libertinus Serif", size: 7.4pt, fill: ink)
-      #for (cx, name) in ((4pt, [Core 0]), (130pt, [Core 1])) {
-        // Execution core
-        place(top + left, dx: cx, dy: 2pt, mp-block(104pt, 23pt, mp-cpu, name, sub: [2 SMT threads], font-size: 7.8pt))
-        // Parallel instruction supply paths: Decode (from L1i) and Micro-op Cache both feed Core
-        place(top + left, dx: cx, dy: 38pt, mp-block(28pt, 23pt, mp-pastel-tan, [Dec.], font-size: 6.8pt))
-        place(top + left, dx: cx + 32pt, dy: 38pt, mp-block(32pt, 23pt, mp-cache, [uOp\ Cache], font-size: 6.7pt))
-        place(top + left, dx: cx, dy: 73pt, mp-block(64pt, 21pt, mp-cache, [L1i], sub: [32 KiB], font-size: 7.4pt))
-        // Decode & uOp Cache parallel paths into Core
-        mp-varrow(cx + 14pt, 38pt, 25pt, both: false, head: 3.5pt)
-        mp-varrow(cx + 48pt, 38pt, 25pt, both: false, head: 3.5pt)
-        // L1i feeds Decode; Decode fills uOp Cache on miss
-        mp-varrow(cx + 14pt, 73pt, 61pt, both: false, head: 3.5pt)
-        mp-harrow(cx + 28pt, 49.5pt, cx + 32pt, both: false, head: 2.6pt, stroke-w: 0.6pt)
-        // L2 feeds L1i
-        mp-varrow(cx + 32pt, 108pt, 94pt, both: false, head: 3.5pt)
-        // Data path: core <-> L1d <-> L2
-        place(top + left, dx: cx + 68pt, dy: 38pt, mp-block(36pt, 56pt, mp-cache, [L1d], sub: [48 KiB], font-size: 7.3pt))
-        mp-varrow(cx + 86pt, 25pt, 38pt, head: 3.5pt)
-        mp-varrow(cx + 86pt, 94pt, 108pt, head: 3.5pt)
-        // Private unified L2
-        place(top + left, dx: cx, dy: 108pt, mp-block(104pt, 22pt, mp-cache, [Private L2], sub: [2 MiB, code and data], font-size: 7.5pt))
-        mp-varrow(cx + 52pt, 130pt, 145pt, head: 3.6pt)
+    #box(width: 240pt, height: 131pt)[
+      #set text(font: "Libertinus Serif", size: 7.6pt, fill: ink)
+      #for (x, name) in ((2pt, [Core 0]), (124pt, [Core 1])) {
+        place(top + left, dx: x, dy: 1pt, mp-block(112pt, 17pt, mp-cpu, name))
+        for (dx, w, label) in ((0pt, 62pt, [L1 instruction]), (68pt, 44pt, [L1 data])) {
+          let mid = x + dx + w / 2
+          mp-varrow(mid, 32pt, 20pt, both: dx > 0pt, head: 3.4pt)
+          place(top + left, dx: x + dx, dy: 32pt, mp-block(w, 21pt, mp-cache, label, sub: [32 KiB], font-size: 7.7pt))
+          mp-varrow(mid, 67pt, 55pt, both: dx > 0pt, head: 3.4pt)
+        }
+        place(top + left, dx: x, dy: 67pt, mp-block(112pt, 21pt, mp-cache, [Private L2], sub: [2 MiB for code and data]))
+        mp-varrow(x + 56pt, 90pt, 103pt, head: 3.6pt)
       }
-      // On-die interconnect
-      #place(top + left, dx: 4pt, dy: 145pt, mp-block(230pt, 15pt, mp-ctrl-dark, [Ring or Mesh Interconnect], text-color: white, font-size: 7.6pt))
-      // Shared L3 slices and memory controller
-      #for (sx, lbl) in ((4pt, [L3 Slice 0]), (60pt, [L3 Slice 1]), (124pt, [L3 Slice _n_])) {
-        place(top + left, dx: sx, dy: 174pt, mp-block(48pt, 19pt, mp-cache, lbl, font-size: 7.3pt))
-        mp-varrow(sx + 24pt, 160pt, 174pt, head: 3.6pt)
-      }
-      #place(top + left, dx: 108pt, dy: 177pt, box(width: 16pt, align(center, text(size: 9pt, weight: "bold")[...])))
-      #place(top + left, dx: 184pt, dy: 174pt, mp-block(50pt, 19pt, mp-ctrl, [IMC], font-size: 7.6pt))
-      #mp-varrow(209pt, 160pt, 174pt, head: 3.6pt)
-      #mp-varrow(209pt, 193pt, 205pt, head: 3.6pt)
-      #place(top + left, dx: 184pt, dy: 208pt, box(width: 50pt, align(center, text(weight: "bold", size: 7.8pt)[DDR5])))
-      #place(top + left, dx: 4pt, dy: 201pt, box(width: 168pt, align(center, text(size: 7.5pt, style: "italic", fill: ink-muted)[Shared L3 across cores on this die])))
+      #place(top + left, dx: 2pt, dy: 103pt, mp-block(234pt, 24pt, mp-cache, [Shared L3], sub: [32 MiB for both cores]))
     ]
   ],
   kind: image,
   placement: auto,
-  caption: [Private and Shared Caches in a Multi-Core CPU],
+  caption: [Two cores with private L1 and L2 caches and a shared L3.],
 ) <fig-cache-hierarchy>
 
-The first level is split in two. The front end of the core fetches instructions every cycle from the L1 instruction cache (L1i), while the load and store units perform two or three data accesses in that same cycle against the L1 data cache (L1d). Separate arrays give each side its own ports and keep a data-heavy loop from evicting its own code. Because variable-length x86-64 instructions are expensive to decode, those cores add a _micro-op cache_ beside the decoders holding several thousand already-decoded operations; a hit bypasses ordinary decoding and lets a hot loop run directly from the micro-op cache.#footnote[ARM64 instructions are all 4 bytes long and much cheaper to decode in parallel, so several recent designs, including Arm's Cortex-A715 and Cortex-X4 cores, dropped dedicated macro-op caches.]
-
-In the performance-core topology of Figure 3.1, both L1 caches are backed by a private unified L2 that holds code and data together (efficiency-core clusters on hybrid CPUs instead often share one L2 across four cores). Beyond the L2, cores on the same die or chiplet share a last-level cache, L3 on most machines, built as a set of _slices_ joined by a ring or mesh with a physical-address hash assigning each line to one slice. Any core on that die can use any slice, so one busy thread can spread over the whole local L3 while its neighbors sleep, and read-only data shared by several cores needs to be stored there only once. A slice on the far side of the interconnect takes longer to answer than the one next door, so quoted L3 latencies are averages.
+A miss in either first-level cache goes to that core's second-level cache, L2. If L2 misses, the core checks the third level, L3, which it shares with other cores. Table 3.1 gives the _load-to-use latency_ at each level, the time from issuing a load until an instruction can use its result. An L2 hit takes about 15 cycles in all, including the L1 lookup.
 
 #figure(
   {
     set text(size: 8.3pt)
     table(
-      columns: (auto, 1.25fr, auto, auto, 1.1fr, auto),
-      inset: (x: 3.8pt, y: 3.2pt),
-      align: (left, right, right, right, right, left),
+      columns: (1fr, auto, auto, auto, auto),
+      inset: (x: 3.6pt, y: 3.2pt),
+      align: (left, right, right, right, left),
       table.header(
-        [*Level*], [*Capacity*], [*Ways*], [*Cycles*], [*Time*], [*Scope*],
+        [*Level*], [*Capacity*], [*Cycles*], [*Time*], [*Scope*],
       ),
-      [L1i], [32--64 KiB], [4--16], [n/a], [n/a], [Private],
-      [L1d], [32--64 KiB], [4--12], [4--5], [1--1.3 ns], [Private],
-      [L2], [1--3 MiB], [8--16], [14--17], [3.5--4.3 ns], [Private],
-      [L3], [32--96 MiB], [12--16], [45--80], [11--20 ns], [Shared],
-      [DRAM], [16+ GiB], [n/a], [300], [75 ns], [Shared],
+      [L1 data], [32–64 KiB], [4–5], [1–1.3 ns], [Private],
+      [L2], [1–3 MiB], [14–17], [3.5–4.3 ns], [Private],
+      [L3], [32–96 MiB], [45–80], [11–20 ns], [Shared],
+      [DRAM], [16+ GiB], [300], [75 ns], [Shared],
     )
   },
-  caption: [Illustrative CPU Cache Levels in 2026 (4 GHz Core)],
+  caption: [Cache capacities and load-to-use latencies at 4 GHz.],
 ) <tab-cache-levels>
 
-The latencies in Table 3.1 are _load-to-use_ figures, the wait between issuing a load and a dependent instruction consuming the value.#footnote[Data sheets rarely quote a comparable figure for the L1i. Individual products vary widely, from Intel's Lion Cove P-core (48 KiB L0, 192 KiB L1, up to 3 MiB L2) to Arm's Neoverse N2 (64 KiB 4-way L1), so always check the part you run on.] Each step outward costs about three to five times more than the one before, and the last step off the chip costs four to seven times more again.
+On a CPU with two hardware threads per core, both threads use the same L1 and L2. Their _working sets_, the data each thread needs repeatedly, must fit together. Two threads that each reuse 24 KiB can displace each other's lines from a 32 KiB L1 even if either thread alone would fit.
 
-Two details of sharing regularly surprise people sizing data from a specification sheet. The first is _simultaneous multithreading_ (SMT). Two hardware threads let a core work on one program while the other waits, but they share one set of L1 and L2 caches competitively without a guaranteed partition. Linux reports two logical CPUs, yet two busy threads with unrelated working sets evict each other's lines and shrink the effective cache each thread holds. The second is that the L3 total on a server data sheet is often a sum over chiplets. An AMD EPYC 9654 advertises 384 MiB of L3 assembled from twelve chiplets of 32 MiB each, so a thread gets the 32 MiB on its own chiplet, and fetching a line from another chiplet can take nearly as long as going to memory.
+The L3 capacity on a server data sheet can also mislead. A server advertising 384 MiB of L3 may be adding up twelve separate 32 MiB pools, one per chiplet. A thread shares only the 32 MiB pool on its own chiplet.
 
-== Cache Lines, Sets, Tags, and Associativity
+== How a cache finds a line
 
-A cache stores copies, so every stored block needs a label recording which memory address it came from. That label is the _tag_, and it takes up SRAM too. In the 32 KiB cache we take apart below, a tag is 36 bits wide whether the data is divided into words or into lines. Attach one to every 8-byte word and the labels add 56 percent on top of the data. Attach one to every 64-byte line and they add 7 percent:
+A 32 KiB cache holds 512 lines. Searching all 512 for each load would take hundreds of comparisons. Instead, the cache divides its storage into _sets_. Each address selects one set. Each slot in that set, called a _way_, can hold a line with that set index. With eight ways, the number of sets is
 
-$ 36 / (8 times 8) approx 56% quad "versus" quad 36 / (64 times 8) approx 7% $
+$ (32 "KiB") / (8 times 64 "bytes") = 64. $
 
-Tag overhead argues for long lines, and the memory bus argues against overdoing it. One 16-beat burst on a DDR5 sub-channel delivers exactly the 64 bytes that fill a line. A 256-byte line would shrink the tags further, but every isolated miss would then occupy the channel for four bursts.
+=== From address to byte
 
-A program therefore pays for the lines it touches rather than the bytes it uses. An aligned array of 1,024 records spans 512 lines at 32 bytes per record and 256 lines at 16 bytes. If a loop visits every record, trimming the record halves its memory traffic. If the loop visits only ten scattered records, both layouts touch up to ten cache lines and show little difference.
+Number the address bits from zero at the right. Bits 0 through 5 give the _line offset_, the position of the byte within its line. Bits 6 through 11 give the _set index_. The remaining 36 bits of a 48-bit physical address form the _tag_. Each way stores a tag beside its line to identify which of the many possible lines occupies the slot.
 
-=== Slicing an Address
-
-Letting a line sit anywhere would force the hardware to search everywhere. Caches instead use part of the address to decide where a line may go. The storage is divided into _sets_, each holding a small fixed number of line slots called _ways_. An address selects exactly one set, and its line may occupy any way within that set. For capacity $C$, $W$ ways, and lines of $B$ bytes, a 32 KiB, 8-way cache has:
-
-$ S = C / (W times B) = (32 "KiB") / (8 times 64 "B") = 64 "sets" $
-
-Picking one byte out of 64 takes $log_2 64 = 6$ address bits, the _line offset_. Picking one of 64 sets takes the next 6 bits, the _set index_. Whatever is left becomes the tag, which for a 48-bit physical address is $48 - 6 - 6 = 36$ bits. Take a 4-byte load from physical address $A =$ `0x123456A9C`:
+For a 4-byte load at physical address $A =$ `0x123456A9C`, these fields have the following values.
 
 $ "offset" &= A mod 64 = 28 \ "set" &= floor(A \/ 64) mod 64 = 42 \ "tag" &= floor(A \/ 4096) = "0x123456" $
-
-Because the line size and the number of sets are powers of two, no divider is involved. Each field is a fixed group of address wires.
 
 #figure(
   align(center)[
@@ -143,14 +110,14 @@ Because the line size and the number of sets are powers of two, no divider is in
       // Address register: tag 47..12, set index 11..6, line offset 5..0
       #for (ax, aw, col, lbl, hi, lo) in (
         (92pt, 214pt, mp-pastel-tan, [Tag = 0x123456], [47], [12]),
-        (306pt, 78pt, mp-pastel-green, [Set Index = 42], [11], [6]),
+        (306pt, 78pt, mp-pastel-green, [Set index = 42], [11], [6]),
         (384pt, 78pt, mp-pastel-blue, [Offset = 28], [5], [0]),
       ) {
         place(top + left, dx: ax, dy: 12pt, rect(width: aw, height: 18pt, fill: col, stroke: 0.7pt + rule-black, inset: 0pt, align(center + horizon, text(weight: "bold", size: 8.2pt, lbl))))
         place(top + left, dx: ax + 3pt, dy: 2pt, text(size: 7.2pt, hi))
         place(top + left, dx: ax, dy: 2pt, box(width: aw - 3pt, align(right, text(size: 7.2pt, lo))))
       }
-      #place(top + left, dx: 4pt, dy: 16.5pt, text(weight: "bold", size: 8.2pt)[Physical Address])
+      #place(top + left, dx: 4pt, dy: 16.5pt, text(weight: "bold", size: 8.2pt)[Physical address])
 
       // Address tag routed left of the decoder to the comparator bus (blue)
       #let tagw = 0.85pt + heading-blue
@@ -166,7 +133,7 @@ Because the line size and the number of sets are powers of two, no divider is in
       #mp-varrow(35pt, 46pt, 66pt, both: false, col: mp-red, stroke-w: 0.85pt, head: 4pt)
 
       // Set decoder
-      #place(top + left, dx: 24pt, dy: 66pt, rect(width: 22pt, height: 70pt, fill: mp-pastel-green, stroke: 0.7pt + rule-black, inset: 0pt, align(center + horizon, rotate(-90deg, reflow: true, text(weight: "bold", size: 8pt)[Set Decoder]))))
+      #place(top + left, dx: 24pt, dy: 66pt, rect(width: 22pt, height: 70pt, fill: mp-pastel-green, stroke: 0.7pt + rule-black, inset: 0pt, align(center + horizon, rotate(-90deg, reflow: true, text(weight: "bold", size: 8pt)[Set decoder]))))
 
       // Selected-set wordline from the decoder across every way
       #place(top + left, dx: 46pt, dy: 101pt, line(end: (386pt, 0pt), stroke: 1.2pt + mp-red))
@@ -210,123 +177,111 @@ Because the line size and the number of sets are powers of two, no divider is in
       }
 
       // Way multiplexer and byte select
-      #place(top + left, dx: 70pt, dy: 206pt, rect(width: 362pt, height: 18pt, fill: mp-pastel-tan, stroke: 0.7pt + rule-black, inset: 0pt, align(center + horizon, text(weight: "bold", size: 8.2pt)[8-to-1 Way Multiplexer])))
+      #place(top + left, dx: 70pt, dy: 206pt, rect(width: 362pt, height: 18pt, fill: mp-pastel-tan, stroke: 0.7pt + rule-black, inset: 0pt, align(center + horizon, text(weight: "bold", size: 8.2pt)[Select the line with the matching tag])))
       #mp-harrow(432pt, 215pt, 452pt, both: false, head: 3.8pt)
-      #place(top + left, dx: 452pt, dy: 201pt, rect(width: 48pt, height: 28pt, fill: mp-pastel-blue, stroke: 0.7pt + rule-black, inset: 0pt, align(center + horizon)[#set par(leading: 0.3em); #text(weight: "bold", size: 7.8pt)[Byte\ Select]]))
+      #place(top + left, dx: 452pt, dy: 201pt, rect(width: 48pt, height: 28pt, fill: mp-pastel-blue, stroke: 0.7pt + rule-black, inset: 0pt, align(center + horizon)[#set par(leading: 0.3em); #text(weight: "bold", size: 7.8pt)[Select\ bytes]]))
       #place(top + left, dx: 423pt, dy: 30pt, line(end: (0pt, 16pt), stroke: 0.75pt + rule-black))
       #place(top + left, dx: 423pt, dy: 46pt, line(end: (63pt, 0pt), stroke: 0.75pt + rule-black))
       #mp-varrow(486pt, 46pt, 201pt, both: false, head: 3.8pt)
       #mp-varrow(476pt, 229pt, 241pt, both: false, head: 3.8pt)
-      #place(top + left, dx: 446pt, dy: 243pt, box(width: 58pt, align(center, text(size: 7.8pt)[4 B to core])))
+      #place(top + left, dx: 446pt, dy: 243pt, box(width: 58pt, align(center, text(size: 7.8pt)[4 bytes to core])))
       #mp-harrow(70pt, 215pt, 52pt, both: false, head: 3.8pt)
-      #place(top + left, dx: 0pt, dy: 206pt, box(width: 50pt, align(right)[#set par(leading: 0.3em, justify: false); #text(size: 7.8pt)[No match:\ ask L2]]))
+      #place(top + left, dx: 0pt, dy: 206pt, box(width: 50pt, align(right)[#set par(leading: 0.3em, justify: false); #text(size: 7.8pt)[Miss\ Check L2]]))
     ]
   ],
   kind: image,
   scope: "parent",
   placement: top,
-  caption: [Address Slicing and Lookup in a 32 KiB, 8-Way Set-Associative Cache (Way 1 Matches)],
+  caption: [A 4-byte load from 0x123456A9C hits in way 1 of set 42 in a 32 KiB, 8-way L1 cache.],
 ) <fig-set-assoc>
 
-Figure 3.2 traces the lookup. The set index drives a decoder that opens set 42 in all eight ways at once, much as a row address opens a DRAM row. Eight stored tags come out, and eight comparators check them in parallel against the tag bits of the address. At most one valid entry can match, and its comparator steers the multiplexer to pass that way's line through, and the offset picks 4 bytes out of the 64. If none matches, the access is a _miss_ and the request goes on to the next level.#footnote[Programs supply virtual addresses, and an L1d that waited for a complete translation before starting would never answer in 4 cycles. The trick that lets both proceed at once depends on page size, so we return to it with address translation.]
+In Figure 3.2 the cache reads all eight tags in set 42 at once. Way 1 holds a valid line with tag `0x123456`. The load takes bytes 28 through 31 of that line. If no valid tag matches, the cache requests the line from L2.
 
-=== Choosing the Number of Ways
+=== Why the number of ways matters
 
-With one way per set, our 32 KiB cache would have 512 sets and every line would have exactly one possible home. This _direct-mapped_ organization needs a single comparator and is as fast as a cache can be. Its weakness is that two hot lines sharing an index evict each other on every access, even while the other 511 slots sit empty.
+Keep the capacity at 32 KiB and reduce the number of ways to one. Each line now has a single possible slot in one of 512 sets. This _direct-mapped_ cache needs just one comparison. Loading a second line that maps to the same slot forces the first one out, or _evicts_ it. Alternating between those two lines misses on every access even if the other 511 slots stand empty.
 
-A _fully associative_ cache goes to the other extreme. It has one set, so a line can go anywhere, but every access must compare its tag with all 512 stored tags. That is affordable for structures with a few dozen entries, such as the buffers that cache address translations, and far too slow and power-hungry for an L1d.
+A _fully associative_ cache has one set of 512 ways. Any line can occupy any slot, at the cost of comparing all 512 tags on a parallel lookup. The eight-way _set-associative_ cache in Figure 3.2 lets eight lines with the same index coexist for eight comparisons.
 
-_Set-associative_ caches take the middle course, with four to sixteen comparators working in parallel so that several lines sharing an index can coexist. This also explains the odd-looking 48 KiB L1d found in many current cores. It has twelve ways, and 48 KiB divided by $12 times 64$ bytes is again 64 sets. The designers added ways and left the index bits alone, for a reason that appears once virtual addresses enter the lookup.
+=== A column of a matrix
 
-=== Conflict Misses and Replacement
+Consider a matrix of 512 rows and 512 columns of 8-byte doubles. The rows lie one after another in memory. Reading down a column advances $512 times 8 = 4096$ bytes at a time. That is 64 lines, exactly the number of sets in our L1. Every access selects the same set.
 
-Eight ways make collisions uncommon without ruling them out. In our example, any two addresses 4 KiB apart carry the same set index, because 64 sets of 64 bytes cover exactly 4 KiB. A loop that cycles through nine lines at that spacing asks one set to hold nine lines in eight ways. Under strict least-recently-used replacement, the line evicted is always the one needed next. Every access misses, although the loop uses 576 bytes of a 32 KiB cache.
+Read just the first nine rows of that column and repeat in the same order. The first eight lines fill the set. To admit the ninth, the cache must evict one of them. Under _least recently used_ (LRU) replacement it evicts the first. When the loop returns to the first line, LRU evicts the second. Every load misses, although the nine lines occupy just 576 bytes.
 
-Ordinary code runs into this when an array dimension is a power of two. Walk down one column of a row-major $512 times 512$ matrix of 8-byte doubles and consecutive elements lie 4,096 bytes apart. Padding each row to 520 doubles changes the stride to 4,160 bytes:
+Now pad each row to 520 doubles. The distance between successive loads, the _stride_, grows by one line to 4,160 bytes. The change in set index per row is
 
-$ 4096 / 64 mod 64 = 0 quad "versus" quad 4160 / 64 mod 64 = 1 $
+$ 64 mod 64 = 0 quad "versus" quad 65 mod 64 = 1. $
 
-Both first cold traversals still fetch 512 distinct lines, yet padding matters as soon as the program revisits that column or touches neighboring columns on the same lines. At the first stride, all 512 lines fight over one set and only eight survive at a time. At the second, successive rows land in successive sets, spreading the 512 lines evenly at eight per set so the entire column stays resident. Larger caches have the same weakness at larger strides, although L3 slices hash their index bits to scatter such regular patterns.
+The first trip down the whole column still fetches 512 lines. With padding, each set receives eight of them. If nothing else competes for the cache, all 512 loads hit on a second trip down the column. A neighboring column can reuse the lines too.
 
-When a line arrives and its set is full, one resident has to leave. Discarding the least recently used line (LRU) is the natural policy, but exact LRU over eight ways has to distinguish $8! = "40,320"$ possible orderings. That requires at least 16 bits per set, updated whenever an access hits a way other than the most recently used one. Many L1 caches settle for tree pseudo-LRU. Seven bits form a small binary tree over the eight ways, each pointing away from the half that was used most recently, and following them down from the root finds a line that has not been used lately, if not always the oldest one.
+Hardware often approximates LRU, so the exact sequence of evictions varies. Many caches also protect frequently used data by evicting lines from a long scan before those the program keeps reusing.
 
-Larger caches add a guess about the future. _Re-reference interval prediction_ (RRIP) keeps a small counter per line, often 2 bits (values 0 through 3), estimating how soon the line will be needed again. Under static RRIP, new arrivals enter at 2 (close to eviction), hits promote a line to 0, and replacements look for a line at 3, incrementing every counter in the set until one qualifies. A streaming scan over cold data therefore replaces its own lines quickly before displacing hotter residents, although a long enough scan can still push hot lines out.
+== Writes, evictions, and misses
 
-== Reads, Writes, Evictions, and Dirty Lines
+A store to a cached line can change the value in L1 while L2 still holds an older copy. How soon must the new value reach L2?
 
-A load that misses picks a victim and waits for the fill, and some designs forward the requested word before the rest of the line is in place. For a store, the hardware must also settle when the new value travels outward to memory and what to do about the bytes in the line that are not written.
+=== Writing back a dirty line
 
-=== Write-Back and Dirty Lines
+A _write-through_ cache sends each store to the next level. A _write-back_ cache updates its own copy and sets a _dirty_ bit to record that the next level needs the new data. A million 8-byte stores to one resident counter would send 8 MB through a write-through cache if it forwarded each store separately. A write-back cache can send one 64-byte line when it evicts the counter.
 
-A _write-through_ cache passes every store on to the next level immediately. The outer copy is never stale, but a loop that issues a million unmerged 8-byte stores to one counter sends a million updates downstream. A _write-back_ cache modifies only its own resident line, sets a _dirty_ bit on the line, and defers the rest. The same million increments then cost a single line transfer whenever the line finally leaves:
+The cache can discard a clean line. To evict a dirty one it first puts the line in a write-back buffer, which lets the incoming line take its place. When that buffer fills, new misses may have to wait. Even a read-only pass can stall on writes if its loads displace dirty lines from an earlier pass.
 
-$ 10^6 times 8 "B" = 8 "MB" quad "versus" quad 64 "B" $
+=== Why a store can cause a read
 
-Mainstream processors use write-back throughout the data hierarchy, and the deferral has a side effect. Evicting a clean line requires no dirty-data write-back, because this cache has made no unrecorded changes to it. Evicting a dirty line requires a write, which waits in a small write-back buffer while the new line comes in. If that buffer fills up, new misses have to wait as well. A read-only loop can therefore run slowly when its misses force out dirty lines left behind by an earlier pass.
+Suppose a program stores 8 bytes into a line that the core lacks. A _write-allocate_ cache brings the line in on a store miss. The core needs the other 56 bytes and permission to change the line. An _ownership request_ obtains both and invalidates other cores' copies. If the core already has a read-only copy, it needs only permission.
 
-=== Read for Ownership
+Suppose `memcpy` copies 64 MiB between two buffers, both initially absent from the caches. If it uses ordinary stores, write allocation can cost three transfers per line. The CPU reads the source, reads the destination for ownership, then writes back the dirty destination. At 60 GB/s of combined read and write bandwidth, that traffic takes
 
-Suppose a store writes 8 bytes into a line that is not in the cache. The hardware cannot simply keep those 8 bytes, because validity is tracked per line and the other 56 would be garbage. It must also make sure that no other core goes on reading an old copy. A _read for ownership_ (RFO) takes care of both. It fetches the current contents of the line and invalidates every other cached copy. If the core already holds the line in a shared, read-only state, it needs only the permission and can skip the data transfer. Keeping track of those permissions is the job of cache coherence, which we take up later.
+$ (3 times 64 "MiB") / (60 "GB/s") approx 3.36 "ms." $
 
-A cold store that misses therefore begins with a read, and the traffic adds up. Copying a 64 MiB buffer into a cold destination with ordinary write-allocate stores reads the source, reads the destination for ownership, and eventually writes the destination back. Assuming equal sustained bandwidth of 60 GB/s across reads and writes:
+The copy overwrites every byte it just read from the destination. For large, aligned writes, _non-temporal stores_ can collect a full line in a buffer and send it to memory without fetching the old contents. Two transfers per line take about 2.24 ms at the same bandwidth. If the program reads the result soon afterward, ordinary stores have the advantage of leaving it in cache.
 
-$ T_"copy" = (3 times 64 "MiB") / (60 "GB/s") approx 3.36 "ms" $
+=== Which lines can stay in cache
 
-A third of that traffic fetches bytes that are about to be overwritten. Some processors can suppress redundant ownership reads when full-line writes are detected, and _non-temporal_ store instructions avoid them explicitly by assembling a full line in a write-combining buffer and sending it to memory without allocating in the caches, bringing the copy down to about 2.24 ms. They are a poor choice when the destination will be read again soon.#footnote[Vectorized `memcpy` implementations in glibc switch to non-temporal stores on x86-64 above a cache-size-dependent threshold that can also be tuned at runtime, one more reason not to hand-roll a copy loop.]
+An _inclusive_ L3 must reserve room for every line in the private caches. Sixteen cores with 2 MiB of L2 each could fill a 32 MiB L3 with copies alone. A _non-inclusive_ L3 lets a line reside in L2, L3, or both. A load that misses in L3 may still find the line in another core's cache.
 
-=== Inclusive and Non-Inclusive Hierarchies
+=== Three causes of misses
 
-An _inclusive_ L3 keeps its own copy of every line held in the private caches. The benefit is that a miss in the L3 proves that no core on the chip holds a copy. The drawback is that evicting a line from the L3 forces it out of the private caches too. Hits in an L1 are invisible to the L3, so a line that one core uses constantly can look idle from the outside and be thrown out.
+Start with one core and an empty cache that fetches lines on demand. The first access to each line causes a _compulsory miss_. An aligned array of 1,024 records spans 512 lines at 32 bytes per record and 256 lines at 16 bytes. Shrinking the records halves the initial fills for a full scan. A loop that samples ten scattered records may still fetch ten lines in either layout.
 
-Duplicates were cheap when each L2 held 256 KiB. On a 16-core processor with 2 MiB per core, the private caches alone add up to:
+For a later miss, ask whether a fully associative LRU cache of the same capacity would also miss. If so, the program has touched enough other lines since the last use to displace this one. Such _capacity misses_ call for a smaller working set. A loop can often finish all its work on one block of an array before moving to the next.
 
-$ 16 times 2 "MiB" = 32 "MiB" $
+If the fully associative LRU cache would hit, the miss is a _conflict miss_. The nine lines from the matrix fit in the cache but compete for the same eight slots. Changing their spacing removes the conflict without reducing the working set.
 
-An inclusive 32 MiB L3 could end up holding nothing but copies. Most current designs are therefore _non-inclusive_. A line may be in the L2, in the L3, or in both, and a separate directory records which cores hold what. Some run the L3 mainly as a _victim cache_, filled by lines evicted from the L2 instead of by fetches from memory.#footnote[Non-inclusive makes no promise in either direction. Only an _exclusive_ policy guarantees that a line is never held in two levels at once.] On such a machine, a thread can keep roughly its L2 plus its share of the L3 close by.
+=== Measuring the capacity steps
 
-=== Three Kinds of Misses
+Put one pointer in each line of a buffer and link the lines into a single cycle in random order. Follow the pointers once to warm the cache, then time a second traversal. Each load supplies the address of the next, so the time per link measures latency.
 
-Start with an empty cache. Against a demand-only, fully associative LRU baseline of equal capacity, misses fall into three classic categories. The first access to any line misses in every cache, making it a _compulsory_ miss. Access the line again right away and it hits. Return after touching more distinct lines than a fully associative cache of the same capacity can hold, and it misses for lack of _capacity_. Return after only eight other lines that all happened to share its set in an 8-way cache, and it is a _conflict_ miss, even though most of the cache sits unused.
+As the buffer grows, the time per link rises in steps. Expect 4 or 5 cycles while the lines fit in L1, about 15 in L2, 45 to 80 in L3, and close to 300 in DRAM. Conflicts can start before the buffer reaches a cache's full capacity. Address translation can add steps of its own.
 
-The remedies differ. Compulsory misses shrink when every line carries more useful bytes, or when a prefetcher gets there first. Capacity misses call for smaller data, or for processing it in blocks that fit. Conflict misses can shrink when the stride or alignment changes. Once several cores write to shared data, a fourth kind appears when another core takes the line away.
+== Prefetching and overlapping misses
 
-Capacity misses are easy to observe from the outside. Link all the cache lines of a buffer into one random cycle, warm the traversal once so compulsory startup noise settles, and record the average time per link as the buffer grows. The result is a staircase. A link takes 4 or 5 cycles while the buffer fits in the L1d, about 15 up to the size of the L2, and 45 to 80 while it fits in the L3, after which the curve climbs toward 300. The treads sit at the latencies in Table 3.1 and the risers at its capacities, somewhat rounded because conflict misses begin before a level is full and because address translation adds steps of its own. Comparing the size of a program's hot data with those capacities is the quickest performance estimate available.
+The loads in the array sum can start before the preceding loads finish. Even while the core waits for `a[i]`, it knows where to find `a[i+1]`.
 
-== Prefetching and Memory-Level Parallelism
+=== How many misses can overlap?
 
-The staircase experiment is deliberately cruel, because no link can be followed before the previous one arrives. Most programs give the hardware more room than that.
+An _out-of-order_ core executes operations as their inputs become available. A _reorder buffer_ tracks those operations so the core can commit their results in program order. With room for about 500 operations and four new entries per cycle, an empty buffer fills in about 125 cycles if a miss blocks the oldest entry. That gives the core time to start other loads during a 300-cycle wait.
 
-=== Overlapping Misses
+Each distinct line on its way to L1 occupies a _miss slot_. The slot records the line address and which loads await it. Two loads of different integers on that line can share a slot. A core may have one or two dozen L1 miss slots. When they fill, a miss on another line has to wait.
 
-An out-of-order core does not stop at a load that misses. It keeps fetching internal operations into a _reorder buffer_ (ROB), executes any whose inputs are ready, and retires them in program order. Large current cores hold roughly 450 to 600 entries this way (for instance, 448 on AMD Zen 5, 512 on Intel Redwood Cove, and 576 on Intel Lion Cove), which is still not enough to hide a trip to DRAM. Allocating four entries per cycle while retirement is blocked behind an unfinished load fills a 512-entry buffer after:
+By Little's Law, the average number of requests in progress equals the completion rate times the average time per request. At 75 ns per 64-byte line, one outstanding request delivers 0.85 GB/s. Sixteen deliver up to 13.7 GB/s. To sustain 60 GB/s, the memory system needs an average of
 
-$ 512 / (4 "per cycle") = 128 "cycles" < 300 "cycles" $
+$ (60 "GB/s" times 75 "ns") / (64 "bytes per line") approx 70 "lines." $
 
-Other execution queues can fill even sooner, and once any required queue is full the front end stalls behind that unfinished load. What the buffer does provide is a view of the next few hundred operations, and independent loads among them can start their own misses in the meantime. Having several misses outstanding at once is called _memory-level parallelism_ (MLP).
+That many requests exceed one core's L1 miss slots. Deeper queues in L2, prefetch requests and loads from other cores can keep more lines in flight.
 
-Each outstanding miss needs a record of which line was requested and which instructions are waiting for it. The cache keeps these records in _miss status holding registers_ (MSHRs), which some vendor manuals call line fill buffers. A second load to a line that is already on its way joins the existing entry instead of sending another request. A load to a different line takes a new entry, and once all entries are in use, further misses wait. Intel's Golden Cove core documents 16 L1d line fill buffers and 48 L2 miss-queue entries, while AMD's Zen 3 provides 24 L1 fill buffers.
+=== Predicting the next line
 
-The average number of misses in flight governs achieved bandwidth up to the channel's hardware ceiling. With $N$ lines of $B$ bytes outstanding in steady state and latency $L$, data arrives at $N B \/ L$. One miss at a time gives 64 bytes per 75 ns, or 0.85 GB/s. Sixteen at a time give:
+A _prefetcher_ requests a line before the program asks for it. A sequential prefetcher sees the array sum reading successive lines and starts fetching the next ones. A stride prefetcher can learn that one load instruction reads the same field in every 192-byte record and request every third line.
 
-$ (16 times 64 "B") / (75 "ns") approx 13.7 "GB/s" $
+If a loop consumes a line every 12 cycles and a fill takes 300 cycles, the prefetcher must run $300 \/ 12 = 25$ lines ahead to hide the wait. A late request hides only part of it. A wrong guess uses bandwidth and can evict a useful line.
 
-Run the formula backward and 60 GB/s of streaming requires roughly 70 lines in flight on average. A single core's L1d cannot hold that many entries, so saturating high-bandwidth channels typically draws on deeper L2 miss queues, hardware prefetchers, and multiple cores working together. The 128 banks of a dual-channel desktop can work on dozens of rows concurrently, provided that somebody asks.
+Many prefetchers that work with physical addresses stop at a 4 KiB page boundary. The next page in the program may lie elsewhere in physical memory. A sequential scan gives the prefetcher 64 lines per page to work with. A stride of 4 KiB gives it one.
 
-=== Hardware Prefetchers
+=== Why a pointer chain takes longer
 
-A _hardware prefetcher_ watches the addresses going by and requests the lines it expects to be needed next, before any load instruction asks. A _stream_ prefetcher notices accesses to successive lines and runs ahead of them. A _stride_ prefetcher remembers the distance between the last few addresses used by each load instruction, so it can follow a loop that reads one field from every 192-byte record (a fixed 3-line stride).
-
-The prefetcher also has to run far enough ahead. If a miss takes 300 cycles and the loop consumes a new line every 12 cycles, it needs a lead of:
-
-$ 300 / 12 = 25 "lines" $
-
-A shorter lead hides only part of the wait. A much longer one, or a guess that turns out wrong, spends bandwidth on lines nobody uses and may evict something useful.
-
-Many physical-address prefetchers next to the L2 stop at a 4 KiB page boundary, because the page that follows in the program's address space may sit anywhere in physical memory. A sequential stream gets $4096 \/ 64 = 64$ lines from each page before the prefetcher has to pick up the trail again, and a stride that covers most of a page leaves it almost nothing to work with.#footnote[Some recent cores prefetch across page boundaries using virtual addresses. A few data-memory-dependent prefetchers even follow loaded values that look like pointers, a feature that the Augury and GoFetch studies showed can leak data and cryptographic keys on Apple silicon through timing.] Random indices, as in `a[idx[i]]`, defeat both kinds of pattern detection, but those loads are still independent and the reorder buffer can overlap them on its own.
-
-=== Why Pointer Chasing Is Slow
-
-An irregularly scattered linked list defeats both mechanisms at once. The address of the next node is stored inside the node that is still on its way, so there is nothing for the reorder buffer to start early and no pattern for a prefetcher to learn. One MSHR is busy and the rest are idle.
+With random indices, a loop that sums `a[idx[i]]` gives a stride prefetcher little to predict. Once the core has the indices, it can still issue several loads together. In a scattered linked list, the next address lies inside the node still on its way from memory.
 
 #figure(
   align(center)[
@@ -342,19 +297,19 @@ An irregularly scattered linked list defeats both mechanisms at once. The addres
       #place(top + left, dx: x0, dy: 128pt, line(end: (1270 * k, 0pt), stroke: 0.7pt + rule-black))
       #place(top + left, dx: x0 + 1275 * k, dy: 131pt, text(size: 7.6pt, style: "italic")[cycles])
 
-      // (a) Dependent chain: one MSHR busy
+      // (a) Dependent chain: one miss slot busy
       #place(top + left, dx: 0pt, dy: 10pt, text(weight: "bold", size: 8.4pt)[Dependent chain])
-      #place(top + left, dx: 0pt, dy: 21pt, text(font: "DejaVu Sans Mono", size: 6.6pt)[p = p->next])
-      #place(top + left, dx: 74pt, dy: 16.3pt, box(width: 32pt, align(right, text(size: 7.6pt)[MSHR 0])))
+      #place(top + left, dx: 0pt, dy: 21pt, text(font: "DejaVu Sans Mono", size: 6.6pt)[`p = p->next`])
+      #place(top + left, dx: 72pt, dy: 16.3pt, box(width: 35pt, align(right, text(size: 7.1pt)[Miss slot 0])))
       #for i in range(4) {
         wf-hex(x0 + i * 300 * k, 11pt, 300 * k, 16pt, [Node #(i + 1)], fill-col: mp-pastel-tan, text-size: 7.8pt)
       }
 
-      // (b) Independent loads: four MSHRs overlapped, lines returning 10 cycles apart
+      // (b) Independent loads: four miss slots in use, lines returning 10 cycles apart
       #place(top + left, dx: 0pt, dy: 49pt, text(weight: "bold", size: 8.4pt)[Independent loads])
-      #place(top + left, dx: 0pt, dy: 60pt, text(font: "DejaVu Sans Mono", size: 6.6pt)[s += a[idx[i]]])
+      #place(top + left, dx: 0pt, dy: 60pt, text(font: "DejaVu Sans Mono", size: 6.6pt)[`s += a[idx[i]]`])
       #for i in range(4) {
-        place(top + left, dx: 74pt, dy: 50.3pt + i * 19pt, box(width: 32pt, align(right, text(size: 7.6pt)[MSHR #i])))
+        place(top + left, dx: 72pt, dy: 50.3pt + i * 19pt, box(width: 35pt, align(right, text(size: 7.1pt)[Miss slot #i])))
         wf-hex(x0 + i * 10 * k, 45pt + i * 19pt, 300 * k, 16pt, [Line #(i + 1)], fill-col: mp-pastel-blue, text-size: 7.8pt)
       }
       // Completion of the overlapped group and the saving
@@ -367,24 +322,18 @@ An irregularly scattered linked list defeats both mechanisms at once. The addres
   kind: image,
   scope: "parent",
   placement: top,
-  caption: [Four Serialized Misses Compared with Four Overlapped Misses (300-Cycle DRAM Latency)],
-) <fig-mlp-timing>
+  caption: [Four loads that miss in every cache. Each takes 300 cycles. The independent loads start 10 cycles apart.],
+) <fig-overlapping-misses>
 
-Figure 3.3 compares the two cases for four misses reaching DRAM. Dependent nodes take 300 cycles each, 1,200 in total. When four independent lines return over one DDR5-6400 sub-channel, the first complete line arrives at cycle 300 and subsequent 2.5 ns (10-cycle) bursts occupy consecutive slots, so all four are present after:
+In Figure 3.3 four dependent misses take $4 times 300 = "1,200"$ cycles. Four independent loads issued 10 cycles apart finish in $300 + 3 times 10 = 330$ cycles. Each load still takes 300 cycles.
 
-$ 300 + 3 times 10 = 330 "cycles" $
+A program that searches several lists can advance one node in each before returning to the first. For $2^20$ scattered nodes at 75 ns apiece, the wait along one chain totals 78.6 ms. With eight equal, independent chains and perfect overlap, it falls to 9.8 ms.
 
-With sixteen misses the comparison becomes 4,800 cycles against 450, a factor of more than ten.
+=== Estimating the cost of a loop
 
-Removing the dependence means changing the data structure. When a working set exceeds the L3 (such as $2^20$ scattered nodes on a desktop with a 32 MiB L3), splitting the nodes into eight separate lists and advancing all eight in the same loop keeps eight misses in flight, giving an ideal overlap bound of roughly 9.8 ms instead of 78.6 ms. Storing the elements in an array does better still, because then the prefetchers can help.#footnote[A freshly built list hides the problem, because an allocator working on a clean heap hands out neighboring nodes one after another and the prefetcher sees a stream. After repeated insertions, deletions, and allocator reuse, nodes scatter across the heap and the same traversal loses its accidental spatial locality.]
+1. Count the distinct 64-byte lines the loop touches and the bytes it uses in each.
+2. Compare the working set with the cache capacity available to the thread after sharing.
+3. For cold stores, count ownership reads as well as dirty write-backs.
+4. Trace which loads supply addresses for later loads. Independent misses can overlap.
 
-=== Conclusions
-
-Do not worry if the tag arithmetic and the MSHR counts seem like a lot to carry around. Nobody tunes a program by counting comparators, and four points are enough to follow the rest of this paper:
-
-1. Memory is paid for by the 64-byte line. Count how many distinct lines a loop touches and how much of each one it uses.
-2. Every cache level has a capacity beyond which access times jump. Keep hot data inside the smallest level you can, and remember that SMT siblings and neighboring cores may be sharing it.
-3. A cold store that misses under write-allocate reads the line first and writes it back later, so filling a large cold buffer moves roughly twice as many bytes as reading one.
-4. Misses that overlap cost a fraction of misses that wait for each other. Arrays and independent indices allow overlap, and pointer chains prevent it.
-
-Every lookup in this section started from a physical address, yet programs hold only virtual ones, and the tables that map one to the other are too large to keep anywhere but in main memory. Done naively, a 4-cycle L1 hit would have to wait for several memory accesses just to learn which address to look up. Virtual memory becomes affordable by combining two ideas we now have, a small associative cache and a hierarchy searched level by level. Recent translations live in a cache of their own, and the table behind it is a tree.
+The cache lookup in Figure 3.2 started with a physical address. A program supplies a virtual address. How can the CPU translate every address without delaying a four-cycle L1 hit?

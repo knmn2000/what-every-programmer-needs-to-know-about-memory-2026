@@ -101,16 +101,16 @@ chapters:
     skip_guidance: "Essential groundwork for the remainder of the paper."
     sections:
       - id: "3.1"
-        title: "CPU Caches in the Big Picture"
+        title: "Locality and the cache hierarchy"
         summary: "Scratchpad vs. cache, temporal and spatial locality loop, 64-byte line arithmetic, L1/L2/L3 hierarchy, and shared thread/chiplet capacity."
       - id: "3.2"
-        title: "How a Cache Finds a Line"
+        title: "How a cache finds a line"
         summary: "Tag/set/offset slicing of 0x123456A9C, direct-mapped vs. set-associative lookup, 512-column stride conflict misses, and approximate LRU replacement."
       - id: "3.3"
-        title: "Writes, Evictions, and Miss Categories"
+        title: "Writes, evictions, and misses"
         summary: "Write-back dirty lines, hidden ownership reads on partial stores, non-temporal stores, non-inclusive L3 sharing, and the three-C taxonomy plus capacity staircase."
       - id: "3.4"
-        title: "Prefetching and Overlapping Misses"
+        title: "Prefetching and overlapping misses"
         summary: "Out-of-order miss slots and Little's Law (~70 outstanding lines), sequential/stride prefetchers stopping at 4 KiB pages, and why pointer chains serialize."
 
   - number: 4
@@ -130,16 +130,16 @@ chapters:
     skip_guidance: "Required groundwork for OS memory management and software optimization."
     sections:
       - id: "4.1"
-        title: "What Virtual Address Spaces Buy Us"
+        title: "What a private address space buys"
         summary: "Two-process address example, isolation and guard pages, contiguous views over scattered frames, shared mappings, copy-on-write fork, and lazy frame allocation."
       - id: "4.2"
-        title: "Page Tables and Hardware Page Walks"
+        title: "Page tables and hardware page walks"
         summary: "Why flat tables fail, four-level tree walk for 0x7F1234605A9C (Levels 1–4), entry permissions/accessed/dirty bits, cold walk cost, and last-level table footprint."
       - id: "4.3"
-        title: "The Translation Lookaside Buffer and Huge Pages"
+        title: "The translation lookaside buffer and huge pages"
         summary: "L1 and second-level TLB reach table, sparse 4 GiB heap cost, predicted translation steps, and huge-page reach vs. waste, zeroing, and contiguity."
       - id: "4.4"
-        title: "Parallel Lookups, Shootdowns, and Devices"
+        title: "Parallel lookups, shootdowns, and devices"
         summary: "Why the low 12 page-offset bits let L1 and TLB run in parallel, address-space tags on context switch, multi-core TLB shootdowns, and IOMMU device translation."
 
   - number: 5
@@ -159,16 +159,16 @@ chapters:
     skip_guidance: "Essential for multi-threaded and server software."
     sections:
       - id: "5.1"
-        title: "Keeping Caches Coherent Across Cores"
+        title: "Keeping caches coherent across cores"
         summary: "Single-writer/many-readers rule, MESI states and transitions, directories replacing broadcasts, and coherence-miss handoffs."
       - id: "5.2"
-        title: "True Sharing, False Sharing, and Atomic Contention"
+        title: "True sharing, false sharing, and atomic contention"
         summary: "Packed vs. padded 64-byte counters, single writer invalidating readers, thread-local batching, and 32-core atomic add vs. compare-and-swap contention."
       - id: "5.3"
-        title: "Store Buffers and Hardware Memory Ordering"
+        title: "Store buffers and memory ordering"
         summary: "Why stores wait in buffers, two-zero litmus test, x86-64 vs. ARM64 ordering (and code passing on x86-64 but failing on ARM64), mutexes, and C11 acquire/release vs. sequential consistency."
       - id: "5.4"
-        title: "Chiplets, Multi-Socket Servers, and CXL NUMA"
+        title: "Memory placement on a server"
         summary: "Clean server latency/bandwidth tiers, intra-socket NUMA domains, two-socket 256 GiB scan bounds, first-touch placement and thread migration, and CXL memory expanders."
 
   - number: 6

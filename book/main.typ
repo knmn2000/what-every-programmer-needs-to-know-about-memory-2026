@@ -6,7 +6,7 @@
   date: "December 2026",
   version: "Version 1.0",
   abstract: [
-    As processor core counts, vector widths, and accelerator throughput grow faster than off-chip memory speed, memory access remains the primary performance bottleneck for most software. Hardware designers hide much of that delay with CPU caches, out-of-order memory controllers, unified-memory packages, and high-bandwidth GPU memory, yet none of those mechanisms reaches full speed without cooperation from software. Most programmers rarely see how physical RAM, caches, virtual memory, coherence traffic, and accelerator links interact beneath high-level code. This paper explains how memory subsystems are built and what they cost on mainstream 2026 hardware, and shows what programs can do in data layout, concurrency, and measurement to use that hardware well.
+    Processor core counts, vector widths, and accelerator throughput have grown far faster than the speed of fetching a word from main memory. Hardware hides much of that gap with CPU caches, multiple memory channels, unified-memory packages, and high-bandwidth GPU memory, but those mechanisms reach full speed only when software cooperates. This paper explains how physical DRAM, CPU caches, virtual memory, multicore coherence, the Linux operating system, and GPU memory work on 2026 hardware, and shows how to use that model to write faster code and measure where a program waits.
   ],
   license-box: [
     Copyright © 2026 Karan Mannan \
