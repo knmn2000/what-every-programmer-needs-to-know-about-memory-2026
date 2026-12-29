@@ -5,18 +5,15 @@
 
 = Introduction
 
-Two expressions in a C program can look equally cheap and differ in cost by a factor of hundreds. If `x` is already in a register, `x + 1` takes one processor cycle. If the bytes of `items[i]` have to come from main memory, that load takes about 300 cycles.
+High-level code treats memory as a flat array of bytes: ask for an address, get back a value, and move on to the next step. Early computers worked much like that, because reading from memory took roughly as long as doing arithmetic.
 
-Main memory is built from dynamic random-access memory (DRAM), and fetching one word from it takes roughly 50 to 100 ns on commodity hardware. This paper uses 75 ns as its working figure, together with a core that runs at 4 GHz and can start four instructions per cycle:
-
-$ 75 "ns" times 4 "cycles/ns" = 300 "cycles" $
-$ 300 "cycles" times 4 "instructions/cycle" = "1,200 instructions" $
-
-A single load can therefore cost up to 1,200 instruction slots. The core recovers some of them when it finds work that does not depend on the missing value, such as an independent calculation or a second load. A program that follows a pointer offers no such work, because the next address is inside the value the core is waiting for.
+Modern machines no longer work that way. Processors have gained faster clocks, wider arithmetic units, and dozens of cores, while the time required to fetch a single piece of data from main memory has barely changed. Hardware designers spend a large part of every chip hiding that gap with small on-chip caches and parallel memory paths, so small programs rarely notice it. Once a program works on large data sets, follows pointers across memory, or shares data across cores, the hiding stops working and waiting for memory dominates run time.
 
 == Why memory became the bottleneck
 
-Over the past twenty-five years, processors gained faster clocks, wider vector units, and many more cores. DRAM capacity and transfer rates grew many times over as well, but the time to fetch one uncached word barely changed. This gap is known as the _memory wall_. Consider a loop that computes for 50 ns and waits 75 ns on each item, for a total of 125 ns. Doubling the speed of its arithmetic brings the total down to 100 ns, so a processor twice as fast finishes only 20 percent sooner.
+Main memory is built from dynamic random-access memory (DRAM). Fetching one value from DRAM takes roughly 50 to 100 ns on commodity hardware; this paper uses 75 ns as its working figure, paired with a core running at 4 GHz. At that clock rate, 75 ns is 300 processor cycles. A core that can start four instructions per cycle lets up to 1,200 instruction slots pass during one uncached read.
+
+If the core has independent work ready, it can execute other instructions while the read is in flight. If the next step depends on the value being fetched, such as following a pointer to the next element of a list, the core stalls until the data returns. Consider a loop that spends 50 ns computing and 75 ns waiting on memory for each item, or 125 ns in total. Doubling the speed of its arithmetic trims the total to 100 ns, so a processor twice as fast finishes only 20 percent sooner. This imbalance is called the _memory wall_.
 
 Storage is slower still, yet software can hide most of its delay. A random read from a flash drive attached through Non-Volatile Memory Express (NVMe) takes tens of microseconds. Even an optimistic 10 µs is 40,000 cycles, which gives the operating system time to run another thread while the drive works. The system also keeps copies of recently used file blocks in main memory, called the _page cache_, and a read that finds its block there never waits for the drive.
 

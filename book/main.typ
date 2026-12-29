@@ -18,6 +18,7 @@
     yaml("sources/03-cpu-caches.yaml"),
     yaml("sources/04-virtual-memory.yaml"),
     yaml("sources/05-multicore-coherence-ordering-numa.yaml"),
+    yaml("sources/06-os-and-storage-boundary.yaml"),
   ),
 )
 
@@ -26,3 +27,4 @@
 #include "chapters/03-cpu-caches.typ"
 #include "chapters/04-virtual-memory.typ"
 #include "chapters/05-multicore-coherence-ordering-numa.typ"
+#include "chapters/06-os-and-storage-boundary.typ"

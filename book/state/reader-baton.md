@@ -2,7 +2,7 @@
 
 This document carries the reader's earned mental model, active simplifications, open promises, and style rules across sections so the paper reads as the continuous work of one human systems author. Keep it concise (<1,500 words) and free of unallowlisted abbreviations or vendor trivia.
 
-## Earned reader mental model (after Sections 1 through 5)
+## Earned reader mental model (after Sections 1 through 6)
 
 **Working assumptions (established in Section 1):** A 4 GHz core starting four instructions per cycle, a 75 ns uncached DRAM load (300 cycles, up to 1,200 instruction slots), 64-byte cache lines, 60 GB/s sustained memory bandwidth (assuming streaming loops reach 65 to 85 percent of advertised peak), binary units (KiB/MiB/GiB) for memory and decimal units (GB/s) for transfer rates.
 
@@ -16,19 +16,20 @@ This document carries the reader's earned mental model, active simplifications, 
 
 **Section 5 (Multicore Coherence, Memory Ordering, and NUMA):** They know the single-writer or many-readers rule, MESI states (`Figure 5.1`, plus extra states on real processors), directories replacing broadcasts, and coherence misses (80–280 cycles on-die). They recognize false sharing (`Figure 5.2`, `uint64_t` + `_Alignas(64)` at offsets 0/8 vs. 0/64), single-writer invalidation of readers, true sharing, atomic read-modify-write vs. compare-and-swap retries, 32-core contention collapsing to 1/12th of one core (16.7M vs. 200M additions/s), and per-thread batching. They understand store buffers and store forwarding, how store buffers alone let both loads return 0 (`Figure 5.3`), x86-64 vs. ARM64 ordering (including why unsynchronized code can pass on an x86-64 laptop and fail silently on an ARM64 server), mutexes (acquire/release), C11 data races (`volatile` is no substitute), one-way release/acquire publication, relaxed counters, and sequentially consistent atomics. They know server NUMA latency/bandwidth tiers (`Table 5.1`), intra-socket NUMA domains, two-socket 256 GiB scan bounds (0.30 s split vs. 0.69 s all on node 0 at peak; doubled DRAM service time at matched 65–85% efficiency), default Linux first-touch allocation and thread migration, and CXL expanders as CPU-less NUMA nodes (180–350 ns, 18–52 GB/s measured by Liu et al. across four CXL 1.1 devices).
 
-## Active simplifications to unpack next (entering Section 6: The Operating System and Storage Boundary)
+**Section 6 (The Operating System and Storage Boundary):** The reader distinguishes permission on a virtual range, a present translation, and data resident in RAM (`Figure 6.1`). A minor fault zeros, copies, or maps a cached frame (1 to 3 µs); a major fault sleeps the thread for storage (tens of µs or more). Writing one byte per 4 KiB page of a fresh 1 GiB array costs 0.52 s at 2 µs per fault. With 2 MiB transparent huge pages, 512 faults cover it in about 19 ms (35 µs clearing + 2 µs fault overhead), though compaction can stall a faulting thread.
 
-Section 5 closed on a single concrete question: the first write to a newly allocated page without a frame raises a page fault—what does the kernel do next, and why can it take a microsecond or as long as the drive needs to answer?
+They can trace buffered `read`/`write` (`fsync` for durability, dirty writeback throttling), `mmap` (zero copy on cache hits, `madvise` turning off 128 KiB read-ahead, Crotty/Leis/Pavlo's 27 s parity then eviction collapse to half speed, lock convoys, `SIGBUS` errors, and TLB shootdowns), and direct I/O with `io_uring` (`Figure 6.2`, `Table 6.1`). Shared submission and completion rings publish tails with release/acquire ordering and submit batches in one system call. At 900,000 reads/s and 100 µs per read, 90 reads must overlap on average (one `io_uring` thread vs. ~90 sleeping threads on `mmap`; 10,000 reads/s on a dependent chain).
 
-Section 6 should open straight on that question without recapping coherence or NUMA, organizing around three fundamental questions for a working programmer:
-1. **Is the page present?** How Linux tracks virtual ranges, distinguishes minor faults (fresh zeroed frame, copy-on-write, or resident page-cache hit) from storage-backed major faults, and why virtual reservation differs from resident physical memory.
-2. **Where does file data come from?** The unified page cache, buffered `read`/`write` and dirty writeback pauses, memory-mapped files (`mmap`) vs. their pitfalls under eviction and concurrency, and asynchronous direct I/O over NVMe (connecting naturally by concept to IOMMU DMA and release/acquire ring publication—without jargon dumps).
-3. **What happens when memory runs out?** Transparent huge-page (THP) compaction stalls, background vs. direct reclaim, compressed RAM swap, and container memory limits (cgroups v2 throttling, Pressure Stall Information [PSI], and out-of-memory [OOM] kills).
+They distinguish background vs. direct reclaim, thrashing, optional CXL demotion (180 to 350 ns vs. tens of µs from flash), `zram` compressed RAM swap (~2:1), and `zswap` write-back caching. They understand cgroups v2 limits (`Figure 6.3`: `memory.min`/`memory.low` shield against other groups only, `memory.high` throttles without killing, `memory.max` allows kills, `memory.current` includes reclaimable file cache) and read `some`/`full` memory stall shares from `memory.pressure`.
+
+## Active simplifications to unpack next (entering Section 7)
+
+Start from Section 6's closing question: a GPU gives each thread far less cache than a CPU, yet a load from its HBM still takes hundreds of cycles—what keeps its arithmetic units busy in the meantime? Unpack GPU scheduling (zero-overhead thread-group switching vs. OS fault context switches), coalesced vs. strided group loads, on-chip SRAM scratchpads and bank conflicts, quantitative roofline ceilings on one round-number reference accelerator, and host-device transfer overhead.
+
+Simplifications carried from Section 6: 1 to 3 µs per minor fault, 100 µs per drive read at 900,000 reads/s, and one control group with no parent limits.
 
 ## Open forward promises
 
-- **Due in Section 6:** How Linux manages memory, page faults, file caching vs. direct NVMe I/O, huge-page compaction, reclaim, and container limits.
-- **Due in Section 7:** How GPUs differ from CPUs—trading large caches for thousands of concurrent threads, explicit on-chip SRAM scratchpads, coalesced HBM access, and roofline limits.
 - **Due in Section 8 (~32% centerpiece):** Applying all hardware and Linux mechanics directly in code (data layout, contiguous containers, loops and blocking, allocators, huge pages and I/O, multicore/NUMA scaling, and GPU kernels).
 - **Due in Section 9:** Measurement tools to answer three questions: is it memory, which level is stalling, and which line of code or struct field caused it.
 

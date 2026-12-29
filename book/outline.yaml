@@ -176,7 +176,7 @@ chapters:
     file: "chapters/06-os-and-storage-boundary.typ"
     sources_file: "sources/06-os-and-storage-boundary.yaml"
     title: "The Operating System and Storage Boundary"
-    status: "planned"
+    status: "drafted"
     target_words: 2600
     share_of_book: "8.8%"
     reader_goal: "Understand how Linux answers three practical questions: is a page present, where does file data come from, and what happens when memory runs out."
@@ -188,14 +188,14 @@ chapters:
     skip_guidance: "Recommended for systems, backend, and database developers."
     sections:
       - id: "6.1"
-        title: "Lazy Allocation and Page Faults"
-        summary: "Virtual memory ranges, minor faults (zero page and copy-on-write) vs. storage-backed major faults, and why reserved memory differs from resident memory."
+        title: "Lazy allocation and page faults"
+        summary: "Virtual memory ranges, minor faults (zero page, copy-on-write, cached file page) vs. storage-backed major faults, and first-pass fault cost."
       - id: "6.2"
-        title: "The Page Cache, Memory-Mapped Files, and NVMe DMA"
-        summary: "Buffered file reads and writeback watermarks, memory-mapped file pitfalls under eviction and concurrency, and async direct I/O rings over NVMe."
+        title: "The page cache, memory-mapped files, and NVMe DMA"
+        summary: "Buffered file reads and writeback throttling, memory-mapped file pitfalls under eviction and concurrency (Crotty et al.), and direct I/O with io_uring rings."
       - id: "6.3"
-        title: "Transparent Huge Pages, Reclaim, and Container Limits"
-        summary: "Transparent huge-page promotion and compaction stalls, background vs. direct reclaim, compressed RAM swap, and cgroup v2 memory thresholds and stall pressure."
+        title: "Transparent huge pages, reclaim, and container limits"
+        summary: "Transparent huge-page fault reduction vs. compaction stalls, background vs. direct reclaim, CXL demotion, zram/zswap, and cgroup v2 thresholds and pressure stalls."
 
   - number: 7
     slug: "07-gpu-and-accelerator-memory"
