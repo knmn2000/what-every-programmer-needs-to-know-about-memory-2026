@@ -107,6 +107,7 @@
 
   show heading.where(level: 1): it => {
     pagebreak(weak: true)
+    counter(footnote).update(0)
     v(0.35in)
     if it.numbering != none {
       let nums = counter(heading).at(it.location())

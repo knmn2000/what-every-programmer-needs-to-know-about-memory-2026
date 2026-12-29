@@ -1,0 +1,72 @@
+chapter: "02-main-memory"
+title: "Main memory"
+sources:
+  - id: "litedram-manual-2024"
+    mode: "adapt_prose"
+    title: "LiteDRAM Manual (Chapter 2: DRAM in a Nutshell; Chapter 5: Controller)"
+    authors: "EnjoyDigital and LiteDRAM contributors"
+    year: 2024
+    url: "https://github.com/enjoy-digital/litedram/blob/master/doc/manual/02_dram_primer.md"
+    license: "BSD-2-Clause"
+    license_verified_at: "https://raw.githubusercontent.com/enjoy-digital/litedram/master/LICENSE"
+    sections_informed: ["2.1", "2.2", "2.3", "2.4"]
+    explanatory_insights:
+      - "Builds DRAM understanding step-by-step for engineers who have never read a memory datasheet: starting from the 1T1C capacitor cell and destructive sense-amplifier reads, up to banks, row buffers, column bursts, and bank-level parallelism."
+      - "Explains clearly why real sustained bandwidth falls short of pin-width times data-rate due to three physical waits: row misses, periodic refreshes, and read-to-write bus turnarounds that controllers mitigate by batching reads and writes in windows."
+      - "Traces generation-by-generation prefetch scaling (1n up to 16n) alongside falling supply voltages."
+    attribution_text: "EnjoyDigital and contributors, LiteDRAM Manual (\"DRAM in a nutshell\" and \"Controller\"), https://github.com/enjoy-digital/litedram, licensed under the BSD 2-Clause License."
+
+  - id: "wikipedia-sram-dram-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Static random-access memory and Dynamic random-access memory"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/Dynamic_random-access_memory"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["2.1", "2.2"]
+    explanatory_insights:
+      - "Contrasts the six-transistor (6T) SRAM cell—four MOSFETs forming two cross-coupled inverters plus two wordline access transistors driving differential bitlines directly—against the single-transistor, single-capacitor (1T1C) DRAM cell."
+      - "Walks clearly through DRAM bitline precharging to mid-rail voltage, millivolt charge-sharing swings when a wordline opens, positive-feedback sense amplification latching the whole open row, and simultaneous charge restoration back into the drained cells."
+    attribution_text: "Wikipedia contributors, \"Static random-access memory\" and \"Dynamic random-access memory\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+
+  - id: "wikipedia-sdram-ddr5-lpddr-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: Synchronous dynamic random-access memory, DDR5 SDRAM, and LPDDR"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/DDR5_SDRAM"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["2.2", "2.3", "2.4"]
+    explanatory_insights:
+      - "Explains synchronous command pipelining across independent banks and DDR5's architectural shift to 32 banks across 8 bank groups, 1.1 V modules with on-board power management (PMIC), and 32 ms (or 16 ms high-temperature) refresh windows with same-bank refresh."
+      - "Details how DDR5 splits a 64-bit DIMM into two independent 32-bit sub-channels (40-bit with sideband ECC) paired with burst length 16 so each sub-channel still delivers one complete 64-byte CPU cache line while doubling request concurrency."
+      - "Contrasts modular DDR5 DIMMs (and high-speed CUDIMM / server RDIMM signal buffering) with soldered low-voltage LPDDR5 and LPDDR5X channels on mobile and unified-memory SoC packages."
+    attribution_text: "Wikipedia contributors, \"Synchronous dynamic random-access memory\", \"DDR5 SDRAM\", and \"LPDDR\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+
+  - id: "wikipedia-ecc-rowhammer-2026"
+    mode: "adapt_prose"
+    title: "Wikipedia articles: ECC memory and Row hammer"
+    authors: "Wikipedia contributors"
+    year: 2026
+    url: "https://en.wikipedia.org/wiki/ECC_memory"
+    license: "CC BY-SA 4.0"
+    license_verified_at: "https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+    sections_informed: ["2.3"]
+    explanatory_insights:
+      - "Clarifies the distinction between DDR5's internal on-die ECC (which masks dense-array cell defects inside the DRAM chip without extra bus lines or OS reporting) and true end-to-end sideband ECC across extra channel bits controlled by the CPU."
+      - "Explains how extreme DRAM cell density enables electromagnetic charge disturbance across adjacent wordlines under rapid repeated activations (Rowhammer), motivating hardware target-row refresh mitigations."
+    attribution_text: "Wikipedia contributors, \"ECC memory\" and \"Row hammer\", Wikipedia, The Free Encyclopedia, licensed under CC BY-SA 4.0."
+
+  - id: "drepper-cpumemory-2007-ch2-facts"
+    mode: "facts_only"
+    title: "What Every Programmer Should Know About Memory (Sections 2.1–2.3, pages 5–13)"
+    authors: "Ulrich Drepper"
+    year: 2007
+    url: "https://akkadia.org/drepper/cpumemory.pdf"
+    license: "All Rights Reserved"
+    license_verified_at: "cpumemory.pdf page 1 copyright notice (extracted strictly via isolated Clean-Room Hardware Analyst subagent)"
+    sections_informed: ["2.1", "2.2", "2.3", "2.4"]
+    explanatory_insights:
+      - "Two-Agent Clean-Room factual/structural brief only (zero quotes, zero copied analogies, zero copied schematics): 6T SRAM cross-coupled latch stability vs. 1T1C femtofarad DRAM leakage, sense amplification, destructive read restoration, and exponential RC settling time; exponential decoder fan-out and package pin-count limits motivating 2D row/column grids and time-multiplexed row/column addressing; RAS/tRCD/CAS/CL/tRP/tRAS timing relationships and bus idle gaps during row conflicts; periodic refresh latency jitter outside software control; internal I/O prefetch widening across SDRAM generations because P ~ C * V^2 * f forbids clocking the capacitor array at bus speeds; multi-drop DIMM signal-integrity limits per channel; DMA contention on shared memory channels; and placing reassuring software-takeaway checkpoints right after dense hardware sections."

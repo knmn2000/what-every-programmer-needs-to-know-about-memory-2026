@@ -58,7 +58,7 @@ chapters:
     file: "chapters/02-main-memory.typ"
     sources_file: "sources/02-main-memory.yaml"
     title: "Main memory"
-    status: "planned"
+    status: "drafted"
     target_words: 3400
     share_of_book: "8.5%"
     reader_goal: "See why main memory is built from DRAM rather than SRAM and understand how rows, banks, bursts, refresh cycles, and modern DDR5/LPDDR5X channels reward sequential bursts while punishing scattered reads."
