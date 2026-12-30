@@ -1,0 +1,16 @@
+$ go tool pprof -top -sample_index=inuse_space heap.pb.gz
+File: gather_churn
+Type: inuse_space
+Time: Dec 30, 2026 at 7:19pm (IST)
+Showing nodes accounting for 0, 0% of 0 total
+      flat  flat%   sum%        cum   cum%
+
+$ go tool pprof -top -sample_index=alloc_space heap.pb.gz
+File: gather_churn
+Type: alloc_space
+Time: Dec 30, 2026 at 7:19pm (IST)
+Showing nodes accounting for 61.50MB, 100% of 61.50MB total
+      flat  flat%   sum%        cum   cum%
+   61.50MB   100%   100%    61.50MB   100%  main.gatherBuf
+         0     0%   100%    61.50MB   100%  main.main
+         0     0%   100%    61.50MB   100%  runtime.main

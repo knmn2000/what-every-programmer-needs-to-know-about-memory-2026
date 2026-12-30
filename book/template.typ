@@ -144,6 +144,17 @@
     [#super[#num]#it.note.body]
   }
 
+  // Compact academic Table of Contents styling.
+  show outline.entry.where(level: 1): it => {
+    v(0.42em, weak: true)
+    set text(font: "Libertinus Serif", size: 8.7pt, weight: "bold", fill: ink)
+    it
+  }
+  show outline.entry.where(level: 2): it => {
+    set text(font: "Libertinus Serif", size: 8.1pt, weight: "regular", fill: ink-muted)
+    it
+  }
+
   // Continuous numbered sections in steel-blue bold Libertinus Serif (no pagebreaks).
   set heading(numbering: "1.1")
 

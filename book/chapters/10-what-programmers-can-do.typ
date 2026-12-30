@@ -2,7 +2,7 @@
 
 = What Programmers Can Do
 
-A program can spend less time on memory by fetching fewer lines, by overlapping the fetches that remain, or by moving them to a moment when nothing is waiting. Choosing among the three takes a count of lines, misses, and bytes before any code changes. The first four sections work through that count for loops, records, allocations, and pages, and the last four apply it to one program each, stage by stage. Numbers attributed to Host A or to a citation were measured. All others are arithmetic on the reference models: a 4 GHz core with 75 ns DRAM and #box[60 GB/s] of memory bandwidth, and a GPU with #box[3 TB/s] of HBM behind a #box[64 GB/s] host link. The programs for the first three cases ship in `benchmarks/`, and we have not timed them on Host A, so those sections predict costs and leave the timing to you.
+A program can spend less time on memory by fetching fewer lines, by overlapping the fetches that remain, or by moving them to a moment when nothing is waiting. Choosing among the three takes a count of lines, misses, and bytes before any code changes. The first four sections work through that count for loops, records, allocations, and pages, and the last four apply it to one program each, stage by stage. Numbers attributed to Host A or to a citation were measured. All others are arithmetic on the reference models: a 4 GHz core with 75 ns DRAM and #box[60 GB/s] of memory bandwidth, and a GPU with #box[3 TB/s] of HBM behind a #box[64 GB/s] host link. The programs for the first three cases ship in `benchmarks/` and ran natively on Host A's performance cores (`n = 11` separate processes per stage); Case 4 models a discrete GPU pipeline on our reference device.
 
 == Working-set budgets and loop tiling <sec-play-budgets>
 
@@ -60,7 +60,7 @@ To find how long a tile may be, follow one line from one use to the next and cou
   caption: [Share of each resource that three page-aligned arrays of 768, 49,152, or 786,432 doubles need in the reference model, with 4 KiB pages. Multiples mean that the tile does not fit.],
 ) <tab-budget>
 
-A budget that fits shows only that the tile could stay resident. Nine lines that map to one set of an 8-way cache evict each other while 98% of the cache holds something else (@sec-vipt-strides). Lam, Rothberg, and Wolf found that the best tile for a blocked matrix product changes with the matrix size for this reason, so no fixed fraction of the cache suits every loop @lam-1991. Take about half of the level as a first trial, then time larger and smaller tiles on the core that will run the code @bakhvalov-2024.
+A budget that fits shows only that the tile could stay resident. Nine lines that map to one set of an 8-way cache evict each other while 98% of the cache holds something else (@sec-vipt-strides). Because those self-conflicts shift sharply with the matrix stride, the best tile size for a blocked matrix product changes with the matrix dimension, so no fixed fraction of the cache suits every loop @lam-1991.#footnote[Lam, Rothberg, and Wolf analyzed this tile-size sensitivity in their classic cache-blocking study @lam-1991.] Take about half of the level as a first trial, then time larger and smaller tiles on the core that will run the code @bakhvalov-2024.
 
 Leave plain copies out of the tiling. A loop that passes `memcpy` 6 KiB at a time hides from the library that 64 MiB is on the way, so the call never reaches the length at which `REP MOVSB` or streaming stores would avoid reading the destination @intel-opt. In the model, those reads stretch a 64 MiB copy from 2.24 to 3.36 ms (@sec-write-ownership). Make one call with the full length, using `memcpy` when the buffers are separate and `memmove` when they may overlap.
 
@@ -291,7 +291,7 @@ Prefaulting does not lock the pages in place. Reclaim can still swap them out, m
 
 Ask for huge pages with `MADV_HUGEPAGE` only on heaps that are dense and live long. The call is a request, which the kernel honors when its policy allows and it can find contiguous memory, and on a sparse heap a single live byte can then hold 2 MiB @linux-thp. Leave the default in place elsewhere until a profile shows time going to TLB misses.
 
-Files raise a similar choice, and @tab-file-access lists the four usual paths. The first question is whether the data stays in RAM. A mapped file needs no system call and no copy while it does, and its throughput collapses once the kernel has to evict pages from under many threads, as Crotty, Leis, and Pavlo measured @crotty-2022 (@sec-mmap-collapse). The second question is how many reads a thread can keep in flight. One blocking `pread` at a time completes 10,000 reads/s at 100 µs each, whereas the reference drive needs 90 outstanding to reach 900,000 (@sec-io-uring). Durability is a separate contract on every path: bytes are safe from a power failure only after `fsync` or an equivalent call succeeds @man-pages.
+Files raise a similar choice, and @tab-file-access lists the four usual paths. The first question is whether the data stays in RAM. A mapped file needs no system call and no copy while it does, yet its throughput collapses once the kernel has to evict pages from under many threads @crotty-2022 (@sec-mmap-collapse). The second question is how many reads a thread can keep in flight. One blocking `pread` at a time completes 10,000 reads/s at 100 µs each, whereas the reference drive needs 90 outstanding to reach 900,000 (@sec-io-uring). Durability is a separate contract on every path: bytes are safe from a power failure only after `fsync` or an equivalent call succeeds @man-pages.
 
 #figure(
   {
@@ -461,29 +461,41 @@ In @lst-microkernel-asm, two `ldp` instructions load four doubles from each pane
 
 #figure(
   {
-    set text(size: 8.4pt)
-    set par(justify: false, leading: 0.42em)
+    let rows = csv("../../artifacts/host_a/b16-gemm-stages.summary.csv").slice(1)
+    let val(v, m) = {
+      let hit = rows.find(r => r.at(3) == v and r.at(6) == m)
+      float(hit.at(9))
+    }
+    let fmt-gemm(v) = {
+      let ms = calc.round(val(v, "time_ms"))
+      let gf = calc.round(val(v, "throughput"), digits: 2)
+      [#str(ms) ms \ (#str(gf) GFLOP/s)]
+    }
+    set text(size: 8.1pt)
+    set par(justify: false, leading: 0.40em)
     table(
-      columns: (112pt, 124pt, 142pt, 126pt),
-      align: (left, left, left, left),
+      columns: (94pt, 96pt, 92pt, 122pt, 100pt),
+      align: (left, left, right, left, left),
       stroke: none,
-      inset: (x: 4pt, y: 3.2pt),
+      inset: (x: 3.5pt, y: 3.0pt),
       table.hline(stroke: 0.6pt + mf-stroke),
-      table.header([Stage], [L1 fills for B alone], [What limits it], [What the next stage changes]),
+      table.header([Stage], [Model L1 fills (B)], [Host A P-core], [What limits it], [Next stage change]),
       table.hline(stroke: 0.4pt + mf-stroke),
-      [0. `columns`], [512 GiB (scalar code)], [one double used per line fetched], [swap the two inner loops],
-      [1. `rows`], [64 GiB], [B leaves L1 between output rows], [work on 32 × 32 tiles],
-      [2. `blocked`, plain rows], [2 GiB by size, 64 GiB with conflicts], [32 lines compete for 8 ways], [pad each row by 32 doubles],
-      [3. `blocked`, padded rows], [2 GiB], [C loaded and stored at every step; 96 pages per three tiles], [pack panels, hold C in registers],
-      [4. Packed panels, 4 × 4 kernel], [about 1 GiB], [arithmetic, and latency of dependent multiply-adds], [compare with a tuned library],
+      [0. `columns`], [512 GiB (scalar)], fmt-gemm("columns"), [one double used per line fetched], [swap inner loops],
+      [1. `rows`], [64 GiB], fmt-gemm("rows"), [B leaves L1 between output rows], [32 × 32 tiles],
+      [2. `blocked`, plain], [2 GiB by size; 64 GiB with conflicts], fmt-gemm("blocked"), [32 lines compete for 8 ways], [pad rows by 32 doubles],
+      [3. `blocked`, padded], [2 GiB], fmt-gemm("padded"), [C loaded and stored per tile; 96 pages], [pack panels, register-tile C],
+      [4. Packed 4 × 4], [about 1 GiB], fmt-gemm("packed-simd"), [FMA latency and issue width], [compare with BLAS],
       table.hline(stroke: 0.6pt + mf-stroke),
     )
   },
   kind: table,
   scope: "parent",
   placement: top,
-  caption: [Model fills of a 32 KiB, 8-way L1 data cache for operand B in a 2,048 × 2,048 product, with the bottleneck of each stage. Fills for A and C are not included.],
+  caption: [Model L1 fills for operand B and live Host A P-core medians (`n = 11`, `benchmarks/b16_gemm_stages.c`) for a 2,048 × 2,048 double product.],
 ) <tab-gemm-stages>
+
+Running `b16-gemm-stages` on Host A confirms both the end-to-end payoff and why intermediate stages must be timed rather than trusted on paper (@tab-gemm-stages). Swapping the two inner loops cuts median runtime 14.9 times, from 17,140 ms at #box[1.00 GFLOP/s] down to 1,151 ms at #box[14.93 GFLOP/s]. Turning on unpadded 32 × 32 tiles makes the code 1.60 times slower at 1,845 ms, confirming the exact 256-set conflict on Host A's 128 KiB L1d; padding each row recovers 1.43 times over the unpadded tiles at 1,292 ms, yet still trails plain `rows` by 12 percent because Host A's 16 MiB shared L2 already cushions `rows`'s contiguous sweeps while naive blocking reloads and stores `C` on every `kk` tile. Packing panels and keeping a 4 × 4 tile of `C` in NEON registers drops runtime to 609 ms and #box[28.21 GFLOP/s], 28.1 times faster than Stage 0 and 1.89 times faster than Stage 1.#footnote[Measured across 11 separate P-core processes per stage on Host A at 3.79–4.07 GHz (`artifacts/host_a/b16-gemm-stages.summary.csv`); Stage 0 (`columns`) has wider spread (`16,950–18,681 ms` IQR) because `b16` runs no separate warmup pass on the 17-second baseline.]
 
 Before shipping a kernel of your own, time it against OpenBLAS, BLIS, or Apple's Accelerate. Their kernels are tuned per processor, so a library that solves your problem is almost always the better choice. The stages in @tab-gemm-stages remain useful for the loops that no library covers, where a wrong loop order or a power-of-two stride costs just as much.
 
@@ -611,37 +623,47 @@ The position of the private copies matters as much as their existence. `cached_t
 
 How often the refresh happens depends on the traffic. One reload can reveal up to 4,096 free slots, but a consumer that keeps catching up finds the ring empty and reloads for nearly every message, and Stage 3 then behaves like Stage 2.
 
-Stage 4 publishes in batches. The producer writes _b_ messages before it stores `head`, and the consumer reads up to _b_ before it stores `tail`, so each message costs 1/_b_ of a release store on either side. The delay grows in exchange. At a million messages per second, the first message of a batch of 64 waits 63 µs for the other 63, and a producer that goes idle or shuts down has to flush a partial batch, a case that Lee et al. set aside by assuming a continuous stream. Their published measurements combine Stages 3 and 4. On a #box[2.66 GHz] Xeon 5355 with a 2,000-slot ring, 64-byte messages, and batches of 50, the throughput was 4.9 times that of the baseline ring between cores that share an L2 cache and 2.5 times across separate L2 caches @lee-mcring-2009.
+Stage 4 publishes in batches. The producer writes _b_ messages before it stores `head`, and the consumer reads up to _b_ before it stores `tail`, so each message costs 1/_b_ of a release store on either side. The delay grows in exchange. At a million messages per second, the first message of a batch of 64 waits 63 µs for the other 63, and a producer that goes idle or shuts down has to flush a partial batch, an edge case that continuous-stream benchmarks set aside. Combining cached indices with batching lifted ring throughput by 4.9 times between cores sharing an L2 cache and 2.5 times across separate L2 caches over a plain unbatched ring @lee-mcring-2009.#footnote[Measured by Lee, Bu, and Chandranmenon on a 2.66 GHz Xeon 5355 with a 2,000-slot MCRingBuffer, 64-byte messages, and batches of 50 @lee-mcring-2009.]
 
 FastForward removes the shared counters altogether @giacomoni-ff-2008. It marks a vacant slot in the payload itself, much as the flag in `slot_msg` did, and keeps the two threads some distance apart in the ring so that they do not work on the same line. McKenney's per-thread counters make the same trade as Stage 4, giving up an exact shared value at every instant in return for fewer transfers @mckenney-perfbook.
 
 #figure(
   {
-    set text(size: 8.4pt)
-    set par(justify: false, leading: 0.42em)
+    let rows = csv("../../artifacts/host_a/b17-spsc-stages.summary.csv").slice(1)
+    let val(v, m) = {
+      let hit = rows.find(r => r.at(3) == v and r.at(6) == m)
+      float(hit.at(9))
+    }
+    let fmt-spsc(v) = {
+      let mps = calc.round(val(v, "throughput"), digits: 1)
+      let ns = calc.round(val(v, "latency"), digits: 2)
+      [#str(mps) Mmsg/s \ (#str(ns) ns/msg)]
+    }
+    set text(size: 8.1pt)
+    set par(justify: false, leading: 0.40em)
     table(
-      columns: (96pt, 64pt, 64pt, 112pt, 168pt),
-      align: (left, right, right, right, left),
+      columns: (88pt, 40pt, 46pt, 78pt, 102pt, 150pt),
+      align: (left, right, right, right, right, left),
       stroke: none,
-      inset: (x, y) => (left: if x == 4 { 14pt } else { 4pt }, right: 4pt, y: 3.2pt),
+      inset: (x, y) => (left: if x == 5 { 10pt } else { 3.5pt }, right: 3.5pt, y: 3.0pt),
       table.hline(stroke: 0.6pt + mf-stroke),
-      table.header([Stage], [Lock and unlock], [Release stores], [Reads of the other side's counter], [What limits it]),
+      table.header([Stage], [Locks], [Rel. stores], [Peer reads], [Host A P-core], [What limits it]),
       table.hline(stroke: 0.4pt + mf-stroke),
-      [0. Mutex], [4], [0], [2, under the lock], [one thread at a time, and possible sleeps],
-      [1. Adjacent counters], [0], [2], [2], [one line that both sides write],
-      [2. 128-byte blocks], [0], [2], [2], [each side reads a line the other just wrote],
-      [3. Private copies], [0], [2], [2/4,096 to 2], [refreshes when nearly full or empty],
-      [4. Batches of 64], [0], [2/64], [2/64 or fewer], [payload lines, and the delay of a batch],
+      [0. Mutex], [4], [0], [2, locked], fmt-spsc("mutex"), [unfair lock bursts; sleeps under stall],
+      [1. Adjacent], [0], [2], [2], fmt-spsc("shared-line"), [one line that both sides write],
+      [2. 128 B pad], [0], [2], [2], fmt-spsc("padded-128"), [per-item release and peer read],
+      [3. Shadow copy], [0], [2], [2/4,096 to 2], fmt-spsc("cached-cursor"), [refreshes when nearly full or empty],
+      [4. Batch 64], [0], [2/64], [2/64 or less], fmt-spsc("batched-64"), [payload lines and batch delay],
       table.hline(stroke: 0.6pt + mf-stroke),
     )
   },
   kind: table,
   scope: "parent",
   placement: top,
-  caption: [Synchronization operations per message in the model, counting producer and consumer together and leaving out retries while a side waits.],
+  caption: [Model synchronization counts per message and live Host A P-core medians (`n = 11`, `benchmarks/b17_spsc_stages.c`, 16M 8-byte messages across a 4,096-slot ring).],
 ) <tab-spsc-stages>
 
-The program in `benchmarks/b17_spsc_stages.c` turns the operation counts of @tab-spsc-stages into messages per second on your machine. On Linux, `perf c2c` shows which line the cores are fighting over (@sec-which-line). Its counts are samples of loads that hit a modified line in another cache, so they rank the lines without recording every transfer.
+Live measurements from `benchmarks/b17_spsc_stages.c` on Host A punish blind "lock-free is always faster" assumptions (@tab-spsc-stages). Unbatched lock-free rings in Stages 1 through 3 crawl at 24.4 to 28.7 million messages per second, or 40.9 down to 34.8 ns per item, losing by more than two times to a plain `pthread_mutex_t` at 59.4 million messages per second and 16.8 ns. macOS backs `pthread_mutex_t` with an unfair lock: once the producer releases the mutex and loops straight back, the same core immediately reacquires it hot in L1 and fills a long burst of ring slots before handing the cache line to the consumer, creating accidental batching. Unbatched lock-free Stages 1 through 3 instead pay a release store (`stlr`) on every single 8-byte item, and because the consumer stays caught up, Stage 3 still refreshes frequently across cores. Once Stage 4 batches 64 items per release explicitly, throughput surges to 1,539 million messages per second, or 0.65 ns per message, beating the mutex by 25.9 times and naive lock-free by 63 times.#footnote[Measured across 11 P-core processes per stage on Host A (`artifacts/host_a/b17-spsc-stages.summary.csv`, `batched-64` IQR `1,424–1,640 Mmsg/s`); 16M batched messages complete in 8–12 ms with 5.8% odd/even run spread, so treat the exact gigamessage rate alongside its quartile range.] On Linux, `perf c2c` shows which line the cores are fighting over (@sec-which-line); its counts are samples of loads that hit a modified line in another cache, so they rank the lines without recording every transfer.
 
 == Case 3: a lookup from tree to flat table <sec-case-lookups>
 
@@ -729,28 +751,36 @@ The same lookahead works inside a single loop. `gather` sums `x[idx[i]]`, and a 
 
 #figure(
   {
-    set text(size: 8.4pt)
-    set par(justify: false, leading: 0.42em)
+    let rows = csv("../../artifacts/host_a/b18-lookup-stages.summary.csv").slice(1)
+    let lat(v, k) = {
+      let hit = rows.find(r => r.at(3) == v and r.at(5) == str(k) and r.at(6) == "latency")
+      calc.round(float(hit.at(9)), digits: 2)
+    }
+    let fmt-lat(v) = [#str(lat(v, 1048576)) / #str(lat(v, 2097152)) ns]
+    set text(size: 8.1pt)
+    set par(justify: false, leading: 0.40em)
     table(
-      columns: (96pt, 84pt, 108pt, 110pt, 106pt),
-      align: (left, right, right, left, left),
+      columns: (88pt, 58pt, 74pt, 106pt, 88pt, 90pt),
+      align: (left, right, right, right, left, left),
       stroke: none,
-      inset: (x, y) => (left: if x == 3 { 14pt } else { 4pt }, right: 4pt, y: 3.2pt),
+      inset: (x, y) => (left: if x == 4 { 10pt } else { 3.5pt }, right: 3.5pt, y: 3.0pt),
       table.hline(stroke: 0.6pt + mf-stroke),
-      table.header([Stage], [Dependent misses], [Time per lookup], [What it keeps], [What it gives up]),
+      table.header([Stage], [Model misses], [Model cold time], [Host A (1M / 2M keys)], [What it keeps], [What it gives up]),
       table.hline(stroke: 0.4pt + mf-stroke),
-      [0. Red-black tree], [20], [1,500 ns], [order, stable addresses], [density: one key per miss],
-      [1. B-tree, 16 keys], [5 full, 6 half full], [375 to 450 ns], [order, range scans], [stable addresses],
-      [2. Swiss table], [2], [150 ns], [exact-match lookups], [order, stable addresses],
-      [3. Batches of 16], [2 per batch], [9.4 ns at best, averaged], [the same table], [a one-key interface],
+      [0. Red-black tree], [20], [1,500 ns], fmt-lat("rb-tree"), [order, stable nodes], [one key per miss],
+      [1. B-tree, 16 keys], [5 to 6], [375–450 ns], fmt-lat("btree-16"), [order, range scans], [stable addresses],
+      [2. Swiss table], [2], [150 ns], fmt-lat("swiss-simd"), [exact lookups], [order, stability],
+      [3. Batch of 16], [2 / batch], [9.4 ns avg], fmt-lat("swiss-batch16"), [same table], [one-key interface],
       table.hline(stroke: 0.6pt + mf-stroke),
     )
   },
   kind: table,
   scope: "parent",
   placement: top,
-  caption: [Model cost of finding one of a million keys when every line comes from DRAM at 75 ns. Warm caches shorten the first two rows most.],
+  caption: [Cold-DRAM model cost (1M keys, 75 ns per miss) alongside live Host A P-core medians at 1M and 2M keys (`n = 11`, `benchmarks/b18_lookup_stages.c`). Warm caches shrink tree penalties until the structure spills past Host A's 16 MiB L2.],
 ) <tab-lookup-stages>
+
+Host A's live numbers in @tab-lookup-stages illustrate both cache residency and hardware lookahead. At one million keys, the 17.1 MiB B-tree barely straddles Host A's 16 MiB L2 and returns in 60.7 ns, 2.35 times faster than the pointer-chasing red-black tree at 142.7 ns; double the table to two million keys (65.1 MiB) and the B-tree spills decisively into DRAM, jumping to 179.8 ns and almost catching the red-black tree at 191.3 ns. Switching to the flat Swiss table drops lookup time to 9.05 ns at one million keys and 11.36 ns at two million, 16.8 times faster than the red-black tree. In contrast, the explicit 16-key software-prefetch batch (`swiss-batch16`) edges ahead inside L2 yet runs 6.6 percent slower than plain `swiss-simd` at both one and two million keys, taking 9.65 vs. 9.05 ns and 12.12 vs. 11.36 ns. Because the benchmark reads independent keys from an array, Apple M3 Pro's wide out-of-order window already overlaps multiple `swiss-simd` misses automatically, so the extra prefetch hints and stack-array bookkeeping cost more than they hide.#footnote[Across 16K, 65K, and 262K keys inside L2, `swiss-batch16` ran slightly faster (`1.97`, `2.48`, `2.93 ns`) than `swiss-simd` (`2.14`, `2.62`, `3.13 ns`), while `btree-16` dipped from `39.6 ns` at 16K keys to `25.0 ns` at 65K where full 15-key nodes made inner binary-search branches uniform (`artifacts/host_a/b18-lookup-stages.summary.csv`).]
 
 == Case 4: a GPU pipeline that never waits twice <sec-case-gpu-pipeline>
 

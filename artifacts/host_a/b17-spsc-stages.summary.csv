@@ -1,0 +1,16 @@
+bench,host,core_type,variant,param,param_value,metric,unit,n,median,q1,q3
+b17-spsc-stages,host_a,pcore,batched-64,ring_cap,4096,core_clock,GHz,11,4.063492,4.058217,4.074098
+b17-spsc-stages,host_a,pcore,batched-64,ring_cap,4096,latency,ns/msg,11,0.649680,0.609942,0.702345
+b17-spsc-stages,host_a,pcore,batched-64,ring_cap,4096,throughput,Mmsg/s,11,1539.220048,1423.933506,1640.013774
+b17-spsc-stages,host_a,pcore,cached-cursor,ring_cap,4096,core_clock,GHz,11,4.074098,4.016242,4.074098
+b17-spsc-stages,host_a,pcore,cached-cursor,ring_cap,4096,latency,ns/msg,11,34.800208,34.330583,37.683932
+b17-spsc-stages,host_a,pcore,cached-cursor,ring_cap,4096,throughput,Mmsg/s,11,28.735460,26.536592,29.130145
+b17-spsc-stages,host_a,pcore,mutex,ring_cap,4096,core_clock,GHz,11,4.063492,4.021301,4.074228
+b17-spsc-stages,host_a,pcore,mutex,ring_cap,4096,latency,ns/msg,11,16.840083,16.610938,17.486719
+b17-spsc-stages,host_a,pcore,mutex,ring_cap,4096,throughput,Mmsg/s,11,59.382130,57.219998,60.201528
+b17-spsc-stages,host_a,pcore,padded-128,ring_cap,4096,core_clock,GHz,11,4.074098,4.063492,4.074228
+b17-spsc-stages,host_a,pcore,padded-128,ring_cap,4096,latency,ns/msg,11,37.339005,36.175510,38.694737
+b17-spsc-stages,host_a,pcore,padded-128,ring_cap,4096,throughput,Mmsg/s,11,26.781645,25.843376,27.643028
+b17-spsc-stages,host_a,pcore,shared-line,ring_cap,4096,core_clock,GHz,11,4.063492,4.063492,4.074228
+b17-spsc-stages,host_a,pcore,shared-line,ring_cap,4096,latency,ns/msg,11,40.920648,39.737630,41.403726
+b17-spsc-stages,host_a,pcore,shared-line,ring_cap,4096,throughput,Mmsg/s,11,24.437540,24.152434,25.165591

@@ -1,0 +1,16 @@
+bench,host,core_type,variant,param,param_value,metric,unit,n,median,q1,q3
+b16-gemm-stages,host_a,pcore,blocked,matrix_n,2048,core_clock,GHz,11,3.792593,3.792593,3.792593
+b16-gemm-stages,host_a,pcore,blocked,matrix_n,2048,throughput,GFLOP/s,11,9.309101,9.238135,9.328292
+b16-gemm-stages,host_a,pcore,blocked,matrix_n,2048,time_ms,ms,11,1845.491666,1841.697500,1859.679979
+b16-gemm-stages,host_a,pcore,columns,matrix_n,2048,core_clock,GHz,11,4.063492,3.792593,4.074098
+b16-gemm-stages,host_a,pcore,columns,matrix_n,2048,throughput,GFLOP/s,11,1.002317,0.922936,1.013591
+b16-gemm-stages,host_a,pcore,columns,matrix_n,2048,time_ms,ms,11,17140.155791,16949.543667,18680.804750
+b16-gemm-stages,host_a,pcore,packed-simd,matrix_n,2048,core_clock,GHz,11,3.802055,3.792593,4.063492
+b16-gemm-stages,host_a,pcore,packed-simd,matrix_n,2048,throughput,GFLOP/s,11,28.212274,27.794492,28.492532
+b16-gemm-stages,host_a,pcore,packed-simd,matrix_n,2048,time_ms,ms,11,608.950167,602.960833,618.103375
+b16-gemm-stages,host_a,pcore,padded,matrix_n,2048,core_clock,GHz,11,3.792593,3.783400,3.792593
+b16-gemm-stages,host_a,pcore,padded,matrix_n,2048,throughput,GFLOP/s,11,13.301141,13.224849,13.314740
+b16-gemm-stages,host_a,pcore,padded,matrix_n,2048,time_ms,ms,11,1291.608708,1290.290021,1299.074354
+b16-gemm-stages,host_a,pcore,rows,matrix_n,2048,core_clock,GHz,11,3.792593,3.792593,3.792593
+b16-gemm-stages,host_a,pcore,rows,matrix_n,2048,throughput,GFLOP/s,11,14.927467,14.797317,14.957095
+b16-gemm-stages,host_a,pcore,rows,matrix_n,2048,time_ms,ms,11,1150.889750,1148.610021,1161.012500

@@ -17,25 +17,41 @@
       "page_offset": "0xA9C",
       "virtual_page_number": "0x7F1234606",
       "physical_frame": "0x123456",
-      "table_indices": {"pml4": 254, "pdpt": 72, "pd": 419, "pt": 6}
+      "table_indices": {
+        "pml4": 254,
+        "pdpt": 72,
+        "pd": 419,
+        "pt": 6
+      }
     },
     "page_16k": {
       "page_offset": "0x2A9C",
       "virtual_page_number": "0x1FC48D181",
       "physical_frame": "0x048D15",
-      "table_indices": {"level_0": 0, "level_1": 2033, "level_2": 282, "level_3": 385},
+      "table_indices": {
+        "level_0": 0,
+        "level_1": 2033,
+        "level_2": 282,
+        "level_3": 385
+      },
       "address_bits": "48. Level 0 is bit 47 alone, so a 47-bit address space starts its walk at level 1.",
       "verification": "(0x7F1234606A9C >> 25) & 0x7FF is 282. The Gate 1 revision request printed 562 for level 2, which is a typing error. tools/test_gates.py recomputes every index."
     },
     "cache_64_sets": {
-      "applies_to": ["32 KiB, 8-way", "48 KiB, 12-way"],
+      "applies_to": [
+        "32 KiB, 8-way",
+        "48 KiB, 12-way"
+      ],
       "offset": 28,
       "set": 42,
       "tag": "0x123456",
       "index_bits": "6-11"
     },
     "cache_256_sets": {
-      "applies_to": ["128 KiB, 8-way", "192 KiB, 12-way"],
+      "applies_to": [
+        "128 KiB, 8-way",
+        "192 KiB, 12-way"
+      ],
       "offset": 28,
       "set": 170,
       "tag": "0x048D15",
@@ -46,16 +62,68 @@
   "vipt": {
     "rule": "sets x line size <= page size",
     "geometries": [
-      {"page": "4 KiB", "capacity": "32 KiB", "ways": 8, "line_bytes": 64, "sets": 64, "index_bits": "6-11"},
-      {"page": "4 KiB", "capacity": "48 KiB", "ways": 12, "line_bytes": 64, "sets": 64, "index_bits": "6-11"},
-      {"page": "16 KiB", "capacity": "128 KiB", "ways": 8, "line_bytes": 64, "sets": 256, "index_bits": "6-13"},
-      {"page": "16 KiB", "capacity": "192 KiB", "ways": 12, "line_bytes": 64, "sets": 256, "index_bits": "6-13"}
+      {
+        "page": "4 KiB",
+        "capacity": "32 KiB",
+        "ways": 8,
+        "line_bytes": 64,
+        "sets": 64,
+        "index_bits": "6-11"
+      },
+      {
+        "page": "4 KiB",
+        "capacity": "48 KiB",
+        "ways": 12,
+        "line_bytes": 64,
+        "sets": 64,
+        "index_bits": "6-11"
+      },
+      {
+        "page": "16 KiB",
+        "capacity": "128 KiB",
+        "ways": 8,
+        "line_bytes": 64,
+        "sets": 256,
+        "index_bits": "6-13"
+      },
+      {
+        "page": "16 KiB",
+        "capacity": "192 KiB",
+        "ways": 12,
+        "line_bytes": 64,
+        "sets": 256,
+        "index_bits": "6-13"
+      }
     ],
     "conflict_strides": [
-      {"sets": 64, "ways": 8, "stride": "4 KiB", "sets_used": 1, "lines_to_overflow": 9},
-      {"sets": 64, "ways": 12, "stride": "4 KiB", "sets_used": 1, "lines_to_overflow": 13},
-      {"sets": 256, "ways": 8, "stride": "4 KiB", "sets_used": 4, "lines_to_overflow": 33},
-      {"sets": 256, "ways": 8, "stride": "16 KiB", "sets_used": 1, "lines_to_overflow": 9}
+      {
+        "sets": 64,
+        "ways": 8,
+        "stride": "4 KiB",
+        "sets_used": 1,
+        "lines_to_overflow": 9
+      },
+      {
+        "sets": 64,
+        "ways": 12,
+        "stride": "4 KiB",
+        "sets_used": 1,
+        "lines_to_overflow": 13
+      },
+      {
+        "sets": 256,
+        "ways": 8,
+        "stride": "4 KiB",
+        "sets_used": 4,
+        "lines_to_overflow": 33
+      },
+      {
+        "sets": 256,
+        "ways": 8,
+        "stride": "16 KiB",
+        "sets_used": 1,
+        "lines_to_overflow": 9
+      }
     ],
     "apple_silicon": {
       "l1d_line_bytes": 64,
@@ -71,10 +139,18 @@
       "clock_ghz": 4,
       "line_bytes": 64,
       "issue_slots_per_cycle": 4,
-      "l1d": ["32 KiB, 8-way", "48 KiB, 12-way"],
+      "l1d": [
+        "32 KiB, 8-way",
+        "48 KiB, 12-way"
+      ],
       "l2": "2 MiB private",
       "l3": "32 MiB shared, non-inclusive",
-      "load_to_use_cycles": {"l1": "4-5", "l2": "14-17", "l3": "45-80", "dram": 300},
+      "load_to_use_cycles": {
+        "l1": "4-5",
+        "l2": "14-17",
+        "l3": "45-80",
+        "dram": 300
+      },
       "dram_ns": 75,
       "dram_gb_per_s": 60,
       "derived": {
@@ -89,8 +165,17 @@
       "l1_data_entries": 64,
       "l1_code_entries": 128,
       "second_level_entries": 2048,
-      "reach_l1_data": {"4 KiB": "256 KiB", "16 KiB": "1 MiB", "2 MiB": "128 MiB"},
-      "reach_second_level": {"4 KiB": "8 MiB", "16 KiB": "32 MiB", "64 KiB": "128 MiB, only if the core merges entries", "2 MiB": "4 GiB"}
+      "reach_l1_data": {
+        "4 KiB": "256 KiB",
+        "16 KiB": "1 MiB",
+        "2 MiB": "128 MiB"
+      },
+      "reach_second_level": {
+        "4 KiB": "8 MiB",
+        "16 KiB": "32 MiB",
+        "64 KiB": "128 MiB, only if the core merges entries",
+        "2 MiB": "4 GiB"
+      }
     },
     "dram": {
       "row_hit_ns": 14,
@@ -105,9 +190,19 @@
       "channels_per_socket": 12,
       "gb_per_s_per_socket": 460.8,
       "link_gb_per_s_each_way": 200,
-      "derived": {"256 GiB scan, split": "0.30 s", "256 GiB scan, one node": "0.69 s"}
+      "derived": {
+        "256 GiB scan, split": "0.30 s",
+        "256 GiB scan, one node": "0.69 s"
+      }
     },
-    "storage": {"reads_per_s": 900000, "read_bytes": 4096, "latency_us": 100, "derived": {"reads_in_flight": 90}},
+    "storage": {
+      "reads_per_s": 900000,
+      "read_bytes": 4096,
+      "latency_us": 100,
+      "derived": {
+        "reads_in_flight": 90
+      }
+    },
     "gpu": {
       "compute_units": 100,
       "clock_ghz": 1.5,
@@ -117,21 +212,35 @@
       "scratchpad": "128 KiB per unit, 32 banks",
       "l2": "48 MiB",
       "hbm": "80 GiB",
-      "latency_cycles": {"scratchpad": 30, "l2": 200, "hbm": 400, "host": 1500},
+      "latency_cycles": {
+        "scratchpad": 30,
+        "l2": 200,
+        "hbm": 400,
+        "host": 1500
+      },
       "scratchpad_tb_per_s": 19,
       "l2_tb_per_s": 6,
       "hbm_tb_per_s": 3,
       "ops_16bit_per_s": "600 trillion",
       "ridge_ops_per_byte": 200,
       "pcie_gb_per_s_each_way": 64,
-      "derived": {"bytes_in_flight": 800000, "warp_loads_per_unit": 63},
+      "derived": {
+        "bytes_in_flight": 800000,
+        "warp_loads_per_unit": 63
+      },
       "caution": "Published pointer-chase latencies are higher: 656 cycles for HBM and 265 to 502 for L2 on an H800 (Hopper), 566 and 203 to 408 on an A100 (Ampere) (Luo et al., arXiv:2501.12084, Table 3). Present 400 and 200 as model values."
     }
   },
   "published_values": {
     "cxl_1_1_expanders": {
-      "latency_ns": [214, 394],
-      "bandwidth_gb_per_s": [18, 52],
+      "latency_ns": [
+        214,
+        394
+      ],
+      "bandwidth_gb_per_s": [
+        18,
+        52
+      ],
       "source": "liu-cxl-2024",
       "locator": "arXiv:2409.14317v1, Table 1",
       "conditions": "Averages from Intel Memory Latency Checker on four directly attached CXL 1.1 expanders. Local DRAM on the same platforms is listed in the same table.",
@@ -148,19 +257,34 @@
       "l1d_line": "64 B on P-core, confirmed with b3 lines-16-split64 (4.42 ns -> 1.03 ns); 256 sets x 8 ways = 128 KiB",
       "coherence_granule": "128 B in L2 and the fabric, from sysctl hw.cachelinesize",
       "caches_probed": {
-        "pcore": {"cores": 5, "l1i": "192 KiB", "l1d": "128 KiB (256 sets, 8 ways, 64 B line)", "l2_shared": "16 MiB across 5 P-cores"},
-        "ecore": {"cores": 6, "l1i": "128 KiB", "l1d": "64 KiB", "l2_shared": "4 MiB across 6 E-cores"},
+        "pcore": {
+          "cores": 5,
+          "l1i": "192 KiB",
+          "l1d": "128 KiB (256 sets, 8 ways, 64 B line)",
+          "l2_shared": "16 MiB across 5 P-cores"
+        },
+        "ecore": {
+          "cores": 6,
+          "l1i": "128 KiB",
+          "l1d": "64 KiB",
+          "l2_shared": "4 MiB across 6 E-cores"
+        },
         "l3": "none reported; no separate SLC plateau in single-core random pointer chase",
         "dczid_el0_block": "64 B"
       },
       "os": "macOS",
       "access": "Linked macOS host karan.mannan",
-      "status": "probed; b1-b4, b6, and b13 P-core complete and sanity-clean; E-core AC rerun confirmed QOS_CLASS_BACKGROUND clock swings (0.74-2.75 GHz), so raw E-core ns latencies are withheld and documented in Appendix A.2",
+      "status": "probed; b1-b6, b13, and b16-b18 P-core complete and sanity-clean (n = 11 separate processes per configuration); E-core AC rerun confirmed QOS_CLASS_BACKGROUND clock swings (0.74-2.75 GHz), so raw E-core ns latencies are withheld and documented in Appendix A.2",
       "to_probe": [
-        "b6 128-byte coherence granule cross-cluster test (same-cluster P-core false sharing dropped 3.8x at 64 B: 6.67 ns -> 1.793 ns; hw.cachelinesize = 128 B)",
-        "b16-b18 Chapter 10 staged CPU case-study microbenchmarks"
+        "b6 128-byte coherence granule cross-cluster test (same-cluster P-core false sharing dropped 3.8x at 64 B: 6.67 ns -> 1.793 ns; hw.cachelinesize = 128 B)"
       ],
-      "cannot_show": ["hard thread pinning", "page-size control", "perf, io_uring and mTHP", "MTE", "NUMA and CXL"]
+      "cannot_show": [
+        "hard thread pinning",
+        "page-size control",
+        "perf, io_uring and mTHP",
+        "MTE",
+        "NUMA and CXL"
+      ]
     },
     "host_b": {
       "manuscript_name": "Host B",
@@ -178,7 +302,12 @@
         "L3 inclusion policy",
         "kernel version and mTHP support"
       ],
-      "cannot_show": ["NUMA and CXL", "SEV-SNP and TDX", "AMD MOESI behavior", "HBM (its memory is GDDR7)"]
+      "cannot_show": [
+        "NUMA and CXL",
+        "SEV-SNP and TDX",
+        "AMD MOESI behavior",
+        "HBM (its memory is GDDR7)"
+      ]
     },
     "host_dev": {
       "manuscript_name": null,
@@ -189,126 +318,276 @@
       "access": "Local host knmn2000",
       "status": "build and smoke tests only",
       "rule": "Never publish a number from this host.",
-      "cannot_show": ["perf as a normal user (perf_event_paranoid is 4)", "NVMe", "non-inclusive L3"]
+      "cannot_show": [
+        "perf as a normal user (perf_event_paranoid is 4)",
+        "NVMe",
+        "non-inclusive L3"
+      ]
     }
   },
   "code_artifacts": [
     {
       "name": "struct quote",
-      "v1_location": ["08-what-programmers-can-do.typ:80"],
-      "stages": ["quote (40 bytes, 23 used)", "compact (24 bytes)"],
-      "used_in": ["10.2", "11.3"],
+      "v1_location": [
+        "08-what-programmers-can-do.typ:80"
+      ],
+      "stages": [
+        "quote (40 bytes, 23 used)",
+        "compact (24 bytes)"
+      ],
+      "used_in": [
+        "10.2",
+        "11.3"
+      ],
       "note": "pahole reads quote in Chapter 11."
     },
     {
       "name": "struct compact",
-      "v1_location": ["08-what-programmers-can-do.typ:96"],
-      "stages": ["compact, with a static assertion on its size"],
-      "used_in": ["10.2", "11.3"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:96"
+      ],
+      "stages": [
+        "compact, with a static assertion on its size"
+      ],
+      "used_in": [
+        "10.2",
+        "11.3"
+      ]
     },
     {
       "name": "record",
-      "v1_location": ["08-what-programmers-can-do.typ:31"],
-      "stages": ["record (128 bytes)", "hot (16 bytes) and cold (112 bytes)"],
-      "used_in": ["10.2"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:31"
+      ],
+      "stages": [
+        "record (128 bytes)",
+        "hot (16 bytes) and cold (112 bytes)"
+      ],
+      "used_in": [
+        "10.2"
+      ]
     },
     {
       "name": "struct hot",
-      "v1_location": ["08-what-programmers-can-do.typ:120"],
-      "stages": ["hot (16 bytes, four per line)"],
-      "used_in": ["5.4", "10.2"],
+      "v1_location": [
+        "08-what-programmers-can-do.typ:120"
+      ],
+      "stages": [
+        "hot (16 bytes, four per line)"
+      ],
+      "used_in": [
+        "5.4",
+        "10.2"
+      ],
       "note": "Chapter 5 uses the same split for code blocks."
     },
     {
       "name": "struct cold",
-      "v1_location": ["08-what-programmers-can-do.typ:125"],
-      "stages": ["cold (112 bytes)"],
-      "used_in": ["5.4", "10.2"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:125"
+      ],
+      "stages": [
+        "cold (112 bytes)"
+      ],
+      "used_in": [
+        "5.4",
+        "10.2"
+      ]
     },
     {
       "name": "struct packed",
-      "v1_location": ["05-multicore-coherence-ordering-numa.typ:117"],
-      "stages": ["packed (counters at offsets 0 and 8)", "padded with _Alignas(64)", "padded with _Alignas(128)"],
-      "used_in": ["6.2", "11.2"],
+      "v1_location": [
+        "05-multicore-coherence-ordering-numa.typ:117"
+      ],
+      "stages": [
+        "packed (counters at offsets 0 and 8)",
+        "padded with _Alignas(64)",
+        "padded with _Alignas(128)"
+      ],
+      "used_in": [
+        "6.2",
+        "11.2"
+      ],
       "note": "perf c2c reads packed in Chapter 11."
     },
     {
       "name": "struct padded",
-      "v1_location": ["05-multicore-coherence-ordering-numa.typ:122"],
-      "stages": ["_Alignas(64) in v1.0", "_Alignas(128), from opinion mc-pad-to-128"],
-      "used_in": ["6.2", "10.6"],
+      "v1_location": [
+        "05-multicore-coherence-ordering-numa.typ:122"
+      ],
+      "stages": [
+        "_Alignas(64) in v1.0",
+        "_Alignas(128), from opinion mc-pad-to-128"
+      ],
+      "used_in": [
+        "6.2",
+        "10.6"
+      ],
       "note": "The name also belongs to the matrix row type in blocked. Write struct padded for this one and padded row for the other."
     },
     {
       "name": "struct edge",
-      "v1_location": ["08-what-programmers-can-do.typ:320"],
-      "stages": ["edge (8 bytes) allocated from an arena by reserve_edge"],
-      "used_in": ["9.3", "9.4", "10.3"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:320"
+      ],
+      "stages": [
+        "edge (8 bytes) allocated from an arena by reserve_edge"
+      ],
+      "used_in": [
+        "9.3",
+        "9.4",
+        "10.3"
+      ]
     },
     {
       "name": "columns",
-      "v1_location": ["08-what-programmers-can-do.typ:358"],
-      "stages": ["Stage 0 of Case 1"],
-      "used_in": ["3.3", "9.1", "10.5"],
+      "v1_location": [
+        "08-what-programmers-can-do.typ:358"
+      ],
+      "stages": [
+        "Stage 0 of Case 1"
+      ],
+      "used_in": [
+        "3.3",
+        "9.1",
+        "10.5"
+      ],
       "note": "v1.0 already declares its parameters restrict. Chapter 9 shows the kernel with and without it."
     },
     {
       "name": "rows",
-      "v1_location": ["08-what-programmers-can-do.typ:367"],
-      "stages": ["Stage 1 of Case 1"],
-      "used_in": ["9.1", "10.5"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:367"
+      ],
+      "stages": [
+        "Stage 1 of Case 1"
+      ],
+      "used_in": [
+        "9.1",
+        "10.5"
+      ]
     },
     {
       "name": "blocked",
-      "v1_location": ["08-what-programmers-can-do.typ:438"],
+      "v1_location": [
+        "08-what-programmers-can-do.typ:438"
+      ],
       "stages": [
         "Stage 2: tile of 32, plain rows",
         "Stage 3: rows padded by 32 doubles",
         "Stage 4: packed panels and a SIMD micro-kernel"
       ],
-      "used_in": ["3.3", "10.5"]
+      "used_in": [
+        "3.3",
+        "10.5"
+      ]
     },
     {
       "name": "gather",
-      "v1_location": ["08-what-programmers-can-do.typ:472"],
-      "stages": ["Indexed load with a prefetch distance", "Batched lookups in Case 3", "Subject of the perf captures"],
-      "used_in": ["3.6", "10.7", "11.1", "11.2"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:472"
+      ],
+      "stages": [
+        "Indexed load with a prefetch distance",
+        "Batched lookups in Case 3",
+        "Subject of the perf captures"
+      ],
+      "used_in": [
+        "3.6",
+        "10.7",
+        "11.1",
+        "11.2"
+      ]
     },
     {
       "name": "prepare",
-      "v1_location": ["08-what-programmers-can-do.typ:510"],
-      "stages": ["Reuses one index buffer across calls"],
-      "used_in": ["10.3"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:510"
+      ],
+      "stages": [
+        "Reuses one index buffer across calls"
+      ],
+      "used_in": [
+        "10.3"
+      ]
     },
     {
       "name": "struct slot",
-      "v1_location": ["08-what-programmers-can-do.typ:627"],
-      "stages": ["One aligned counter per worker"],
-      "used_in": ["6.2"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:627"
+      ],
+      "stages": [
+        "One aligned counter per worker"
+      ],
+      "used_in": [
+        "6.2"
+      ]
     },
     {
       "name": "struct slot_msg",
-      "v1_location": ["08-what-programmers-can-do.typ:647"],
-      "stages": ["One message slot guarded by a flag", "An array of slots behind two cursors"],
-      "used_in": ["6.4", "10.6"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:647"
+      ],
+      "stages": [
+        "One message slot guarded by a flag",
+        "An array of slots behind two cursors"
+      ],
+      "used_in": [
+        "6.4",
+        "10.6"
+      ]
     },
     {
       "name": "offer",
-      "v1_location": ["08-what-programmers-can-do.typ:652"],
-      "stages": ["One-slot publish", "Ring push", "Ring push with a cached consumer cursor", "Batched publish"],
-      "used_in": ["6.4", "10.6"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:652"
+      ],
+      "stages": [
+        "One-slot publish",
+        "Ring push",
+        "Ring push with a cached consumer cursor",
+        "Batched publish"
+      ],
+      "used_in": [
+        "6.4",
+        "10.6"
+      ]
     },
     {
       "name": "take",
-      "v1_location": ["08-what-programmers-can-do.typ:664"],
-      "stages": ["One-slot receive", "Ring pop", "Ring pop with a cached producer cursor"],
-      "used_in": ["6.4", "10.6"]
+      "v1_location": [
+        "08-what-programmers-can-do.typ:664"
+      ],
+      "stages": [
+        "One-slot receive",
+        "Ring pop",
+        "Ring pop with a cached producer cursor"
+      ],
+      "used_in": [
+        "6.4",
+        "10.6"
+      ]
     }
   ],
   "completion": {
-    "status_values": ["not_started", "drafting", "in_review", "complete"],
+    "status_values": [
+      "not_started",
+      "drafting",
+      "in_review",
+      "complete"
+    ],
     "rule": "Update a leaf after it passes its gates. clean_room_verified becomes true only after the new text is checked against the retired Wikipedia entries.",
-    "v1_baseline": {"01": 1724, "02": 1289, "03": 2480, "04": 2236, "05": 2588, "06": 1970, "07": 2010, "08": 7043, "09": 2006},
+    "v1_baseline": {
+      "01": 1724,
+      "02": 1289,
+      "03": 2480,
+      "04": 2236,
+      "05": 2588,
+      "06": 1970,
+      "07": 2010,
+      "08": 7043,
+      "09": 2006
+    },
     "chapters": [
       {
         "id": "1",
@@ -337,7 +616,9 @@
           "1.3": {
             "status": "complete",
             "prose_words": 552,
-            "figures": ["fig-three-machines"],
+            "figures": [
+              "fig-three-machines"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -356,21 +637,28 @@
           "2.1": {
             "status": "complete",
             "prose_words": 402,
-            "figures": ["fig-memory-cells"],
+            "figures": [
+              "fig-memory-cells"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "2.2": {
             "status": "complete",
             "prose_words": 743,
-            "figures": ["fig-ddr5-hierarchy", "fig-dram-timing"],
+            "figures": [
+              "fig-ddr5-hierarchy",
+              "fig-dram-timing"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "2.3": {
             "status": "complete",
             "prose_words": 693,
-            "figures": ["tab-refresh"],
+            "figures": [
+              "tab-refresh"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -383,50 +671,84 @@
         "prose_words": 5921,
         "target_words": 6000,
         "figures": 15,
-        "benchmarks_linked": ["b1-latency-staircase", "b2-mlp-chains", "b3-set-conflicts", "b4-copy-bandwidth"],
+        "benchmarks_linked": [
+          "b1-latency-staircase",
+          "b2-mlp-chains",
+          "b3-set-conflicts",
+          "b4-copy-bandwidth"
+        ],
         "clean_room_verified": true,
         "pending_data": [],
         "leaves": {
           "3.1": {
             "status": "complete",
             "prose_words": 915,
-            "figures": ["fig-hybrid-topology", "plt-latency-staircase", "tab-cache-levels"],
-            "benchmarks_linked": ["b1-latency-staircase"],
+            "figures": [
+              "fig-hybrid-topology",
+              "plt-latency-staircase",
+              "tab-cache-levels"
+            ],
+            "benchmarks_linked": [
+              "b1-latency-staircase"
+            ],
             "clean_room_verified": true
           },
           "3.2": {
             "status": "complete",
             "prose_words": 664,
-            "figures": ["fig-address-slice"],
+            "figures": [
+              "fig-address-slice"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "3.3": {
             "status": "complete",
             "prose_words": 1227,
-            "figures": ["fig-vipt-4k-16k", "plt-set-conflicts", "lst-column-walk"],
-            "benchmarks_linked": ["b3-set-conflicts"],
+            "figures": [
+              "fig-vipt-4k-16k",
+              "plt-set-conflicts",
+              "lst-column-walk"
+            ],
+            "benchmarks_linked": [
+              "b3-set-conflicts"
+            ],
             "clean_room_verified": true
           },
           "3.4": {
             "status": "complete",
             "prose_words": 1051,
-            "figures": ["plt-copy-bandwidth", "lst-rep-movsb", "lst-stream-copy"],
-            "benchmarks_linked": ["b4-copy-bandwidth"],
+            "figures": [
+              "plt-copy-bandwidth",
+              "lst-rep-movsb",
+              "lst-stream-copy"
+            ],
+            "benchmarks_linked": [
+              "b4-copy-bandwidth"
+            ],
             "clean_room_verified": true
           },
           "3.5": {
             "status": "complete",
             "prose_words": 759,
-            "figures": ["fig-victim-path"],
+            "figures": [
+              "fig-victim-path"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "3.6": {
             "status": "complete",
             "prose_words": 1305,
-            "figures": ["fig-overlapping-misses", "plt-mlp-chains", "tab-one-law", "lst-chains"],
-            "benchmarks_linked": ["b2-mlp-chains"],
+            "figures": [
+              "fig-overlapping-misses",
+              "plt-mlp-chains",
+              "tab-one-law",
+              "lst-chains"
+            ],
+            "benchmarks_linked": [
+              "b2-mlp-chains"
+            ],
             "clean_room_verified": true
           }
         }
@@ -438,7 +760,9 @@
         "prose_words": 3351,
         "target_words": 4300,
         "figures": 6,
-        "benchmarks_linked": [],
+        "benchmarks_linked": [
+          "b5-translation"
+        ],
         "clean_room_verified": true,
         "leaves": {
           "4.1": {
@@ -451,28 +775,41 @@
           "4.2": {
             "status": "complete",
             "prose_words": 758,
-            "figures": ["fig-page-walk", "fig-pte-bits"],
+            "figures": [
+              "fig-page-walk",
+              "fig-pte-bits"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "4.3": {
             "status": "complete",
             "prose_words": 931,
-            "figures": ["tab-tlb-reach", "lst-mthp"],
-            "benchmarks_linked": [],
+            "figures": [
+              "tab-tlb-reach",
+              "lst-mthp",
+              "plt-translation"
+            ],
+            "benchmarks_linked": [
+              "b5-translation"
+            ],
             "clean_room_verified": true
           },
           "4.4": {
             "status": "complete",
             "prose_words": 491,
-            "figures": ["fig-parallel-lookup"],
+            "figures": [
+              "fig-parallel-lookup"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "4.5": {
             "status": "complete",
             "prose_words": 687,
-            "figures": ["fig-shootdown"],
+            "figures": [
+              "fig-shootdown"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -491,28 +828,38 @@
           "5.1": {
             "status": "complete",
             "prose_words": 933,
-            "figures": ["fig-frontend-path", "tab-code-footprints"],
+            "figures": [
+              "fig-frontend-path",
+              "tab-code-footprints"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "5.2": {
             "status": "complete",
             "prose_words": 687,
-            "figures": ["lst-jump-chain"],
+            "figures": [
+              "lst-jump-chain"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "5.3": {
             "status": "complete",
             "prose_words": 774,
-            "figures": ["lst-plt-call"],
+            "figures": [
+              "lst-plt-call"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "5.4": {
             "status": "complete",
             "prose_words": 939,
-            "figures": ["fig-hot-cold-layout", "lst-cold-split"],
+            "figures": [
+              "fig-hot-cold-layout",
+              "lst-cold-split"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -525,41 +872,69 @@
         "prose_words": 3159,
         "target_words": 5200,
         "figures": 14,
-        "benchmarks_linked": ["b6-line-pingpong", "b13-store-buffer-litmus"],
+        "benchmarks_linked": [
+          "b6-line-pingpong",
+          "b13-store-buffer-litmus"
+        ],
         "clean_room_verified": true,
         "leaves": {
           "6.1": {
             "status": "complete",
             "prose_words": 756,
-            "figures": ["tab-line-states", "fig-directory-handoff", "tab-handoff-matrix"],
+            "figures": [
+              "tab-line-states",
+              "fig-directory-handoff",
+              "tab-handoff-matrix"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "6.2": {
             "status": "complete",
             "prose_words": 657,
-            "figures": ["plt-atomic-scaling", "lst-packed-padded", "fig-packed-padded", "plt-false-sharing"],
-            "benchmarks_linked": ["b6-line-pingpong"],
+            "figures": [
+              "plt-atomic-scaling",
+              "lst-packed-padded",
+              "fig-packed-padded",
+              "plt-false-sharing"
+            ],
+            "benchmarks_linked": [
+              "b6-line-pingpong"
+            ],
             "clean_room_verified": true
           },
           "6.3": {
             "status": "complete",
             "prose_words": 706,
-            "figures": ["fig-store-buffer", "tab-litmus"],
-            "benchmarks_linked": ["b13-store-buffer-litmus"],
+            "figures": [
+              "fig-store-buffer",
+              "tab-litmus"
+            ],
+            "benchmarks_linked": [
+              "b13-store-buffer-litmus"
+            ],
             "clean_room_verified": true
           },
           "6.4": {
             "status": "complete",
             "prose_words": 414,
-            "figures": ["lst-offer-take", "lst-offer-asm-x86", "lst-offer-asm-arm"],
-            "benchmarks_linked": ["b13-store-buffer-litmus"],
+            "figures": [
+              "lst-offer-take",
+              "lst-offer-asm-x86",
+              "lst-offer-asm-arm"
+            ],
+            "benchmarks_linked": [
+              "b13-store-buffer-litmus"
+            ],
             "clean_room_verified": true
           },
           "6.5": {
             "status": "complete",
             "prose_words": 626,
-            "figures": ["lst-first-touch", "tab-numa-cxl"],
+            "figures": [
+              "lst-first-touch",
+              "tab-numa-cxl"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -578,35 +953,47 @@
           "7.1": {
             "status": "complete",
             "prose_words": 543,
-            "figures": ["fig-fault-path", "tab-fault-costs"],
+            "figures": [
+              "fig-fault-path",
+              "tab-fault-costs"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "7.2": {
             "status": "complete",
             "prose_words": 562,
-            "figures": ["fig-mapped-read"],
+            "figures": [
+              "fig-mapped-read"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "7.3": {
             "status": "complete",
             "prose_words": 563,
-            "figures": ["fig-uring-rings", "lst-uring-fixed"],
+            "figures": [
+              "fig-uring-rings",
+              "lst-uring-fixed"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "7.4": {
             "status": "complete",
             "prose_words": 550,
-            "figures": ["tab-mthp-tradeoff"],
+            "figures": [
+              "tab-mthp-tradeoff"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "7.5": {
             "status": "complete",
             "prose_words": 535,
-            "figures": ["fig-group-limits"],
+            "figures": [
+              "fig-group-limits"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -625,28 +1012,38 @@
           "8.1": {
             "status": "complete",
             "prose_words": 648,
-            "figures": ["fig-warp-issue", "tab-occupancy"],
+            "figures": [
+              "fig-warp-issue",
+              "tab-occupancy"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "8.2": {
             "status": "complete",
             "prose_words": 534,
-            "figures": ["fig-coalescing", "tab-accelerator-storage"],
+            "figures": [
+              "fig-coalescing",
+              "tab-accelerator-storage"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "8.3": {
             "status": "complete",
             "prose_words": 456,
-            "figures": ["fig-gpu-roofline"],
+            "figures": [
+              "fig-gpu-roofline"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "8.4": {
             "status": "complete",
             "prose_words": 579,
-            "figures": ["fig-double-buffer"],
+            "figures": [
+              "fig-double-buffer"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -665,28 +1062,42 @@
           "9.1": {
             "status": "complete",
             "prose_words": 788,
-            "figures": ["lst-column-sum-c", "lst-column-sum-asm"],
+            "figures": [
+              "lst-column-sum-c",
+              "lst-column-sum-asm"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "9.2": {
             "status": "complete",
             "prose_words": 1059,
-            "figures": ["lst-axpy-pair", "lst-axpy-x86", "lst-axpy-arm", "tab-vec-blockers"],
+            "figures": [
+              "lst-axpy-pair",
+              "lst-axpy-x86",
+              "lst-axpy-arm",
+              "tab-vec-blockers"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "9.3": {
             "status": "complete",
             "prose_words": 588,
-            "figures": ["fig-inline-string", "tab-sbo-sizes"],
+            "figures": [
+              "fig-inline-string",
+              "tab-sbo-sizes"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "9.4": {
             "status": "complete",
             "prose_words": 846,
-            "figures": ["lst-go-escape", "tab-gc-scan"],
+            "figures": [
+              "lst-go-escape",
+              "tab-gc-scan"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -699,62 +1110,115 @@
         "prose_words": 6249,
         "target_words": 8650,
         "figures": 27,
-        "benchmarks_linked": ["b2-mlp-chains", "b3-set-conflicts", "b6-line-pingpong"],
+        "benchmarks_linked": [
+          "b2-mlp-chains",
+          "b3-set-conflicts",
+          "b6-line-pingpong",
+          "b16-gemm-stages",
+          "b17-spsc-stages",
+          "b18-lookup-stages"
+        ],
         "clean_room_verified": true,
         "leaves": {
           "10.1": {
             "status": "complete",
             "prose_words": 645,
-            "figures": ["lst-tiled-passes", "tab-budget"],
+            "figures": [
+              "lst-tiled-passes",
+              "tab-budget"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "10.2": {
             "status": "complete",
             "prose_words": 545,
-            "figures": ["lst-quote-compact", "lst-hot-cold", "fig-record-layouts"],
+            "figures": [
+              "lst-quote-compact",
+              "lst-hot-cold",
+              "fig-record-layouts"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "10.3": {
             "status": "complete",
             "prose_words": 568,
-            "figures": ["lst-edge-arena", "lst-prepare", "tab-node-layouts"],
-            "benchmarks_linked": ["b2-mlp-chains"],
+            "figures": [
+              "lst-edge-arena",
+              "lst-prepare",
+              "tab-node-layouts"
+            ],
+            "benchmarks_linked": [
+              "b2-mlp-chains"
+            ],
             "clean_room_verified": true
           },
           "10.4": {
             "status": "complete",
             "prose_words": 479,
-            "figures": ["lst-prefault", "tab-file-access"],
+            "figures": [
+              "lst-prefault",
+              "tab-file-access"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "10.5": {
             "status": "complete",
             "prose_words": 934,
-            "figures": ["lst-columns-rows", "lst-blocked", "fig-three-tiles", "lst-microkernel-asm", "tab-gemm-stages"],
-            "benchmarks_linked": ["b3-set-conflicts"],
+            "figures": [
+              "lst-columns-rows",
+              "lst-blocked",
+              "fig-three-tiles",
+              "lst-microkernel-asm",
+              "tab-gemm-stages"
+            ],
+            "benchmarks_linked": [
+              "b3-set-conflicts",
+              "b16-gemm-stages"
+            ],
             "clean_room_verified": true
           },
           "10.6": {
             "status": "complete",
             "prose_words": 870,
-            "figures": ["lst-spsc-ring", "lst-spsc-push", "lst-spsc-pop", "fig-spsc-ring", "tab-spsc-stages"],
-            "benchmarks_linked": ["b6-line-pingpong"],
+            "figures": [
+              "lst-spsc-ring",
+              "lst-spsc-push",
+              "lst-spsc-pop",
+              "fig-spsc-ring",
+              "tab-spsc-stages"
+            ],
+            "benchmarks_linked": [
+              "b6-line-pingpong",
+              "b17-spsc-stages"
+            ],
             "clean_room_verified": true
           },
           "10.7": {
             "status": "complete",
             "prose_words": 844,
-            "figures": ["fig-swiss-group", "lst-group-probe", "lst-batch-lookup", "tab-lookup-stages"],
-            "benchmarks_linked": ["b2-mlp-chains"],
+            "figures": [
+              "fig-swiss-group",
+              "lst-group-probe",
+              "lst-batch-lookup",
+              "tab-lookup-stages"
+            ],
+            "benchmarks_linked": [
+              "b2-mlp-chains",
+              "b18-lookup-stages"
+            ],
             "clean_room_verified": true
           },
           "10.8": {
             "status": "complete",
             "prose_words": 1364,
-            "figures": ["fig-fusion", "tab-pipeline-stages", "lst-fused-transpose"],
+            "figures": [
+              "fig-fusion",
+              "tab-pipeline-stages",
+              "lst-fused-transpose"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -773,21 +1237,35 @@
           "11.1": {
             "status": "complete",
             "prose_words": 1184,
-            "figures": ["fig-stall-diagnosis", "lst-topdown", "tab-one-knob"],
+            "figures": [
+              "fig-stall-diagnosis",
+              "lst-topdown",
+              "tab-one-knob"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "11.2": {
             "status": "complete",
             "prose_words": 818,
-            "figures": ["tab-sampling-facilities", "lst-perf-lines", "tab-data-source", "fig-c2c-offsets"],
+            "figures": [
+              "tab-sampling-facilities",
+              "lst-perf-lines",
+              "tab-data-source",
+              "fig-c2c-offsets"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "11.3": {
             "status": "complete",
             "prose_words": 916,
-            "figures": ["fig-quote-holes", "lst-static-assert", "lst-gpu-profile", "tab-finding-checks"],
+            "figures": [
+              "fig-quote-holes",
+              "lst-static-assert",
+              "lst-gpu-profile",
+              "tab-finding-checks"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -806,21 +1284,29 @@
           "12.1": {
             "status": "complete",
             "prose_words": 790,
-            "figures": ["fig-tagged-pointer", "tab-tagging-costs"],
+            "figures": [
+              "fig-tagged-pointer",
+              "tab-tagging-costs"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "12.2": {
             "status": "complete",
             "prose_words": 710,
-            "figures": ["fig-bounce-buffer", "tab-confidential-costs"],
+            "figures": [
+              "fig-bounce-buffer",
+              "tab-confidential-costs"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "12.3": {
             "status": "complete",
             "prose_words": 667,
-            "figures": ["tab-tier-outlook"],
+            "figures": [
+              "tab-tier-outlook"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }
@@ -833,21 +1319,45 @@
         "prose_words": 773,
         "target_words": 1600,
         "figures": 2,
-        "benchmarks_linked": ["b1-latency-staircase", "b2-mlp-chains", "b3-set-conflicts", "b4-copy-bandwidth", "b6-line-pingpong"],
+        "benchmarks_linked": [
+          "b1-latency-staircase",
+          "b2-mlp-chains",
+          "b3-set-conflicts",
+          "b4-copy-bandwidth",
+          "b5-translation",
+          "b6-line-pingpong",
+          "b16-gemm-stages",
+          "b17-spsc-stages",
+          "b18-lookup-stages"
+        ],
         "clean_room_verified": true,
         "leaves": {
           "A.1": {
             "status": "complete",
             "prose_words": 230,
-            "figures": ["tab-testbeds"],
+            "figures": [
+              "tab-testbeds"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           },
           "A.2": {
             "status": "complete",
             "prose_words": 543,
-            "figures": ["tab-noise-floor"],
-            "benchmarks_linked": ["b1-latency-staircase", "b2-mlp-chains", "b3-set-conflicts", "b4-copy-bandwidth", "b6-line-pingpong"],
+            "figures": [
+              "tab-noise-floor"
+            ],
+            "benchmarks_linked": [
+              "b1-latency-staircase",
+              "b2-mlp-chains",
+              "b3-set-conflicts",
+              "b4-copy-bandwidth",
+              "b5-translation",
+              "b6-line-pingpong",
+              "b16-gemm-stages",
+              "b17-spsc-stages",
+              "b18-lookup-stages"
+            ],
             "clean_room_verified": true
           }
         }
@@ -865,7 +1375,10 @@
           "B.1": {
             "status": "complete",
             "prose_words": 325,
-            "figures": ["tab-pmu-map", "tab-gpu-tool-map"],
+            "figures": [
+              "tab-pmu-map",
+              "tab-gpu-tool-map"
+            ],
             "benchmarks_linked": [],
             "clean_room_verified": true
           }

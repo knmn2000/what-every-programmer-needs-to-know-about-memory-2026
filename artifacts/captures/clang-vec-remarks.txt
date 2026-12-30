@@ -1,0 +1,12 @@
+vec.c:10:16: remark: loop not vectorized: cannot prove it is safe to reorder floating-point operations; allow reordering by specifying '#pragma clang loop vectorize(enable)' before the loop or by providing the compiler option '-ffast-math'. [-Rpass-analysis=loop-vectorize]
+   10 |         *total += row[k] * b[k][j];
+      |                ^
+vec.c:9:5: remark: loop not vectorized [-Rpass-missed=loop-vectorize]
+    9 |     for (int k = 0; k < N; k++)
+      |     ^
+vec.c:20:35: remark: loop not vectorized: cannot prove it is safe to reorder floating-point operations; allow reordering by specifying '#pragma clang loop vectorize(enable)' before the loop or by providing the compiler option '-ffast-math'. [-Rpass-analysis=loop-vectorize]
+   20 |     for (int i = 0; i < n; i++) s += a[i];
+      |                                   ^
+vec.c:20:5: remark: loop not vectorized [-Rpass-missed=loop-vectorize]
+   20 |     for (int i = 0; i < n; i++) s += a[i];
+      |     ^

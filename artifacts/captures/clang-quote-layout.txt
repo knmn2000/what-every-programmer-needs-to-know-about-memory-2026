@@ -1,0 +1,16 @@
+*** Dumping AST Record Layout
+         0 | struct quote
+         0 |   uint8_t live
+         8 |   uint64_t time
+        16 |   uint16_t venue
+        24 |   double price
+        32 |   uint32_t key
+           | [sizeof=40, align=8]
+*** Dumping AST Record Layout
+         0 | struct compact
+         0 |   uint64_t time
+         8 |   double price
+        16 |   uint32_t key
+        20 |   uint16_t venue
+        22 |   uint8_t live
+           | [sizeof=24, align=8]

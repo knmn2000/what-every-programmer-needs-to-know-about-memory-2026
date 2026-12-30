@@ -6,9 +6,9 @@ General-purpose CPUs spend most of their silicon budget hiding memory latency fo
 
 == Warps, occupancy, and hiding 400-cycle loads <sec-warps-occupancy>
 
-A load that reaches High Bandwidth Memory (HBM) takes roughly 400 cycles in our reference GPU model, and published microbenchmarks measure 566 cycles on an NVIDIA A100 and 656 cycles on an H800 @luo-hopper-2025. Yet a GPU compute unit has no out-of-order reorder window large enough to hide hundreds of cycles for one thread; it hides latency by switching across dozens of ready thread groups on every clock cycle.
+A load that reaches High Bandwidth Memory (HBM) takes roughly 400 cycles in our reference GPU model, and published measurements reach 566 cycles on an NVIDIA A100 and 656 cycles on an H800 @luo-hopper-2025. Yet a GPU compute unit has no out-of-order reorder window large enough to hide hundreds of cycles for one thread; it hides latency by switching across dozens of ready thread groups on every clock cycle.
 
-GPUs execute threads in lockstep groups executing one shared instruction stream across parallel lanes: 32-lane _warps_ on NVIDIA Streaming Multiprocessors (SMs) @nvidia-cuda and 64-lane _wavefronts_ on AMD CDNA compute units (32 or 64 lanes on RDNA) @amd-rocm. Unlike a CPU thread switch that spills registers to a stack in RAM, every resident warp keeps its entire live register state inside a huge on-chip register file for the lifetime of its thread block, so switching from a stalled warp to a ready warp costs zero cycles (@fig-warp-issue) @nvidia-cuda.
+GPUs execute threads in lockstep groups sharing one instruction stream across parallel lanes: 32-lane _warps_ on NVIDIA Streaming Multiprocessors (SMs) @nvidia-cuda and 64-lane _wavefronts_ on AMD CDNA compute units @amd-rocm.#footnote[AMD RDNA consumer GPUs support both 32-lane and 64-lane wavefront execution modes @amd-rocm.] Unlike a CPU thread switch that spills registers to a stack in RAM, every resident warp keeps its entire live register state inside a huge on-chip register file for the lifetime of its thread block, so switching from a stalled warp to a ready warp costs zero cycles (@fig-warp-issue) @nvidia-cuda.
 
 #figure(
   mf-canvas(240pt, 108pt)[
@@ -42,9 +42,9 @@ GPUs execute threads in lockstep groups executing one shared instruction stream 
   caption: [Zero-cost warp switching on one GPU compute unit: while Warps 0 through 2 wait on multi-hundred-cycle memory loads, Warp 3 (accented) issues arithmetic immediately from its on-chip registers @nvidia-cuda.],
 ) <fig-warp-issue>
 
-Little's Law sets the exact concurrency required to saturate memory (@sec-littles-law) @little-1961. Our reference GPU pairs 100 compute units at 1.5 GHz with #box[3 TB/s] of HBM at 400 cycles (267 ns). Filling #box[3 TB/s] across 267 ns requires 800,000 bytes in flight chip-wide, or 8,000 bytes (roughly 63 warp loads of 128 bytes) per compute unit. Real hardware shifts the latency higher yet often needs fewer warps per SM because per-SM bandwidth is narrower: combining Luo et al.'s measured global-memory latencies and sustained bandwidths with boost clocks gives roughly 48 resident warps out of 64 on an H800 (374 ns), 41 of 64 on an A100 40 GB (401 ns), and 13 of 48 on an RTX 4090 (227 ns) @luo-hopper-2025.
+Little's Law sets the exact concurrency required to saturate memory (@sec-littles-law) @little-1961. Our reference GPU pairs 100 compute units at 1.5 GHz with #box[3 TB/s] of HBM at 400 cycles, or 267 ns. Filling #box[3 TB/s] across 267 ns requires 800,000 bytes in flight chip-wide, or 8,000 bytes (roughly 63 warp loads of 128 bytes) per compute unit. Real hardware shifts the latency higher yet often saturates with fewer warps per SM because per-SM bandwidth is narrower: saturating global memory takes roughly 48 of 64 warps on an H800, 41 of 64 on an A100, and 13 of 48 on an RTX 4090 @luo-hopper-2025.#footnote[Derived from measured global-memory latencies and sustained bandwidths reported by Luo et al. (374 ns on H800, 401 ns on A100 40 GB, and 227 ns on RTX 4090) paired with boost clocks @luo-hopper-2025.]
 
-Resident warps per compute unit are bounded by two fixed on-chip resources: the hardware warp slot cap (64 warps per SM on NVIDIA compute capabilities 8.0, 9.0, and 10.0; 48 warps on 8.6, 8.9, and Blackwell 12.x consumer parts such as the 70-SM RTX 5070 Ti @nvidia-cuda @nvidia-rtx-blackwell) and the fixed register file. Across listed NVIDIA compute capabilities, each SM holds 64K 32-bit registers (256 KiB total, capped at 255 registers per thread @nvidia-cuda; AMD MI300X provides a 512 KiB vector register file per compute unit @amd-rocm). Doubling register consumption per thread halves _occupancy_, the number of warps that fit simultaneously on each SM (@tab-occupancy).
+Resident warps per compute unit are bounded by two fixed on-chip resources: the hardware warp slot limit and the register file. Across current NVIDIA architectures, each SM provides 64K 32-bit registers, or 256 KiB in total, shared across all resident warps @nvidia-cuda.#footnote[NVIDIA supports 64 resident warps per SM on datacenter compute capabilities 8.0, 9.0, and 10.0, and 48 warps on 8.6, 8.9, and Blackwell 12.x consumer parts such as the 70-SM RTX 5070 Ti, capping each thread at 255 registers @nvidia-cuda @nvidia-rtx-blackwell. AMD MI300X provides a 512 KiB vector register file per compute unit @amd-rocm.] Doubling register consumption per thread halves _occupancy_, the number of warps that fit simultaneously on each SM (@tab-occupancy).
 
 #figure(
   {
@@ -69,7 +69,7 @@ Resident warps per compute unit are bounded by two fixed on-chip resources: the 
   caption: [Reference GPU occupancy trade-off (256 KiB register file per SM, one 128-byte load in flight per warp, 62.5 warps required for 3.0 TB/s; real CUDA hardware caps threads at 255 registers @nvidia-cuda).],
 ) <tab-occupancy>
 
-That fixed register file sets a sharp stopping rule for kernel fusion. Combining two simple memory-bound kernels, such as scaling an array and clipping it, eliminates writing and reading back the intermediate array, cutting memory traffic in half (from 341 µs to 171 µs in our model). Fusing deeper pipelines, however, keeps more intermediate values live in registers at once. Once register usage forces occupancy below the latency-hiding knee, or pushes the compiler (or `-maxrregcount`) to spill registers into thread-local memory, performance falls back: by default, local memory resides in device memory at full global-memory latency and bandwidth @nvidia-cuda (CUDA 13.0 introduced opt-in spilling into shared memory via `enable_smem_spilling`, disabled by default @nvidia-smem-spill). Fuse GPU kernels until registers limit occupancy, verify occupancy and spill counts after each merge, and stop before spilling trades one memory pass for another.
+That fixed register file sets a sharp stopping rule for kernel fusion. Combining two simple memory-bound kernels, such as scaling an array and clipping it, eliminates writing and reading back the intermediate array, cutting memory traffic in half from 341 µs to 171 µs in our model. Fusing deeper pipelines, however, keeps more intermediate values live in registers at once. Once register pressure forces occupancy below the latency-hiding knee, or pushes the compiler to spill registers into thread-local memory, performance falls back: by default, local memory resides in device memory at full global-memory latency and bandwidth @nvidia-cuda.#footnote[Forcing register caps with `-maxrregcount` can trigger the same spills. CUDA 13.0 introduced opt-in spilling into shared memory via `enable_smem_spilling`, disabled by default @nvidia-smem-spill.] Fuse GPU kernels until registers limit occupancy, verify occupancy and spill counts after each merge, and stop before spilling trades one memory pass for another.
 
 == Sectors, coalescing, and scratchpad banks <sec-sectors-scratchpad>
 
@@ -77,11 +77,11 @@ When a 32-lane warp reads 32 four-byte floats spaced 32 bytes apart, the program
 
 NVIDIA GPUs transfer global memory in minimum 32-byte units: the CUDA Programming Guide calls them 32-byte memory transactions @nvidia-cuda, and Nsight Compute defines each 32-byte unit as one _sector_, with four sectors forming one 128-byte L1 or L2 cache line @nvidia-nsight. Why not fetch only the exact four bytes each lane requested? HBM and GDDR bursts transfer at least 32 bytes per transaction on the bus, and routing 32 independent 4-byte requests would multiply tag storage and crossbar area across every memory partition.
 
-Hardware therefore combines all 32 lanes' addresses within one warp into the minimal set of touched 32-byte sectors, a step called _coalescing_ (@fig-coalescing):
+Hardware combines all 32 lanes' addresses within one warp into the minimal set of touched 32-byte sectors, a step called _coalescing_ (@fig-coalescing):
 
 - If all 32 lanes read the same 4-byte word, one 32-byte sector serves the entire warp.
 - If 32 lanes read 32 consecutive, 128-byte-aligned floats, four sectors (128 bytes) serve the warp at 100 percent utilization; shifting that contiguous read off a 32-byte boundary touches five sectors instead @nvidia-cuda-bpg.
-- If 32 lanes stride by 32 bytes or more (such as reading one field from a large array of structures), each lane hits a separate sector, moving 32 sectors (1,024 bytes) to deliver 128 useful bytes (12.5 percent efficiency) @nvidia-cuda.
+- If 32 lanes stride by 32 bytes or more, as when reading one field from an array of structures, each lane hits a separate sector, moving 32 sectors or 1,024 bytes to deliver just 128 useful bytes, 12.5 percent efficiency @nvidia-cuda.
 
 #figure(
   mf-canvas(240pt, 118pt)[
@@ -113,7 +113,7 @@ Hardware therefore combines all 32 lanes' addresses within one warp into the min
   caption: [Warp memory coalescing across 32-byte sectors: contiguous 4-byte reads fill four sectors completely, whereas a 32-byte stride fetches 32 sectors and wastes 28 bytes (accented) in every one @nvidia-cuda @nvidia-nsight.],
 ) <fig-coalescing>
 
-When an algorithm must transpose a tile or reuse inputs across threads in a block, GPUs avoid repeated L2 and HBM traffic through fast on-chip _shared memory_ (called Local Data Share on AMD GPUs), an explicitly managed SRAM scratchpad sitting beside L1 (@tab-accelerator-storage). Published microbenchmarks by Luo et al. place shared-memory latency at 29.0 cycles on A100 and H800 (and 30.1 cycles on RTX 4090) with roughly 128 bytes per clock per SM of throughput, matching our reference GPU's #box[19 TB/s] aggregate scratchpad bandwidth, compared with 203 to 502 cycles for two-partition L2 hits and 566 to 656 cycles for global memory @luo-hopper-2025.
+When an algorithm must transpose a tile or reuse inputs across threads in a block, GPUs avoid repeated L2 and HBM traffic through fast on-chip _shared memory_ (called Local Data Share on AMD GPUs), an explicitly managed SRAM scratchpad sitting beside L1 (@tab-accelerator-storage). Shared-memory latency measures 29 to 30 cycles with roughly 128 bytes per clock per SM of throughput, matching our reference GPU's #box[19 TB/s] aggregate scratchpad bandwidth, compared with 203 to 502 cycles for two-partition L2 hits and 566 to 656 cycles for global memory @luo-hopper-2025.#footnote[Pointer-chase cycle latencies measured by Luo et al. across NVIDIA A100 (29.0 cycles shared memory), H800 PCIe (29.0 cycles), and RTX 4090 (30.1 cycles) @luo-hopper-2025.]
 
 #figure(
   {
@@ -123,9 +123,9 @@ When an algorithm must transpose a tile or reuse inputs across threads in a bloc
       columns: (auto, auto, auto, auto),
       align: (left, right, right, right),
       stroke: none,
-      inset: (x: 2.5pt, y: 3pt),
+      inset: (x: 4.5pt, y: 3.4pt),
       table.hline(stroke: 0.6pt + mf-stroke),
-      table.header([GPU tier], [Model size], [Model / pub. cyc], [Model BW]),
+      table.header([GPU tier], [Model], [Model / pub. cyc], [Model BW]),
       table.hline(stroke: 0.4pt + mf-stroke),
       [Registers / SM], [256 KiB], [1 / —], [—],
       [Scratchpad / SM], [128 KiB], [30 / 29–30], [19 TB/s],
@@ -138,17 +138,19 @@ When an algorithm must transpose a tile or reuse inputs across threads in a bloc
   caption: [Reference GPU storage hierarchy alongside published pointer-chase cycle ranges on NVIDIA A100, H800 PCIe (HBM2e), and RTX 4090 @luo-hopper-2025.],
 ) <tab-accelerator-storage>
 
-Scratchpad SRAM delivers 128 bytes per clock only when lanes spread across its internal banks. NVIDIA shared memory divides consecutive 4-byte words across 32 banks @nvidia-cuda (AMD Local Data Share uses 32 banks on CDNA 1 through 3 and 64 banks on CDNA 4 and RDNA 2 through 4 @amd-rocm). If every lane reads the exact same 4-byte word, hardware broadcasts it in one cycle without conflict. If 32 lanes read a column of `float tmp[32][32]`, however, every element `tmp[row][0]` sits 32 words apart and hits Bank 0, causing a 32-way bank conflict that serializes the read across 32 cycles @nvidia-cuda. That failure is the scratchpad counterpart of power-of-two L1 set conflicts in @sec-vipt-strides, and the fix is identical: declaring `float tmp[32][33]` adds 128 bytes of padding (3.1 percent), shifting each row by one bank so every column read hits 32 distinct banks in one cycle.
+Scratchpad SRAM delivers 128 bytes per clock only when lanes spread across its internal banks. NVIDIA shared memory divides consecutive 4-byte words across 32 banks @nvidia-cuda.#footnote[AMD Local Data Share uses 32 banks on CDNA 1 through 3 and 64 banks on CDNA 4 and RDNA 2 through 4 @amd-rocm.] If every lane reads the exact same 4-byte word, hardware broadcasts it in one cycle without conflict. If 32 lanes read a column of `float tmp[32][32]`, however, every element `tmp[row][0]` sits 32 words apart and hits Bank 0, causing a 32-way bank conflict that serializes the read across 32 cycles @nvidia-cuda. That failure is the scratchpad counterpart of power-of-two L1 set conflicts in @sec-vipt-strides, and the fix is identical: declaring `float tmp[32][33]` adds 128 bytes of padding (3.1 percent), shifting each row by one bank so every column read hits 32 distinct banks in one cycle.
 
 == Rooflines and arithmetic intensity <sec-roofline>
 
-A 16-bit matrix-vector product on our reference GPU uses half a percent of the chip's arithmetic capacity; doubling the number of compute units without widening HBM bandwidth leaves its run time unchanged.
+Consider a single linear layer inside a large language model: an `8,192 × 8,192` matrix of 16-bit floating-point weights occupying 128 MiB (134.2 MB), nearly three times larger than our reference GPU's 48 MiB L2 cache so every weight must stream from HBM. Generating one output token multiplies a single 8,192-element vector by that matrix, performing $2 times 8,192^2 = 134.2$ million floating-point operations while reading all 134.2 MB of weights: just 1.0 operation per byte. On our reference GPU (#box[600 TFLOP/s] peak, #box[3 TB/s] HBM), streaming those weights takes 44.7 µs, whereas the arithmetic alone would take 0.22 µs, leaving 99.5 percent of the tensor cores completely idle.
 
-Williams, Waterman, and Patterson's _Roofline model_ predicts whether a kernel is capped by memory bandwidth or compute throughput using a single ratio @williams-2009. Williams et al. define _operational intensity_ as arithmetic operations per byte transferred to and from DRAM after cache filtering, whereas Austin et al.'s accelerator guide uses _arithmetic intensity_ for operations per byte moved from HBM @austin-2025. Plotting attainable performance against intensity yields two intersecting ceilings (@fig-gpu-roofline): a slanted bandwidth roof ($I times "BW"$) on the left and a flat compute peak on the right. The corner where they meet is the _ridge point_:
+Now feed the exact same weight layer a 1,024-token prompt during prefill. Multiplying all 1,024 token vectors at once reuses every loaded weight 1,024 times: arithmetic jumps to 137.4 billion operations, while total HBM traffic, summing 16.8 MB of inputs, 134.2 MB of weights, and 16.8 MB of outputs for 167.8 MB in total, grows by only a quarter. Arithmetic intensity leaps from 1.0 to 819 operations per byte, flipping the exact same layer from hopelessly memory-bound to squarely compute-bound.
+
+The _Roofline model_ formalizes that transition with a single ratio: arithmetic operations performed per byte transferred from off-chip memory @williams-2009 @austin-2025.#footnote[Williams, Waterman, and Patterson defined _operational intensity_ per byte transferred to DRAM after cache filtering @williams-2009; accelerator guides often call the HBM-level ratio _arithmetic intensity_ @austin-2025.] Plotting attainable throughput against intensity yields two intersecting ceilings (@fig-gpu-roofline): a slanted bandwidth roof ($I times "BW"$) on the left and a flat compute peak on the right. The corner where they meet is the _ridge point_:
 
 $ I_"ridge" = "Peak compute" / "Memory bandwidth" $
 
-On our reference GPU, $600 "TFLOP/s" / 3 "TB/s" = 200$ operations per byte. Real datacenter accelerators sit in the same range or higher: an NVIDIA A100 40 GB (312 dense FP16 TFLOP/s over #box[1.555 TB/s]) lands at 201 operations per byte @nvidia-a100, and an H100 SXM (989 dense FP16 TFLOP/s over #box[3.35 TB/s] of HBM3) climbs to 295 operations per byte @nvidia-h100 @austin-2025. Even as HBM3E raises H200 bandwidth to #box[4.8 TB/s] (with Micron HBM3E stacks delivering over #box[1.2 TB/s] across 1,024 pins per stack @nvidia-h200 @micron-hbm3e), tensor-core arithmetic continues outpacing off-chip wires.
+On our reference GPU, $600 "TFLOP/s" / 3 "TB/s" = 200$ operations per byte. Single-token decode at 1.0 operation per byte sits 200 times below that ridge, capping throughput at #box[3 TFLOP/s], whereas 1,024-token prefill at 819 operations per byte sits more than four times past the ridge and runs at peak compute. Real datacenter accelerators land near or above the same ridge: an NVIDIA A100 40 GB sits at 201 operations per byte @nvidia-a100, and an H100 SXM climbs to 295 operations per byte as tensor-core arithmetic outpaces HBM wires @nvidia-h100 @austin-2025.#footnote[Published dense FP16 peaks over HBM bandwidth: A100 40 GB delivers 312 TFLOP/s over #box[1.555 TB/s]; H100 SXM delivers 989 TFLOP/s over #box[3.35 TB/s] of HBM3; H200 reaches #box[4.8 TB/s] using HBM3E stacks rated above #box[1.2 TB/s] across 1,024 pins per stack @nvidia-a100 @nvidia-h100 @nvidia-h200 @micron-hbm3e.]
 
 #figure(
   mf-plot(
@@ -159,7 +161,7 @@ On our reference GPU, $600 "TFLOP/s" / 3 "TB/s" = 200$ operations per byte. Real
     x-label: [Arithmetic intensity (ops / byte, log scale)],
     y-label: [TFLOP/s (log scale)],
     knees: (
-      (x: 1, label: [MatVec (1)]),
+      (x: 1, label: [Decode (1)]),
       (x: 200, label: [Ridge (200)]),
     ),
     width: 240pt,
@@ -175,49 +177,62 @@ On our reference GPU, $600 "TFLOP/s" / 3 "TB/s" = 200$ operations per byte. Real
   caption: [GPU roofline comparing our reference GPU model (accented, 600 TFLOP/s peak) against an NVIDIA A100 40 GB (312 TFLOP/s) using the 1,407.2 GB/s global bandwidth measured by Luo et al. @luo-hopper-2025 @nvidia-a100 @williams-2009.],
 ) <fig-gpu-roofline>
 
-Matrix-vector multiplication on 16-bit weights reads two bytes per weight and executes two floating-point operations (multiply and add), giving an intensity of 1.0 operation per byte: 200 times below our ridge point, capping the kernel at #box[3 TFLOP/s] (0.5 percent of peak compute). Batching $B$ input vectors across a $D times F$ weight layer lifts intensity to $B D F / (B D + D F + B F)$, rising roughly linearly with $B$ while $B << D, F$ @austin-2025. For $D = F = 4,096$, crossing the 200 operations-per-byte ridge requires roughly $B = 222$ tokens in parallel, after which per-request state (such as attention key-value caches) eventually introduces its own bandwidth limit.
+In general, batching $B$ input vectors across a 16-bit $D times F$ weight layer lifts intensity to $B D F / (B D + D F + B F)$, scaling roughly linearly with $B$ while $B << D, F$ @austin-2025. For $D = F = 4,096$, crossing the 200 operations-per-byte ridge takes roughly $B = 222$ concurrent tokens; beyond linear layers, per-request attention key-value caches grow linearly with batch size and context length, re-introducing a memory-bandwidth bottleneck even at large batches.
 
-Always draw a roofline from _measured_ bandwidth rather than brochure pin rates. In Luo et al.'s 5-read, 1-write stream test, sustained global bandwidth reached #box[1,861.5 GB/s] out of #box[2,039 GB/s] on H800 PCIe (91 percent), #box[1,407.2 GB/s] out of #box[1,555 GB/s] on A100 40 GB (90 percent), and #box[929.8 GB/s] out of #box[1,008 GB/s] on RTX 4090 (92 percent) @luo-hopper-2025. A kernel sitting well below the bandwidth slope still leaves large gains on the table: falling underneath the slanted roof means memory traffic is being wasted on uncoalesced sectors, low occupancy, or unnecessary intermediate writes, and fixing those moves the kernel up toward the bandwidth ceiling long before it approaches the compute ridge.
+Always draw a roofline from _measured_ bandwidth rather than brochure pin rates. Sustained global memory bandwidth on streaming workloads typically reaches 90 to 92 percent of published pin rates across modern datacenter and consumer GPUs @luo-hopper-2025.#footnote[In a 5-read, 1-write stream test by Luo et al., sustained global bandwidth reached #box[1,861.5 GB/s] out of #box[2,039 GB/s] on H800 PCIe (91 percent), #box[1,407.2 GB/s] out of #box[1,555 GB/s] on A100 40 GB (90 percent), and #box[929.8 GB/s] out of #box[1,008 GB/s] on RTX 4090 (92 percent) @luo-hopper-2025.] A kernel sitting well below the bandwidth slope still leaves large gains on the table: falling underneath the slanted roof means memory traffic is being wasted on uncoalesced sectors, low occupancy, or unnecessary intermediate writes, and fixing those moves the kernel up toward the bandwidth ceiling long before it approaches the compute ridge.
 
 == Host links, pinned transfers, and unified memory <sec-host-links-uma>
 
 A fused kernel that runs in 171 µs on a discrete GPU waits on a 4.0 ms PCIe copy for its 256 MB input batch at #box[64 GB/s], leaving compute responsible for just 4.1 percent of wall time.
 
-PCIe 5.0 x16 specifies #box[64 GB/s] per direction of raw signaling @nvidia-hopper-depth (#box[63.0 GB/s] after 128b/130b line coding). Actual DMA payload bandwidth drops further under link-layer framing and 24-byte Transaction Layer Packet write headers per 256-byte write: scaling Neugebauer et al.'s Gen3 PCIe measurements puts Gen5 payload near a modelled #box[53 GB/s] @neugebauer-2018 (NVIDIA's CUDA optimization guide measured roughly #box[12 GB/s] pinned out of #box[16 GB/s] raw on PCIe Gen3 x16 @nvidia-cuda-bpg).
+PCIe 5.0 x16 specifies #box[64 GB/s] per direction of raw signaling, or #box[63.0 GB/s] after 128b/130b line coding @nvidia-hopper-depth. Actual DMA payload bandwidth drops further under link-layer framing and 24-byte Transaction Layer Packet write headers per 256-byte write, placing real Gen5 payload throughput near a modelled #box[53 GB/s] @neugebauer-2018 @nvidia-cuda-bpg.#footnote[Scaling Gen3 PCIe measurements by Neugebauer et al. gives roughly #box[53 GB/s] for Gen5 payload; NVIDIA's CUDA optimization guide similarly measured roughly #box[12 GB/s] pinned out of #box[16 GB/s] raw on PCIe Gen3 x16 @neugebauer-2018 @nvidia-cuda-bpg.]
 
 Host memory allocation controls whether even that payload rate is reachable. Copying from ordinary pageable memory forces the CUDA runtime to copy data into a driver-managed pinned staging buffer before initiating DMA, and causes `cudaMemcpyAsync` to fall back to synchronous execution @nvidia-cuda @nvidia-cuda-runtime. Allocating pinned host buffers (`cudaMallocHost`) removes the staging copy and enables asynchronous overlap, though pinning is heavyweight and removes pages from the operating system's reclaimable pool @nvidia-cuda-runtime. Alternating two pinned buffers across independent streams overlaps kernel execution on batch $i$ with transferring batch $i + 1$ (@fig-double-buffer); even then, double-buffering hides compute behind transfer time and can never finish faster than the host link itself.
 
 #figure(
-  mf-canvas(240pt, 102pt)[
-    #mf-at(2pt, 16pt, text(size: 7pt, weight: "bold")[PCIe H→D])
-    #mf-at(2pt, 46pt, text(size: 7pt, weight: "bold")[GPU SM])
-    #mf-at(2pt, 74pt, text(size: 7pt, weight: "bold")[PCIe D→H])
+  mf-canvas(240pt, 108pt)[
+    // Time axis header
+    #mf-at(44pt, 0pt, box(width: 192pt, align(center, text(size: 6.8pt, fill: mf-muted)[Timeline across two pinned streams (H→D bottleneck)])))
 
-    // H->D transfers (accented bottleneck setting the interval)
-    #mf-at(48pt, 12pt, mf-node(60pt, 18pt, [Buf A in], accent: true, font-size: 6.7pt))
-    #mf-at(108pt, 12pt, mf-node(60pt, 18pt, [Buf B in], accent: true, font-size: 6.7pt))
-    #mf-at(168pt, 12pt, mf-node(60pt, 18pt, [Buf A in], accent: true, font-size: 6.7pt))
+    // Lane labels
+    #mf-at(2pt, 15pt, text(size: 7pt, weight: "bold")[PCIe H→D])
+    #mf-at(2pt, 41pt, text(size: 7pt, weight: "bold")[GPU SM])
+    #mf-at(2pt, 67pt, text(size: 7pt, weight: "bold")[PCIe D→H])
 
-    // GPU compute hidden underneath
-    #mf-at(108pt, 42pt, mf-node(26pt, 18pt, [K(A)], neutral: true, font-size: 6.5pt))
-    #mf-at(168pt, 42pt, mf-node(26pt, 18pt, [K(B)], neutral: true, font-size: 6.5pt))
+    // Vertical phase markers matching Figure 8.1 timeline discipline
+    #for gx in (46pt, 106pt, 166pt, 226pt) {
+      place(top + left, line(start: (gx, 11pt), end: (gx, 84pt), stroke: (paint: mf-grid, thickness: 0.4pt, dash: (2pt, 2pt))))
+    }
 
-    // D->H copy back overlapped
-    #mf-at(134pt, 70pt, mf-node(46pt, 18pt, [Buf A out], font-size: 6.5pt))
-    #mf-at(194pt, 70pt, mf-node(42pt, 18pt, [Buf B out], font-size: 6.5pt))
+    // Lane 1: PCIe H->D (back-to-back accented transfers setting wall time)
+    #mf-at(46pt, 12pt, mf-node(60pt, 16pt, [Buf A in], accent: true, font-size: 6.6pt))
+    #mf-at(106pt, 12pt, mf-node(60pt, 16pt, [Buf B in], accent: true, font-size: 6.6pt))
+    #mf-at(166pt, 12pt, mf-node(60pt, 16pt, [Buf A in], accent: true, font-size: 6.6pt))
 
-    #mf-at(0pt, 92pt, box(width: 240pt, align(center, text(size: 6.3pt, fill: mf-muted)[Overlap hides short kernels; PCIe transfer (accented) still sets cadence])))
+    // Lane 2: GPU SM (idle during first copy, short kernels hidden behind next copy)
+    #mf-at(46pt, 38pt, rect(width: 60pt, height: 16pt, fill: mf-bg-white, stroke: (paint: mf-grid, thickness: 0.45pt, dash: (2pt, 2pt)), align(center + horizon, text(size: 6.1pt, style: "italic", fill: mf-muted)[wait A])))
+    #mf-at(106pt, 38pt, mf-node(24pt, 16pt, [K(A)], neutral: true, font-size: 6.4pt))
+    #mf-at(130pt, 38pt, rect(width: 36pt, height: 16pt, fill: mf-bg-white, stroke: (paint: mf-grid, thickness: 0.45pt, dash: (2pt, 2pt)), align(center + horizon, text(size: 6.1pt, style: "italic", fill: mf-muted)[idle])))
+    #mf-at(166pt, 38pt, mf-node(24pt, 16pt, [K(B)], neutral: true, font-size: 6.4pt))
+    #mf-at(190pt, 38pt, rect(width: 36pt, height: 16pt, fill: mf-bg-white, stroke: (paint: mf-grid, thickness: 0.45pt, dash: (2pt, 2pt)), align(center + horizon, text(size: 6.1pt, style: "italic", fill: mf-muted)[idle])))
+
+    // Lane 3: PCIe D->H (overlapped return copies)
+    #mf-at(46pt, 64pt, rect(width: 84pt, height: 16pt, fill: mf-bg-white, stroke: (paint: mf-grid, thickness: 0.45pt, dash: (2pt, 2pt)), align(center + horizon, text(size: 6.1pt, style: "italic", fill: mf-muted)[idle])))
+    #mf-at(130pt, 64pt, mf-node(46pt, 16pt, [Buf A out], font-size: 6.4pt))
+    #mf-at(190pt, 64pt, mf-node(46pt, 16pt, [Buf B out], font-size: 6.4pt))
+
+    #mf-at(0pt, 90pt, box(width: 240pt, align(center, text(size: 6.3pt, fill: mf-muted)[Double-buffering hides short kernels; PCIe H→D (accented) sets cadence])))
   ],
   kind: image,
-  caption: [Double-buffering two pinned host buffers across streams overlaps GPU execution with transfers, yet when transfer time dominates, the host link (accented) still determines wall time @nvidia-cuda.],
+  caption: [Double-buffering two pinned host buffers across streams overlaps GPU execution and return transfers, yet when transfer time dominates, the host-to-device link (accented) still sets total wall time @nvidia-cuda.],
 ) <fig-double-buffer>
 
-If unified memory eliminates host-to-device copies completely, why build discrete GPU cards at all? Single-pool unified memory removes the copy and keeps the contention, whereas discrete memory does the reverse. On Host A (Apple M3 Pro), CPU and GPU draw from one shared LPDDR5 pool with a published peak of #box[150 GB/s] @apple-m3-pro-specs: Metal buffers default to `MTLStorageModeShared` so CPU and GPU access the same memory with zero copying (`MTLStorageModePrivate` restricts buffers to the GPU @apple-metal), yet heavy CPU traffic directly steals bandwidth from concurrent GPU kernels. (Coherent datacenter modules such as NVIDIA Grace Hopper occupy a middle ground, sharing one page table across physically distinct pools: Schieffer et al. measured #box[3.4 TB/s] on HBM3, #box[486 GB/s] on host LPDDR5X, and #box[375 GB/s] to-device / #box[297 GB/s] to-host over NVLink-C2C @schieffer-2024.)
+Eliminating host-to-device copies makes unified memory look unbeatable until concurrent CPU and GPU traffic collide on the same memory controller. Single-pool unified memory removes the copy and keeps the contention, whereas discrete memory does the reverse. On Host A (Apple M3 Pro), CPU and GPU draw from one shared LPDDR5 pool with a published peak of #box[150 GB/s] @apple-m3-pro-specs: Metal buffers default to `MTLStorageModeShared` so CPU and GPU access the same memory with zero copying, yet heavy CPU traffic directly steals bandwidth from concurrent GPU kernels.#footnote[On Apple Metal, `MTLStorageModePrivate` restricts buffers to the GPU @apple-metal. Coherent datacenter modules such as NVIDIA Grace Hopper occupy a middle ground, sharing one page table across physically distinct pools: Schieffer et al. measured #box[3.4 TB/s] on HBM3, #box[486 GB/s] on host LPDDR5X, and #box[375 GB/s] to-device / #box[297 GB/s] to-host over NVLink-C2C @schieffer-2024.]
 
 Comparing total time settles when a discrete card wins over a single shared pool. An RTX 5070 Ti supplies #box[896 GB/s] of dedicated GDDR7 behind a PCIe 5.0 x16 link @nvidia-rtx-blackwell. Reading a buffer in GDDR7 equals one raw #box[64 GB/s] copy after $896 / 64 = 14$ reads, yet discrete execution (one PCIe copy plus $k$ GDDR7 reads) already beats $k$ reads from Host A's #box[150 GB/s] shared pool once:
 
-$ k > (1 / "BW"_"link") / (1 / "BW"_"unified" - 1 / "BW"_"device") $
+$ k > ("BW"_"unified" times "BW"_"device") / ("BW"_"link" times ("BW"_"device" - "BW"_"unified")) $
 
-Substituting #box[150 GB/s], #box[896 GB/s], and #box[64 GB/s] raw gives a break-even of just $k approx 2.8$ reads (rising to $k approx 3.4$ reads at our modelled #box[53 GB/s] PCIe payload, or dropping to $k approx 2.5$ reads for an H100 SXM at #box[3.35 TB/s] @nvidia-h100). Reused neural-network weights and multi-step iterative solvers easily clear that bar and favor discrete memory; single-pass streaming transforms where each byte is read once favor a shared pool. Choose by counting how many times the GPU rereads each byte, and ignore the phrase "zero-copy" on its own.
+Substituting #box[150 GB/s], #box[896 GB/s], and #box[64 GB/s] raw gives a break-even of just $k approx 2.8$ reads.#footnote[That break-even rises to $k approx 3.4$ reads at our modelled #box[53 GB/s] PCIe payload, or drops to $k approx 2.5$ reads for an H100 SXM at #box[3.35 TB/s] @nvidia-h100.] Reused neural-network weights and multi-step iterative solvers easily clear that bar and favor discrete memory; single-pass streaming transforms where each byte is read once favor a shared pool. Choose by counting how many times the GPU rereads each byte, and ignore the phrase "zero-copy" on its own.
 
-Hardware pipelines on both CPUs and GPUs can execute only the memory instructions that compilers and runtimes actually emit. Even a cache-friendly loop collapses to scalar reloads or burns milliseconds in garbage-collection scans whenever pointer aliasing or pointer-heavy object layouts prevent optimization, the subject of @sec-provenance.
+Hardware pipelines on both CPUs and GPUs can execute only the memory instructions that compilers and runtimes actually emit. Even a cache-friendly loop collapses to scalar reloads or burns milliseconds in garbage-collection scans whenever pointer aliasing or pointer-heavy object layouts block optimization, so @sec-provenance moves up one layer to compilers, vectorizers, and language runtimes.

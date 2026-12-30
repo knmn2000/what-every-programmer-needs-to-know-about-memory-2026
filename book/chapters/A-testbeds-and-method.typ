@@ -37,7 +37,7 @@ Every hardware measurement in this book comes from a single probed machine label
   caption: [Probed hardware and software configuration of Host A (Apple M3 Pro); every hardware row was read directly from the machine rather than copied from marketing material except the published unified-memory bandwidth specification @apple-m3-pro-specs.],
 ) <tab-testbeds>
 
-No single laptop covers every subsystem in a modern systems monograph. Host A cannot demonstrate hard thread-to-CPU pinning, selectable 4 KiB / 64 KiB / 2 MiB page sizes, Linux `perf mem` or `perf c2c` hardware load sampling, `io_uring`, multi-socket NUMA links, discrete PCIe GPUs, Arm MTE, AMD SEV-SNP, Intel TDX, or CXL memory expanders. Rather than collecting distorted timings inside a virtualized Windows Subsystem for Linux container (which lacks bare-metal PMU load sampling, reliable transparent huge-page control, and unvirtualized NVMe bypass), we retired our Windows desktop as a live benchmark host and grounded x86-64, Linux kernel, discrete GPU, NUMA, and security sections in verified published primary-source studies. The shared Linux build machine compiles every benchmark under `-Wall -Wextra -Werror` across GCC, Clang, and cross-compiled ARM64 targets and runs short correctness smoke tests, never supplying published hardware timings.
+No single laptop covers every subsystem in a modern systems monograph. Host A cannot demonstrate hard thread-to-CPU pinning, selectable 4 KiB / 64 KiB / 2 MiB page sizes, Linux `perf mem` or `perf c2c` hardware load sampling, `io_uring`, multi-socket NUMA links, discrete PCIe GPUs, Arm MTE, AMD SEV-SNP, Intel TDX, or CXL memory expanders. Rather than collecting distorted timings inside a virtualized Windows Subsystem for Linux container, we retired our Windows desktop as a live benchmark host and grounded x86-64, Linux kernel, discrete GPU, NUMA, and security sections in verified published primary-source studies.#footnote[WSL2 lacks bare-metal PMU load sampling, reliable transparent huge-page control, and unvirtualized NVMe bypass.] The shared Linux build machine compiles every benchmark under `-Wall -Wextra -Werror` across GCC, Clang, and cross-compiled ARM64 targets and runs short correctness smoke tests, never supplying published hardware timings.
 
 == Method and noise floor <app-method>
 
@@ -67,7 +67,11 @@ That self-check prevented a silent distortion on Host A. Even on AC power, `QOS_
       [`b1` 256 MiB DRAM], [112.2 ns], [111.8 – 112.6], [0.73%],
       [`b2` 32 chains], [15.78 GB/s], [15.49 – 16.01], [3.26%],
       [`b4` 256 MiB `memcpy`], [41.17 GB/s], [38.41 – 42.87], [10.84%],
+      [`b5` 64 MiB DTLB], [14.01 ns], [13.97 – 14.07], [0.71%],
       [`b6` 64 B atomic], [1.793 ns], [1.791 – 1.795], [0.24%],
+      [`b16` packed 4 × 4], [28.21 GFLOP/s], [27.79 – 28.49], [2.47%],
+      [`b17` batched 64], [1,539 Mmsg/s], [1,424 – 1,640], [14.0%],
+      [`b18` Swiss 2M keys], [11.36 ns], [11.25 – 11.42], [1.51%],
       table.hline(stroke: 0.6pt + mf-stroke),
     )
   },

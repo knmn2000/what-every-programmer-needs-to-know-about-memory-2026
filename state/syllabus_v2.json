@@ -7,16 +7,25 @@
     "engine": "Typst 0.15.1",
     "entry": "book/main.typ",
     "figure_library": "book/memfig.typ",
-    "gates": ["tools/slop_linter.py", "tools/check_figure.py"],
+    "gates": [
+      "tools/slop_linter.py",
+      "tools/check_figure.py"
+    ],
     "latex_parity": "TeX Live is not installed. The syllabus, BibTeX keys and figure specs do not depend on the engine. slop_linter.py reads .tex, and check_figure.py runs static checks on .tex without rendering. A LaTeX port also needs memfig.sty, rendering support in the gate, and biber and makeindex."
   },
   "totals": {
     "leaves": 56,
     "prose_words": 54000,
     "prose_words_ceiling": 54000,
-    "prose_words_range": [45000, 54000],
+    "prose_words_range": [
+      45000,
+      54000
+    ],
     "est_pages": 87.6,
-    "est_pages_range": [87.5, 88],
+    "est_pages_range": [
+      87.5,
+      88
+    ],
     "plots": 16,
     "dual_host_plots": 13,
     "schematics": 34,
@@ -26,16 +35,39 @@
     "case_studies": 4
   },
   "page_model": {
-    "body_type": {"size_pt": 10.2, "leading_em": 0.56, "status": "locked at Gate 1"},
+    "body_type": {
+      "size_pt": 10.2,
+      "leading_em": 0.56,
+      "status": "locked at Gate 1"
+    },
     "method": "est_pages = 1.032 x (target_words / 912 + artifact height / 1322 pt). A page holds about 912 words at the locked setting, against 996 on a compiled v1.0 page at 9.8pt, and has 1,322 pt of column height.",
     "back_test": "Without the 1.032 factor, and at 996 words per page, the model gives 30.2 pages for the nine v1.0 chapters, and the compiled book has 31.2. Single chapters were off by -8 to +3 percent. The factor removes the overall gap.",
-    "excluded_from_leaf_pages": {"front_matter": 0.35, "references_and_index": 4},
+    "excluded_from_leaf_pages": {
+      "front_matter": 0.35,
+      "references_and_index": 4
+    },
     "artifact_pages": 22.1,
     "by_type_setting": [
-      {"setting": "9.8pt text, 0.53em leading (v1.0)", "words_per_page": 996, "total_pages": 82.4},
-      {"setting": "10pt, 0.56em", "words_per_page": 944, "total_pages": 85.5},
-      {"setting": "10.2pt, 0.56em leading (locked, used for est_pages)", "words_per_page": 912, "total_pages": 87.6},
-      {"setting": "10.5pt, default leading", "words_per_page": 862, "total_pages": 91.1}
+      {
+        "setting": "9.8pt text, 0.53em leading (v1.0)",
+        "words_per_page": 996,
+        "total_pages": 82.4
+      },
+      {
+        "setting": "10pt, 0.56em",
+        "words_per_page": 944,
+        "total_pages": 85.5
+      },
+      {
+        "setting": "10.2pt, 0.56em leading (locked, used for est_pages)",
+        "words_per_page": 912,
+        "total_pages": 87.6
+      },
+      {
+        "setting": "10.5pt, default leading",
+        "words_per_page": 862,
+        "total_pages": 91.1
+      }
     ],
     "conflict": "The chapter ranges in the brief add up to 102-116 pages with front and back matter, which is more than its own total of 88-102. With this plan's figures, the low end would need about 67,000 words at 10.2pt, against a cap of 54,000. This plan keeps the word cap and reports the page count that results."
   },
@@ -70,7 +102,10 @@
       "is_new": false,
       "target_words": 2400,
       "est_pages": 3.0,
-      "brief_pages": [4, 4],
+      "brief_pages": [
+        4,
+        4
+      ],
       "leaves": [
         {
           "id": "1.1",
@@ -89,13 +124,22 @@
           "skeptical_question": "Why not build all of main memory from the fast kind?",
           "benchmarks": [],
           "figures": [],
-          "primary_sources": ["drepper-2007", "bakhvalov-2024", "chang-dram-2016"],
+          "primary_sources": [
+            "drepper-2007",
+            "bakhvalov-2024",
+            "chang-dram-2016"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["1.0", "1.1"],
+            "sections": [
+              "1.0",
+              "1.1"
+            ],
             "v1_words": 500,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-memory-hierarchy-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-memory-hierarchy-2026"
+            ]
           }
         },
         {
@@ -116,13 +160,20 @@
           "skeptical_question": "If bandwidth keeps growing, does latency still matter?",
           "benchmarks": [],
           "figures": [],
-          "primary_sources": ["little-1961", "bakhvalov-2024"],
+          "primary_sources": [
+            "little-1961",
+            "bakhvalov-2024"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["1.2"],
+            "sections": [
+              "1.2"
+            ],
             "v1_words": 458,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-memory-hierarchy-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-memory-hierarchy-2026"
+            ]
           }
         },
         {
@@ -148,16 +199,32 @@
               "height_pt": 170,
               "shows": "Memory paths of a two-socket server, a unified-memory laptop and a discrete GPU, with the bandwidth of each link",
               "accent": "The narrowest link on each machine",
-              "restyles_v1": ["fig-cpu-numa", "fig-soc-uma", "fig-gpu-hbm"]
+              "restyles_v1": [
+                "fig-cpu-numa",
+                "fig-soc-uma",
+                "fig-gpu-hbm"
+              ]
             }
           ],
-          "primary_sources": ["apple-cpu-opt", "intel-opt", "nvidia-cuda"],
+          "primary_sources": [
+            "apple-cpu-opt",
+            "intel-opt",
+            "nvidia-cuda"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["1.3", "1.3.1", "1.3.2", "1.3.3", "1.4"],
+            "sections": [
+              "1.3",
+              "1.3.1",
+              "1.3.2",
+              "1.3.3",
+              "1.4"
+            ],
             "v1_words": 653,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-memory-hierarchy-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-memory-hierarchy-2026"
+            ]
           }
         }
       ]
@@ -169,7 +236,10 @@
       "is_new": false,
       "target_words": 2500,
       "est_pages": 3.3,
-      "brief_pages": [6, 6],
+      "brief_pages": [
+        6,
+        6
+      ],
       "leaves": [
         {
           "id": "2.1",
@@ -193,18 +263,32 @@
               "height_pt": 110,
               "shows": "A six-transistor SRAM cell beside a one-transistor DRAM cell",
               "accent": "The capacitor that a read drains",
-              "restyles_v1": ["fig-memory-cells"]
+              "restyles_v1": [
+                "fig-memory-cells"
+              ]
             }
           ],
-          "primary_sources": ["jesd79-5", "drepper-2007", "chang-dram-2016", "ibm-power7-edram"],
+          "primary_sources": [
+            "jesd79-5",
+            "drepper-2007",
+            "chang-dram-2016",
+            "ibm-power7-edram"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["2.0", "2.1"],
+            "sections": [
+              "2.0",
+              "2.1"
+            ],
             "v1_words": 281,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-sram-dram-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-sram-dram-2026"
+            ]
           },
-          "verify_before_use": ["Cell-area ratio for the process node cited"]
+          "verify_before_use": [
+            "Cell-area ratio for the process node cited"
+          ]
         },
         {
           "id": "2.2",
@@ -231,7 +315,9 @@
               "height_pt": 150,
               "shows": "One DDR5 sub-channel: 8 bank groups of 4 banks, with one 4 KiB row open in each bank",
               "accent": "The open row that serves the current burst",
-              "restyles_v1": ["fig-dram-array"]
+              "restyles_v1": [
+                "fig-dram-array"
+              ]
             },
             {
               "id": "fig-dram-timing",
@@ -240,18 +326,37 @@
               "height_pt": 110,
               "shows": "Command timeline for a row hit, a row conflict, and two bursts from different bank groups",
               "accent": "The precharge and activate that a conflict adds",
-              "restyles_v1": ["fig-dram-timing"]
+              "restyles_v1": [
+                "fig-dram-timing"
+              ]
             }
           ],
-          "primary_sources": ["jesd79-5", "micron-ddr5-core", "intel-opt", "bakhvalov-2024"],
-          "opinions": ["mem-pin-rate"],
+          "primary_sources": [
+            "jesd79-5",
+            "micron-ddr5-core",
+            "intel-opt",
+            "bakhvalov-2024"
+          ],
+          "opinions": [
+            "mem-pin-rate"
+          ],
           "v1_source_mapping": {
-            "sections": ["2.2", "2.2.1", "2.2.2"],
+            "sections": [
+              "2.2",
+              "2.2.1",
+              "2.2.2"
+            ],
             "v1_words": 410,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-sdram-ddr5-lpddr-2026", "wikipedia-sram-dram-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-sdram-ddr5-lpddr-2026",
+              "wikipedia-sram-dram-2026"
+            ]
           },
-          "verify_before_use": ["tCCD_L = max(8 nCK, 5 ns) and tCCD_S = 8 nCK in JESD79-5", "Bank and page geometry per device width"]
+          "verify_before_use": [
+            "tCCD_L = max(8 nCK, 5 ns) and tCCD_S = 8 nCK in JESD79-5",
+            "Bank and page geometry per device width"
+          ]
         },
         {
           "id": "2.3",
@@ -280,15 +385,31 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["jesd79-5", "micron-ddr5-core", "amd-ppr", "bakhvalov-2024"],
-          "opinions": ["mem-on-die-ecc", "mem-refresh-folklore"],
+          "primary_sources": [
+            "jesd79-5",
+            "micron-ddr5-core",
+            "amd-ppr",
+            "bakhvalov-2024"
+          ],
+          "opinions": [
+            "mem-on-die-ecc",
+            "mem-refresh-folklore"
+          ],
           "v1_source_mapping": {
-            "sections": ["2.3", "2.4"],
+            "sections": [
+              "2.3",
+              "2.4"
+            ],
             "v1_words": 497,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-ecc-rowhammer-2026", "wikipedia-sdram-ddr5-lpddr-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-ecc-rowhammer-2026",
+              "wikipedia-sdram-ddr5-lpddr-2026"
+            ]
           },
-          "verify_before_use": ["tREFI 3.9 us, tRFC1 295 ns and tRFCsb 130 ns for a 16 Gb device"]
+          "verify_before_use": [
+            "tREFI 3.9 us, tRFC1 295 ns and tRFCsb 130 ns for a 16 Gb device"
+          ]
         }
       ]
     },
@@ -299,7 +420,10 @@
       "is_new": false,
       "target_words": 6000,
       "est_pages": 9.3,
-      "brief_pages": [9, 10],
+      "brief_pages": [
+        9,
+        10
+      ],
       "leaves": [
         {
           "id": "3.1",
@@ -317,7 +441,9 @@
             "P-core and E-core caches on host_b, performance and efficiency clusters on host_a"
           ],
           "skeptical_question": "Why not one large L1?",
-          "benchmarks": ["b1-latency-staircase"],
+          "benchmarks": [
+            "b1-latency-staircase"
+          ],
           "figures": [
             {
               "id": "fig-hybrid-topology",
@@ -326,7 +452,9 @@
               "height_pt": 140,
               "shows": "P-cores with private L2, an E-core cluster sharing one L2, and one L3 behind both",
               "accent": "The L2 that four E-cores share",
-              "restyles_v1": ["fig-cache-hierarchy"]
+              "restyles_v1": [
+                "fig-cache-hierarchy"
+              ]
             },
             {
               "id": "plt-latency-staircase",
@@ -334,7 +462,10 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b1-latency-staircase",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "ns per load against working-set size, one panel per host, with cache and TLB capacities marked",
               "accent": "The P-core curve",
               "data_status": "PENDING"
@@ -345,18 +476,35 @@
               "width": "col",
               "rows": 5,
               "shows": "Reference model beside both hosts: capacity, ways, line size, latency",
-              "restyles_v1": ["tab-cache-levels"]
+              "restyles_v1": [
+                "tab-cache-levels"
+              ]
             }
           ],
-          "primary_sources": ["intel-opt", "apple-cpu-opt", "amd-sog-zen4", "bakhvalov-2024", "slotin-hpc"],
+          "primary_sources": [
+            "intel-opt",
+            "apple-cpu-opt",
+            "amd-sog-zen4",
+            "bakhvalov-2024",
+            "slotin-hpc"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["3.0", "3.1", "3.1.1", "3.1.2"],
+            "sections": [
+              "3.0",
+              "3.1",
+              "3.1.1",
+              "3.1.2"
+            ],
             "v1_words": 599,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-cache-hierarchy-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-cache-hierarchy-2026"
+            ]
           },
-          "verify_before_use": ["Cache geometry of both hosts, probed at run time and never copied from a product page"]
+          "verify_before_use": [
+            "Cache geometry of both hosts, probed at run time and never copied from a product page"
+          ]
         },
         {
           "id": "3.2",
@@ -380,16 +528,30 @@
               "height_pt": 70,
               "shows": "Physical address 0x123456A9C split into tag 0x123456, set 42 and offset 28",
               "accent": "The set index",
-              "restyles_v1": ["fig-set-assoc"]
+              "restyles_v1": [
+                "fig-set-assoc"
+              ]
             }
           ],
-          "primary_sources": ["intel-sdm", "intel-opt", "bakhvalov-2024", "slotin-hpc"],
+          "primary_sources": [
+            "intel-sdm",
+            "intel-opt",
+            "bakhvalov-2024",
+            "slotin-hpc"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["3.2", "3.2.1", "3.2.2"],
+            "sections": [
+              "3.2",
+              "3.2.1",
+              "3.2.2"
+            ],
             "v1_words": 294,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-cache-hierarchy-2026", "wikipedia-cache-placement-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-cache-hierarchy-2026",
+              "wikipedia-cache-placement-2026"
+            ]
           }
         },
         {
@@ -410,7 +572,9 @@
             "On Apple Silicon the L1d is indexed by 64-byte lines, 256 sets under 16 KiB pages, while sysctl hw.cachelinesize reports 128, the coherence granule of L2 and the fabric"
           ],
           "skeptical_question": "Why not add sets and let the operating system avoid aliases?",
-          "benchmarks": ["b3-set-conflicts"],
+          "benchmarks": [
+            "b3-set-conflicts"
+          ],
           "figures": [
             {
               "id": "fig-vipt-4k-16k",
@@ -427,7 +591,10 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b3-set-conflicts",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "ns per access against stride, padded and unpadded, one panel per host",
               "accent": "The unpadded curve",
               "data_status": "PENDING"
@@ -441,13 +608,29 @@
               "shows": "The inner loop of columns with the padded row type"
             }
           ],
-          "primary_sources": ["intel-sdm", "intel-opt", "arm-arm", "apple-cpu-opt", "lam-1991", "bakhvalov-2024", "slotin-hpc"],
-          "opinions": ["cache-32k-was-a-page-size", "cache-power-of-two"],
+          "primary_sources": [
+            "intel-sdm",
+            "intel-opt",
+            "arm-arm",
+            "apple-cpu-opt",
+            "lam-1991",
+            "bakhvalov-2024",
+            "slotin-hpc"
+          ],
+          "opinions": [
+            "cache-32k-was-a-page-size",
+            "cache-power-of-two"
+          ],
           "v1_source_mapping": {
-            "sections": ["3.2.3"],
+            "sections": [
+              "3.2.3"
+            ],
             "v1_words": 219,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-cache-hierarchy-2026", "wikipedia-cache-placement-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-cache-hierarchy-2026",
+              "wikipedia-cache-placement-2026"
+            ]
           },
           "verify_before_use": [
             "L1d associativity of host_a, which Apple does not state in the material reviewed",
@@ -472,7 +655,9 @@
             "When streaming loses: the next reader wants the data in cache"
           ],
           "skeptical_question": "If streaming stores save a third of the traffic, why does memcpy not always use them?",
-          "benchmarks": ["b4-copy-bandwidth"],
+          "benchmarks": [
+            "b4-copy-bandwidth"
+          ],
           "figures": [
             {
               "id": "plt-copy-bandwidth",
@@ -480,7 +665,10 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b4-copy-bandwidth",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "Copy bandwidth against buffer size, one panel per host: scalar loop, memcpy and streaming stores on both, REP MOVSB on host_b",
               "accent": "Streaming stores past the L3 boundary",
               "data_status": "PENDING"
@@ -502,15 +690,33 @@
               "shows": "The streaming-store loop with its closing fence"
             }
           ],
-          "primary_sources": ["intel-sdm", "intel-opt", "amd-sog-zen4", "arm-arm", "glibc-cacheinfo", "slotin-hpc"],
-          "opinions": ["cache-trust-memcpy"],
+          "primary_sources": [
+            "intel-sdm",
+            "intel-opt",
+            "amd-sog-zen4",
+            "arm-arm",
+            "glibc-cacheinfo",
+            "slotin-hpc"
+          ],
+          "opinions": [
+            "cache-trust-memcpy"
+          ],
           "v1_source_mapping": {
-            "sections": ["3.3", "3.3.1", "3.3.2"],
+            "sections": [
+              "3.3",
+              "3.3.1",
+              "3.3.2"
+            ],
             "v1_words": 330,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-cache-placement-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-cache-placement-2026"
+            ]
           },
-          "verify_before_use": ["CPUID bits and stated behavior of ERMS and FSRM", "Arm DC ZVA and STNP semantics, and the DC ZVA block size that DCZID_EL0 reports on host_a"]
+          "verify_before_use": [
+            "CPUID bits and stated behavior of ERMS and FSRM",
+            "Arm DC ZVA and STNP semantics, and the DC ZVA block size that DCZID_EL0 reports on host_a"
+          ]
         },
         {
           "id": "3.5",
@@ -540,15 +746,31 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["intel-opt", "amd-sog-zen4", "nagarajan-2020", "bakhvalov-2024", "slotin-hpc"],
-          "opinions": ["cache-summed-l3"],
+          "primary_sources": [
+            "intel-opt",
+            "amd-sog-zen4",
+            "nagarajan-2020",
+            "bakhvalov-2024",
+            "slotin-hpc"
+          ],
+          "opinions": [
+            "cache-summed-l3"
+          ],
           "v1_source_mapping": {
-            "sections": ["3.3.3", "3.3.4", "3.3.5"],
+            "sections": [
+              "3.3.3",
+              "3.3.4",
+              "3.3.5"
+            ],
             "v1_words": 335,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-cache-placement-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-cache-placement-2026"
+            ]
           },
-          "verify_before_use": ["Inclusion policy of the host_b L3"]
+          "verify_before_use": [
+            "Inclusion policy of the host_b L3"
+          ]
         },
         {
           "id": "3.6",
@@ -568,7 +790,9 @@
             "The same law for 900,000 reads/s at 100 us (90 in flight) and for one GPU unit (63 warp loads)"
           ],
           "skeptical_question": "If the core reorders instructions, why can it not reorder a linked list?",
-          "benchmarks": ["b2-mlp-chains"],
+          "benchmarks": [
+            "b2-mlp-chains"
+          ],
           "figures": [
             {
               "id": "fig-overlapping-misses",
@@ -577,7 +801,9 @@
               "height_pt": 115,
               "shows": "Four dependent loads end to end beside four independent loads overlapped",
               "accent": "The dependency arrow that forces the wait",
-              "restyles_v1": ["fig-overlapping-misses"]
+              "restyles_v1": [
+                "fig-overlapping-misses"
+              ]
             },
             {
               "id": "plt-mlp-chains",
@@ -585,7 +811,10 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b2-mlp-chains",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "Loads per second against 1 to 32 chains, with the Little's Law line, one panel per host",
               "accent": "The measured curve where it leaves the model line",
               "data_status": "PENDING"
@@ -607,15 +836,33 @@
               "shows": "One pointer chain, then four advanced in one loop"
             }
           ],
-          "primary_sources": ["little-1961", "chou-mlp-2004", "intel-opt", "bakhvalov-2024", "slotin-hpc"],
-          "opinions": ["cache-batch-the-lookups"],
+          "primary_sources": [
+            "little-1961",
+            "chou-mlp-2004",
+            "intel-opt",
+            "bakhvalov-2024",
+            "slotin-hpc"
+          ],
+          "opinions": [
+            "cache-batch-the-lookups"
+          ],
           "v1_source_mapping": {
-            "sections": ["3.4", "3.4.1", "3.4.2", "3.4.3", "3.4.4"],
+            "sections": [
+              "3.4",
+              "3.4.1",
+              "3.4.2",
+              "3.4.3",
+              "3.4.4"
+            ],
             "v1_words": 565,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-prefetch-mlp-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-prefetch-mlp-2026"
+            ]
           },
-          "verify_before_use": ["Miss-slot and window sizes for each host core type"]
+          "verify_before_use": [
+            "Miss-slot and window sizes for each host core type"
+          ]
         }
       ]
     },
@@ -626,7 +873,10 @@
       "is_new": false,
       "target_words": 4300,
       "est_pages": 6.0,
-      "brief_pages": [7, 8],
+      "brief_pages": [
+        7,
+        8
+      ],
       "leaves": [
         {
           "id": "4.1",
@@ -644,13 +894,25 @@
           ],
           "benchmarks": [],
           "figures": [],
-          "primary_sources": ["intel-sdm", "linux-process-addrs", "man-pages"],
+          "primary_sources": [
+            "intel-sdm",
+            "linux-process-addrs",
+            "man-pages"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["4.0", "4.1", "4.1.1", "4.1.2", "4.1.3"],
+            "sections": [
+              "4.0",
+              "4.1",
+              "4.1.1",
+              "4.1.2",
+              "4.1.3"
+            ],
             "v1_words": 472,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-x86-page-tables-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-x86-page-tables-2026"
+            ]
           }
         },
         {
@@ -678,7 +940,9 @@
               "height_pt": 175,
               "shows": "0x7F1234606A9C through four 9-bit indices (254, 72, 419, 6) for 4 KiB pages, and through indices 0, 2033, 282 and 385 for 16 KiB pages, both ending at 0x123456A9C",
               "accent": "The last-level entry",
-              "restyles_v1": ["fig-page-walk"]
+              "restyles_v1": [
+                "fig-page-walk"
+              ]
             },
             {
               "id": "fig-pte-bits",
@@ -690,13 +954,26 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["intel-sdm", "amd-apm2", "arm-arm", "linux-pti"],
+          "primary_sources": [
+            "intel-sdm",
+            "amd-apm2",
+            "arm-arm",
+            "linux-pti"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["4.2", "4.2.1", "4.2.2", "4.2.3"],
+            "sections": [
+              "4.2",
+              "4.2.1",
+              "4.2.2",
+              "4.2.3"
+            ],
             "v1_words": 505,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-tlb-vipt-2026", "wikipedia-x86-page-tables-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-tlb-vipt-2026",
+              "wikipedia-x86-page-tables-2026"
+            ]
           }
         },
         {
@@ -715,7 +992,9 @@
             "Internal fragmentation: what a sparse 2 MiB page wastes"
           ],
           "skeptical_question": "Why not use 2 MiB pages everywhere?",
-          "benchmarks": ["b5-translation"],
+          "benchmarks": [
+            "b5-translation"
+          ],
           "figures": [
             {
               "id": "tab-tlb-reach",
@@ -723,7 +1002,9 @@
               "width": "col",
               "rows": 5,
               "shows": "Reach of 64 and 2,048 entries at 4 KiB, 16 KiB, 64 KiB and 2 MiB",
-              "restyles_v1": ["tab-tlb-reach"]
+              "restyles_v1": [
+                "tab-tlb-reach"
+              ]
             },
             {
               "id": "plt-translation",
@@ -731,7 +1012,10 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b5-translation",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "ns per random access against working set for each page size, one panel per host",
               "accent": "64 KiB mTHP",
               "data_status": "PENDING"
@@ -745,15 +1029,37 @@
               "shows": "Asking for a page size with madvise, and reading back what the kernel gave"
             }
           ],
-          "primary_sources": ["intel-opt", "arm-arm", "linux-thp", "amd-sog-zen4", "amd-sog-zen5", "solomon-pte-2023", "bakhvalov-2024"],
-          "opinions": ["vm-thp-always", "vm-mthp-is-fault-batching"],
+          "primary_sources": [
+            "intel-opt",
+            "arm-arm",
+            "linux-thp",
+            "amd-sog-zen4",
+            "amd-sog-zen5",
+            "solomon-pte-2023",
+            "bakhvalov-2024"
+          ],
+          "opinions": [
+            "vm-thp-always",
+            "vm-mthp-is-fault-batching"
+          ],
           "v1_source_mapping": {
-            "sections": ["4.3", "4.3.1", "4.3.2", "4.3.3", "4.3.4"],
+            "sections": [
+              "4.3",
+              "4.3.1",
+              "4.3.2",
+              "4.3.3",
+              "4.3.4"
+            ],
             "v1_words": 668,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-tlb-vipt-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-tlb-vipt-2026"
+            ]
           },
-          "verify_before_use": ["TLB entry counts per host", "Whether each core merges contiguous entries, and under which conditions"]
+          "verify_before_use": [
+            "TLB entry counts per host",
+            "Whether each core merges contiguous entries, and under which conditions"
+          ]
         },
         {
           "id": "4.4",
@@ -780,16 +1086,29 @@
               "height_pt": 135,
               "shows": "The L1 set read and the TLB lookup start together and meet at the tag compare",
               "accent": "The physical tag compare",
-              "restyles_v1": ["fig-parallel-lookup"]
+              "restyles_v1": [
+                "fig-parallel-lookup"
+              ]
             }
           ],
-          "primary_sources": ["intel-sdm", "amd-apm2", "arm-arm", "linux-pti"],
+          "primary_sources": [
+            "intel-sdm",
+            "amd-apm2",
+            "arm-arm",
+            "linux-pti"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["4.4", "4.4.1", "4.4.2"],
+            "sections": [
+              "4.4",
+              "4.4.1",
+              "4.4.2"
+            ],
             "v1_words": 173,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-tlb-vipt-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-tlb-vipt-2026"
+            ]
           }
         },
         {
@@ -820,15 +1139,31 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["intel-sdm", "amd-apm2", "arm-arm", "linux-process-addrs", "kumar-latr-2018", "linux-invlpgb-v14", "linux-dma-api", "amd-iommu-spec"],
+          "primary_sources": [
+            "intel-sdm",
+            "amd-apm2",
+            "arm-arm",
+            "linux-process-addrs",
+            "kumar-latr-2018",
+            "linux-invlpgb-v14",
+            "linux-dma-api",
+            "amd-iommu-spec"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["4.4.3", "4.4.4"],
+            "sections": [
+              "4.4.3",
+              "4.4.4"
+            ],
             "v1_words": 304,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-tlb-vipt-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-tlb-vipt-2026"
+            ]
           },
-          "verify_before_use": ["AMD INVLPGB availability and Linux support on the kernel cited"]
+          "verify_before_use": [
+            "AMD INVLPGB availability and Linux support on the kernel cited"
+          ]
         }
       ]
     },
@@ -839,7 +1174,10 @@
       "is_new": true,
       "target_words": 3800,
       "est_pages": 5.6,
-      "brief_pages": [7, 8],
+      "brief_pages": [
+        7,
+        8
+      ],
       "leaves": [
         {
           "id": "5.1",
@@ -857,7 +1195,9 @@
             "Code footprint as a working set, with the same staircase reading as in Chapter 3"
           ],
           "skeptical_question": "Does the core not simply fetch the next line early, as it does for data?",
-          "benchmarks": ["b9-frontend-footprint"],
+          "benchmarks": [
+            "b9-frontend-footprint"
+          ],
           "figures": [
             {
               "id": "fig-frontend-path",
@@ -874,16 +1214,32 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b9-frontend-footprint",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "Cycles per instruction against code footprint, one panel per host, with op-cache, L1i and L2 sizes marked",
               "accent": "The step at the L1i capacity",
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["intel-opt", "amd-sog-zen4", "amd-sog-zen5", "apple-cpu-opt", "bakhvalov-2024"],
+          "primary_sources": [
+            "intel-opt",
+            "amd-sog-zen4",
+            "amd-sog-zen5",
+            "apple-cpu-opt",
+            "bakhvalov-2024"
+          ],
           "opinions": [],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Op-cache capacity and fetch width per host core type"]
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Op-cache capacity and fetch width per host core type"
+          ]
         },
         {
           "id": "5.2",
@@ -901,7 +1257,9 @@
             "Fewer, straighter branches: fall-through on the common path"
           ],
           "skeptical_question": "Why does a direct jump, whose target is in the instruction, need a predictor?",
-          "benchmarks": ["b10-btb-density"],
+          "benchmarks": [
+            "b10-btb-density"
+          ],
           "figures": [
             {
               "id": "plt-btb-density",
@@ -909,7 +1267,10 @@
               "width": "col",
               "height_pt": 140,
               "benchmark": "b10-btb-density",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "Cycles per taken branch against the number of live branches at three spacings",
               "accent": "The 16-byte spacing",
               "data_status": "PENDING"
@@ -923,10 +1284,21 @@
               "shows": "The benchmark's chain of taken jumps at 16-byte spacing"
             }
           ],
-          "primary_sources": ["intel-opt", "amd-sog-zen4", "bakhvalov-2024"],
+          "primary_sources": [
+            "intel-opt",
+            "amd-sog-zen4",
+            "bakhvalov-2024"
+          ],
           "opinions": [],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["BTB level sizes per host core type"]
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "BTB level sizes per host core type"
+          ]
         },
         {
           "id": "5.3",
@@ -934,7 +1306,7 @@
           "title": "Instruction translation, huge-page text, and shared-library calls",
           "tier": 2,
           "target_words": 800,
-          "est_pages": 1.00,
+          "est_pages": 1.0,
           "structure": "four_beat",
           "friction": "A 64 MiB program image needs 16,384 translations at 4 KiB. A 256-entry instruction TLB reaches 1 MiB of it.",
           "must_cover": [
@@ -944,7 +1316,9 @@
             "-fno-plt, eager binding and static linking, each with its cost"
           ],
           "skeptical_question": "Is one extra jump per library call worth caring about?",
-          "benchmarks": ["b9-frontend-footprint"],
+          "benchmarks": [
+            "b9-frontend-footprint"
+          ],
           "figures": [
             {
               "id": "lst-plt-call",
@@ -955,10 +1329,26 @@
               "shows": "One call through a PLT stub and a GOT load, beside a direct call"
             }
           ],
-          "primary_sources": ["linux-thp", "sysv-abi", "intel-opt", "panchenko-bolt-2019", "kanev-2015"],
-          "opinions": ["fe-layers-have-a-footprint"],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Kernel options for huge-page text on the tested kernel", "Instruction TLB size of the tested cores"]
+          "primary_sources": [
+            "linux-thp",
+            "sysv-abi",
+            "intel-opt",
+            "panchenko-bolt-2019",
+            "kanev-2015"
+          ],
+          "opinions": [
+            "fe-layers-have-a-footprint"
+          ],
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Kernel options for huge-page text on the tested kernel",
+            "Instruction TLB size of the tested cores"
+          ]
         },
         {
           "id": "5.4",
@@ -976,7 +1366,9 @@
             "Reading Frontend-Bound: latency points at misses, bandwidth points at decode"
           ],
           "skeptical_question": "Why not mark the hot functions always_inline and skip the profile?",
-          "benchmarks": ["b11-code-layout-stages"],
+          "benchmarks": [
+            "b11-code-layout-stages"
+          ],
           "figures": [
             {
               "id": "fig-hot-cold-layout",
@@ -1016,10 +1408,25 @@
               "shows": "The lookup hot path before and after the cold block moves out"
             }
           ],
-          "primary_sources": ["llvm-pgo", "llvm-thinlto", "panchenko-bolt-2019", "yasin-2014", "bakhvalov-2024"],
-          "opinions": ["fe-profile-before-inlining"],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Published BOLT speedups, quoted from the paper with their baselines"]
+          "primary_sources": [
+            "llvm-pgo",
+            "llvm-thinlto",
+            "panchenko-bolt-2019",
+            "yasin-2014",
+            "bakhvalov-2024"
+          ],
+          "opinions": [
+            "fe-profile-before-inlining"
+          ],
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Published BOLT speedups, quoted from the paper with their baselines"
+          ]
         }
       ]
     },
@@ -1030,7 +1437,10 @@
       "is_new": false,
       "target_words": 5200,
       "est_pages": 7.9,
-      "brief_pages": [9, 10],
+      "brief_pages": [
+        9,
+        10
+      ],
       "leaves": [
         {
           "id": "6.1",
@@ -1038,7 +1448,7 @@
           "title": "Coherence states, directories, and modified-line handoffs",
           "tier": 1,
           "target_words": 1200,
-          "est_pages": 1.80,
+          "est_pages": 1.8,
           "structure": "four_beat",
           "friction": "The line is on the chip, one core away, and reading it still costs 80 to 280 cycles.",
           "must_cover": [
@@ -1048,7 +1458,9 @@
             "Same-cluster, cross-cluster and cross-socket distance"
           ],
           "skeptical_question": "Why not broadcast every miss to every core?",
-          "benchmarks": ["b12-handoff-latency"],
+          "benchmarks": [
+            "b12-handoff-latency"
+          ],
           "figures": [
             {
               "id": "fig-directory-handoff",
@@ -1057,7 +1469,9 @@
               "height_pt": 150,
               "shows": "A read miss reaches the home L3 slice, the directory names the owner, and the owner's L2 sends the line",
               "accent": "The transfer out of the owner's L2",
-              "restyles_v1": ["fig-mesi"]
+              "restyles_v1": [
+                "fig-mesi"
+              ]
             },
             {
               "id": "tab-handoff-matrix",
@@ -1078,15 +1492,35 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["nagarajan-2020", "intel-sdm", "intel-opt", "intel-qpi", "intel-xeon-cha", "intel-handoff-2024", "amd-apm2", "mckenney-perfbook", "wrenger-m1-2024"],
+          "primary_sources": [
+            "nagarajan-2020",
+            "intel-sdm",
+            "intel-opt",
+            "intel-qpi",
+            "intel-xeon-cha",
+            "intel-handoff-2024",
+            "amd-apm2",
+            "mckenney-perfbook",
+            "wrenger-m1-2024"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["5.0", "5.1", "5.1.1", "5.1.2", "5.1.3"],
+            "sections": [
+              "5.0",
+              "5.1",
+              "5.1.1",
+              "5.1.2",
+              "5.1.3"
+            ],
             "v1_words": 562,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-coherence-moesi-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-coherence-moesi-2026"
+            ]
           },
-          "verify_before_use": ["Directory organization per vendor manual"]
+          "verify_before_use": [
+            "Directory organization per vendor manual"
+          ]
         },
         {
           "id": "6.2",
@@ -1104,7 +1538,9 @@
             "Sharding and batching, and the accuracy a reader gives up"
           ],
           "skeptical_question": "Lock-free code has no lock. Why does it still queue?",
-          "benchmarks": ["b6-line-pingpong"],
+          "benchmarks": [
+            "b6-line-pingpong"
+          ],
           "figures": [
             {
               "id": "fig-packed-padded",
@@ -1113,7 +1549,9 @@
               "height_pt": 90,
               "shows": "struct packed and struct padded over 128 bytes of address space",
               "accent": "The two counters on one line",
-              "restyles_v1": ["fig-false-sharing"]
+              "restyles_v1": [
+                "fig-false-sharing"
+              ]
             },
             {
               "id": "plt-false-sharing",
@@ -1121,7 +1559,10 @@
               "width": "full",
               "height_pt": 175,
               "benchmark": "b6-line-pingpong",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "Increments per second per thread against counter spacing, one panel per host",
               "accent": "64-byte spacing",
               "data_status": "PENDING"
@@ -1132,7 +1573,10 @@
               "width": "full",
               "height_pt": 175,
               "benchmark": "b6-line-pingpong",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "Total increments per second against threads: one atomic, sharded counters, batched counters",
               "accent": "The single shared atomic",
               "data_status": "PENDING"
@@ -1154,13 +1598,33 @@
               "shows": "One atomic increment on each architecture"
             }
           ],
-          "primary_sources": ["intel-opt", "intel-opt-v2", "arm-arm", "apple-cpu-opt", "apple-m1-cache-2022", "wrenger-m1-2024", "crossbeam-cachepadded", "mckenney-perfbook", "bakhvalov-2024"],
-          "opinions": ["mc-pad-to-128", "mc-lock-free-still-contends"],
+          "primary_sources": [
+            "intel-opt",
+            "intel-opt-v2",
+            "arm-arm",
+            "apple-cpu-opt",
+            "apple-m1-cache-2022",
+            "wrenger-m1-2024",
+            "crossbeam-cachepadded",
+            "mckenney-perfbook",
+            "bakhvalov-2024"
+          ],
+          "opinions": [
+            "mc-pad-to-128",
+            "mc-lock-free-still-contends"
+          ],
           "v1_source_mapping": {
-            "sections": ["5.2", "5.2.1", "5.2.2", "5.2.3"],
+            "sections": [
+              "5.2",
+              "5.2.1",
+              "5.2.2",
+              "5.2.3"
+            ],
             "v1_words": 526,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-false-sharing-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-false-sharing-2026"
+            ]
           },
           "verify_before_use": [
             "Adjacent-line prefetch description in the Intel manual",
@@ -1183,7 +1647,9 @@
             "Why a program can pass every x86-64 test and fail on a laptop"
           ],
           "skeptical_question": "Would it not be simpler to make every core sequentially consistent?",
-          "benchmarks": ["b13-store-buffer-litmus"],
+          "benchmarks": [
+            "b13-store-buffer-litmus"
+          ],
           "figures": [
             {
               "id": "fig-store-buffer",
@@ -1192,7 +1658,9 @@
               "height_pt": 130,
               "shows": "Two cores, two store buffers, and the two loads that both read zero",
               "accent": "The store still waiting in its buffer",
-              "restyles_v1": ["fig-store-buffer"]
+              "restyles_v1": [
+                "fig-store-buffer"
+              ]
             },
             {
               "id": "tab-litmus",
@@ -1213,13 +1681,28 @@
               "shows": "The store-buffering test with relaxed atomics"
             }
           ],
-          "primary_sources": ["sewell-tso-2010", "pulte-arm-2018", "intel-sdm", "arm-arm", "mckenney-perfbook"],
-          "opinions": ["mc-volatile"],
+          "primary_sources": [
+            "sewell-tso-2010",
+            "pulte-arm-2018",
+            "intel-sdm",
+            "arm-arm",
+            "mckenney-perfbook"
+          ],
+          "opinions": [
+            "mc-volatile"
+          ],
           "v1_source_mapping": {
-            "sections": ["5.3", "5.3.1", "5.3.2", "5.3.3"],
+            "sections": [
+              "5.3",
+              "5.3.1",
+              "5.3.2",
+              "5.3.3"
+            ],
             "v1_words": 386,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-coherence-moesi-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-coherence-moesi-2026"
+            ]
           }
         },
         {
@@ -1238,7 +1721,9 @@
             "C11 leaves a data race undefined, so the compiler is a second source of reordering"
           ],
           "skeptical_question": "If x86-64 needs no special instruction, why write the ordering at all?",
-          "benchmarks": ["b13-store-buffer-litmus"],
+          "benchmarks": [
+            "b13-store-buffer-litmus"
+          ],
           "figures": [
             {
               "id": "lst-offer-asm-x86",
@@ -1257,15 +1742,30 @@
               "shows": "offer compiled at -O3: LDAPR or LDAR, then STLR"
             }
           ],
-          "primary_sources": ["c11-n1570", "intel-sdm", "arm-arm", "arm-rcpc-codegen", "c11-mappings", "mckenney-perfbook"],
-          "opinions": ["mc-name-the-pairing"],
+          "primary_sources": [
+            "c11-n1570",
+            "intel-sdm",
+            "arm-arm",
+            "arm-rcpc-codegen",
+            "c11-mappings",
+            "mckenney-perfbook"
+          ],
+          "opinions": [
+            "mc-name-the-pairing"
+          ],
           "v1_source_mapping": {
-            "sections": ["5.3.4"],
+            "sections": [
+              "5.3.4"
+            ],
             "v1_words": 357,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-coherence-moesi-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-coherence-moesi-2026"
+            ]
           },
-          "verify_before_use": ["Compiler version and flags for each listing, taken from the capture"]
+          "verify_before_use": [
+            "Compiler version and flags for each listing, taken from the capture"
+          ]
         },
         {
           "id": "6.5",
@@ -1291,7 +1791,9 @@
               "width": "col",
               "rows": 5,
               "shows": "Local, remote and CXL latency and bandwidth, each with its source",
-              "restyles_v1": ["tab-numa-latency"]
+              "restyles_v1": [
+                "tab-numa-latency"
+              ]
             },
             {
               "id": "lst-first-touch",
@@ -1302,15 +1804,35 @@
               "shows": "Parallel initialization with the same partition as the scan"
             }
           ],
-          "primary_sources": ["liu-cxl-2024", "linux-numa", "linux-numa-balancing", "intel-14700k", "bakhvalov-2024", "man-pages", "cxl-spec"],
-          "opinions": ["mc-first-touch", "mc-equal-chunks-on-hybrid"],
+          "primary_sources": [
+            "liu-cxl-2024",
+            "linux-numa",
+            "linux-numa-balancing",
+            "intel-14700k",
+            "bakhvalov-2024",
+            "man-pages",
+            "cxl-spec"
+          ],
+          "opinions": [
+            "mc-first-touch",
+            "mc-equal-chunks-on-hybrid"
+          ],
           "v1_source_mapping": {
-            "sections": ["5.4", "5.4.1", "5.4.2", "5.4.3"],
+            "sections": [
+              "5.4",
+              "5.4.1",
+              "5.4.2",
+              "5.4.3"
+            ],
             "v1_words": 641,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-numa-cxl-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-numa-cxl-2026"
+            ]
           },
-          "verify_before_use": ["Latency and bandwidth ranges in Liu et al., with device and test conditions"]
+          "verify_before_use": [
+            "Latency and bandwidth ranges in Liu et al., with device and test conditions"
+          ]
         }
       ]
     },
@@ -1321,7 +1843,10 @@
       "is_new": false,
       "target_words": 4700,
       "est_pages": 6.8,
-      "brief_pages": [8, 9],
+      "brief_pages": [
+        8,
+        9
+      ],
       "leaves": [
         {
           "id": "7.1",
@@ -1339,7 +1864,9 @@
             "MAP_POPULATE and a parallel first write"
           ],
           "skeptical_question": "Why does the kernel not hand out frames at allocation time?",
-          "benchmarks": ["b5-translation"],
+          "benchmarks": [
+            "b5-translation"
+          ],
           "figures": [
             {
               "id": "fig-fault-path",
@@ -1348,7 +1875,9 @@
               "height_pt": 140,
               "shows": "A first write: fault, frame allocation, zeroing, page-table update, retry",
               "accent": "The zeroing step",
-              "restyles_v1": ["fig-fault-path"]
+              "restyles_v1": [
+                "fig-fault-path"
+              ]
             },
             {
               "id": "tab-fault-costs",
@@ -1356,18 +1885,32 @@
               "width": "col",
               "rows": 5,
               "shows": "Faults and time to first-touch 1 GiB at each page size",
-              "restyles_v1": ["tab-fault-costs"],
+              "restyles_v1": [
+                "tab-fault-costs"
+              ],
               "benchmark": "b5-translation",
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["linux-thp", "linux-process-addrs", "linux-page-cache", "linux-src-7-4", "man-pages"],
+          "primary_sources": [
+            "linux-thp",
+            "linux-process-addrs",
+            "linux-page-cache",
+            "linux-src-7-4",
+            "man-pages"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["6.0", "6.1", "6.1.1"],
+            "sections": [
+              "6.0",
+              "6.1",
+              "6.1.1"
+            ],
             "v1_words": 381,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-demand-paging-faults-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-demand-paging-faults-2026"
+            ]
           }
         },
         {
@@ -1376,7 +1919,7 @@
           "title": "The page cache and the collapse of mapped files",
           "tier": 1,
           "target_words": 1200,
-          "est_pages": 1.70,
+          "est_pages": 1.7,
           "structure": "four_beat",
           "friction": "A published test scanned a mapped file larger than memory. It ran well for about 27 seconds, then throughput collapsed once the page cache filled.",
           "must_cover": [
@@ -1387,7 +1930,9 @@
             "Read-mostly files that stay resident, where mmap is a good choice"
           ],
           "skeptical_question": "If mmap avoids a system call and a copy, why does it lose?",
-          "benchmarks": ["b7-storage-boundary"],
+          "benchmarks": [
+            "b7-storage-boundary"
+          ],
           "figures": [
             {
               "id": "fig-mapped-read",
@@ -1396,7 +1941,9 @@
               "height_pt": 140,
               "shows": "The path of a mapped read and of a pread through the page cache, with the three shared bottlenecks marked",
               "accent": "The shootdown on eviction",
-              "restyles_v1": ["fig-file-reads"]
+              "restyles_v1": [
+                "fig-file-reads"
+              ]
             },
             {
               "id": "cap-tlb-irq",
@@ -1409,15 +1956,33 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["crotty-2022", "linux-process-addrs", "linux-page-cache", "linux-mglru", "linux-src-7-4", "man-pages"],
-          "opinions": ["os-mmap-trap"],
+          "primary_sources": [
+            "crotty-2022",
+            "linux-process-addrs",
+            "linux-page-cache",
+            "linux-mglru",
+            "linux-src-7-4",
+            "man-pages"
+          ],
+          "opinions": [
+            "os-mmap-trap"
+          ],
           "v1_source_mapping": {
-            "sections": ["6.2", "6.2.1", "6.2.2"],
+            "sections": [
+              "6.2",
+              "6.2.1",
+              "6.2.2"
+            ],
             "v1_words": 608,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-io-uring-nvme-dma-2026", "wikipedia-page-cache-mapped-files-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-io-uring-nvme-dma-2026",
+              "wikipedia-page-cache-mapped-files-2026"
+            ]
           },
-          "verify_before_use": ["Every number from Crotty et al. with its hardware and kernel version"]
+          "verify_before_use": [
+            "Every number from Crotty et al. with its hardware and kernel version"
+          ]
         },
         {
           "id": "7.3",
@@ -1436,7 +2001,9 @@
             "Tail latency rises before throughput stops rising"
           ],
           "skeptical_question": "Why not use 90 threads that each call pread?",
-          "benchmarks": ["b7-storage-boundary"],
+          "benchmarks": [
+            "b7-storage-boundary"
+          ],
           "figures": [
             {
               "id": "fig-uring-rings",
@@ -1453,7 +2020,9 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b7-storage-boundary",
-              "hosts": ["host_b"],
+              "hosts": [
+                "host_b"
+              ],
               "shows": "Random reads per second and p99 against queue depth for pread, mmap and io_uring; 8 GiB file under a 2 GiB cgroup limit",
               "accent": "io_uring with registered buffers",
               "data_status": "PENDING"
@@ -1467,13 +2036,28 @@
               "shows": "Registering buffers, filling the queue, reaping completions"
             }
           ],
-          "primary_sources": ["man-iouring", "axboe-2019", "axboe-buffer-limit-2026", "linux-pin-pages", "linux-src-7-4", "man-pages", "crotty-2022"],
-          "opinions": ["os-register-the-buffers"],
+          "primary_sources": [
+            "man-iouring",
+            "axboe-2019",
+            "axboe-buffer-limit-2026",
+            "linux-pin-pages",
+            "linux-src-7-4",
+            "man-pages",
+            "crotty-2022"
+          ],
+          "opinions": [
+            "os-register-the-buffers"
+          ],
           "v1_source_mapping": {
-            "sections": ["6.2.3"],
+            "sections": [
+              "6.2.3"
+            ],
             "v1_words": 276,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-io-uring-nvme-dma-2026", "wikipedia-page-cache-mapped-files-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-io-uring-nvme-dma-2026",
+              "wikipedia-page-cache-mapped-files-2026"
+            ]
           }
         },
         {
@@ -1503,15 +2087,31 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["linux-mglru", "linux-mglru-design", "linux-mm-concepts", "linux-thp", "linux-zram", "linux-zswap", "linux-src-7-4"],
+          "primary_sources": [
+            "linux-mglru",
+            "linux-mglru-design",
+            "linux-mm-concepts",
+            "linux-thp",
+            "linux-zram",
+            "linux-zswap",
+            "linux-src-7-4"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["6.3", "6.3.1", "6.3.2"],
+            "sections": [
+              "6.3",
+              "6.3.1",
+              "6.3.2"
+            ],
             "v1_words": 368,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-memory-pressure-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-memory-pressure-2026"
+            ]
           },
-          "verify_before_use": ["Default state of MGLRU and mTHP on the kernel cited"]
+          "verify_before_use": [
+            "Default state of MGLRU and mTHP on the kernel cited"
+          ]
         },
         {
           "id": "7.5",
@@ -1538,7 +2138,9 @@
               "height_pt": 110,
               "shows": "memory.high and memory.max on one usage axis, with file cache and anonymous memory",
               "accent": "The band where tasks are throttled",
-              "restyles_v1": ["fig-group-limits"]
+              "restyles_v1": [
+                "fig-group-limits"
+              ]
             },
             {
               "id": "cap-psi",
@@ -1551,13 +2153,23 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["linux-cgroup2", "linux-psi", "linux-src-7-4"],
-          "opinions": ["os-memory-current"],
+          "primary_sources": [
+            "linux-cgroup2",
+            "linux-psi",
+            "linux-src-7-4"
+          ],
+          "opinions": [
+            "os-memory-current"
+          ],
           "v1_source_mapping": {
-            "sections": ["6.3.3"],
+            "sections": [
+              "6.3.3"
+            ],
             "v1_words": 264,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-memory-pressure-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-memory-pressure-2026"
+            ]
           }
         }
       ]
@@ -1569,7 +2181,10 @@
       "is_new": false,
       "target_words": 4200,
       "est_pages": 6.1,
-      "brief_pages": [8, 9],
+      "brief_pages": [
+        8,
+        9
+      ],
       "leaves": [
         {
           "id": "8.1",
@@ -1597,7 +2212,9 @@
               "height_pt": 125,
               "shows": "One compute unit issuing from ready warps while others wait on HBM",
               "accent": "The waiting warps",
-              "restyles_v1": ["fig-warp-issue"]
+              "restyles_v1": [
+                "fig-warp-issue"
+              ]
             },
             {
               "id": "tab-occupancy",
@@ -1608,15 +2225,32 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["nvidia-cuda", "nvidia-smem-spill", "nvidia-rtx-blackwell", "amd-rocm", "austin-2025", "little-1961"],
-          "opinions": ["gpu-fuse-until-registers"],
+          "primary_sources": [
+            "nvidia-cuda",
+            "nvidia-smem-spill",
+            "nvidia-rtx-blackwell",
+            "amd-rocm",
+            "austin-2025",
+            "little-1961"
+          ],
+          "opinions": [
+            "gpu-fuse-until-registers"
+          ],
           "v1_source_mapping": {
-            "sections": ["7.0", "7.1", "7.1.1"],
+            "sections": [
+              "7.0",
+              "7.1",
+              "7.1.1"
+            ],
             "v1_words": 489,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-simt-roofline-scratchpad-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-simt-roofline-scratchpad-2026"
+            ]
           },
-          "verify_before_use": ["Register-file and warp limits for the RTX 5070 Ti from the vendor document"]
+          "verify_before_use": [
+            "Register-file and warp limits for the RTX 5070 Ti from the vendor document"
+          ]
         },
         {
           "id": "8.2",
@@ -1635,7 +2269,9 @@
             "The scratchpad column problem as the bank version of the set conflicts in Chapter 3"
           ],
           "skeptical_question": "Why not fetch only the four bytes each lane asked for?",
-          "benchmarks": ["b8-gpu-memory"],
+          "benchmarks": [
+            "b8-gpu-memory"
+          ],
           "figures": [
             {
               "id": "tab-accelerator-storage",
@@ -1643,7 +2279,9 @@
               "width": "col",
               "rows": 5,
               "shows": "Registers, scratchpad, L2 and HBM in the reference GPU: size, latency, bandwidth",
-              "restyles_v1": ["tab-accelerator-storage"]
+              "restyles_v1": [
+                "tab-accelerator-storage"
+              ]
             },
             {
               "id": "fig-coalescing",
@@ -1652,7 +2290,9 @@
               "height_pt": 120,
               "shows": "32 lanes reading 128 contiguous bytes, and 32 lanes reading one float from each of 32 sectors",
               "accent": "The 28 unused bytes in each sector",
-              "restyles_v1": ["fig-warp-coalescing"]
+              "restyles_v1": [
+                "fig-warp-coalescing"
+              ]
             },
             {
               "id": "plt-coalescing",
@@ -1660,21 +2300,38 @@
               "width": "col",
               "height_pt": 150,
               "benchmark": "b8-gpu-memory",
-              "hosts": ["host_b"],
+              "hosts": [
+                "host_b"
+              ],
               "shows": "Useful bandwidth against stride from 4 to 128 bytes",
               "accent": "The 32-byte sector boundary",
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["nvidia-cuda", "nvidia-cuda-bpg", "nvidia-nsight", "amd-rocm", "luo-hopper-2025"],
+          "primary_sources": [
+            "nvidia-cuda",
+            "nvidia-cuda-bpg",
+            "nvidia-nsight",
+            "amd-rocm",
+            "luo-hopper-2025"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["7.2", "7.2.1", "7.2.2"],
+            "sections": [
+              "7.2",
+              "7.2.1",
+              "7.2.2"
+            ],
             "v1_words": 546,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-hbm-interconnects-2026", "wikipedia-simt-roofline-scratchpad-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-hbm-interconnects-2026",
+              "wikipedia-simt-roofline-scratchpad-2026"
+            ]
           },
-          "verify_before_use": ["Sector size and scratchpad bank mapping in the vendor document"]
+          "verify_before_use": [
+            "Sector size and scratchpad bank mapping in the vendor document"
+          ]
         },
         {
           "id": "8.3",
@@ -1692,7 +2349,9 @@
             "Measured ceilings replace data-sheet peaks on the plotted roofline"
           ],
           "skeptical_question": "Does a kernel under the slope need optimizing at all?",
-          "benchmarks": ["b8-gpu-memory"],
+          "benchmarks": [
+            "b8-gpu-memory"
+          ],
           "figures": [
             {
               "id": "plt-gpu-roofline",
@@ -1700,19 +2359,37 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b8-gpu-memory",
-              "hosts": ["host_b"],
+              "hosts": [
+                "host_b"
+              ],
               "shows": "Operations per second against operations per byte: measured ceilings and three kernels",
               "accent": "The bandwidth slope",
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["williams-2009", "austin-2025", "nvidia-cuda", "nvidia-h100", "nvidia-h200", "nvidia-a100", "micron-hbm3e", "luo-hopper-2025", "jesd238"],
+          "primary_sources": [
+            "williams-2009",
+            "austin-2025",
+            "nvidia-cuda",
+            "nvidia-h100",
+            "nvidia-h200",
+            "nvidia-a100",
+            "micron-hbm3e",
+            "luo-hopper-2025",
+            "jesd238"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["7.3", "7.3.1"],
+            "sections": [
+              "7.3",
+              "7.3.1"
+            ],
             "v1_words": 554,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-hbm-interconnects-2026", "wikipedia-simt-roofline-scratchpad-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-hbm-interconnects-2026",
+              "wikipedia-simt-roofline-scratchpad-2026"
+            ]
           }
         },
         {
@@ -1732,7 +2409,9 @@
             "Counting how often the GPU rereads each byte decides between the two"
           ],
           "skeptical_question": "If unified memory needs no copy, why build discrete cards?",
-          "benchmarks": ["b8-gpu-memory"],
+          "benchmarks": [
+            "b8-gpu-memory"
+          ],
           "figures": [
             {
               "id": "plt-uma-pcie",
@@ -1740,7 +2419,10 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b8-gpu-memory",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "Left: CPU and GPU bandwidth on host_a, alone and together. Right: pageable and pinned transfer rate on host_b against size",
               "accent": "The contended curve and the pageable curve, one per panel",
               "data_status": "PENDING"
@@ -1755,13 +2437,32 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["nvidia-cuda", "nvidia-cuda-bpg", "nvidia-cuda-runtime", "nvidia-hopper-depth", "nvidia-rtx-blackwell", "neugebauer-2018", "schieffer-2024", "apple-metal", "apple-m3-pro-specs", "apple-cpu-opt", "austin-2025"],
-          "opinions": ["gpu-unified-vs-discrete"],
+          "primary_sources": [
+            "nvidia-cuda",
+            "nvidia-cuda-bpg",
+            "nvidia-cuda-runtime",
+            "nvidia-hopper-depth",
+            "nvidia-rtx-blackwell",
+            "neugebauer-2018",
+            "schieffer-2024",
+            "apple-metal",
+            "apple-m3-pro-specs",
+            "apple-cpu-opt",
+            "austin-2025"
+          ],
+          "opinions": [
+            "gpu-unified-vs-discrete"
+          ],
           "v1_source_mapping": {
-            "sections": ["7.3.2"],
+            "sections": [
+              "7.3.2"
+            ],
             "v1_words": 372,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-hbm-interconnects-2026", "wikipedia-simt-roofline-scratchpad-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-hbm-interconnects-2026",
+              "wikipedia-simt-roofline-scratchpad-2026"
+            ]
           },
           "verify_before_use": [
             "PCIe generation and lane width of the host_b slot",
@@ -1777,7 +2478,10 @@
       "is_new": true,
       "target_words": 3900,
       "est_pages": 5.6,
-      "brief_pages": [7, 8],
+      "brief_pages": [
+        7,
+        8
+      ],
       "leaves": [
         {
           "id": "9.1",
@@ -1795,7 +2499,9 @@
             "The three repairs: a local variable, a no-alias promise, or a runtime overlap check"
           ],
           "skeptical_question": "Can the compiler not check whether the pointers overlap?",
-          "benchmarks": ["b14-vectorize-aliasing"],
+          "benchmarks": [
+            "b14-vectorize-aliasing"
+          ],
           "figures": [
             {
               "id": "lst-column-sum-c",
@@ -1814,10 +2520,21 @@
               "shows": "The same loop at -O3 with a load and a store of *total on every iteration"
             }
           ],
-          "primary_sources": ["c11-n1570", "memarian-2019", "llvm-vectorizers"],
+          "primary_sources": [
+            "c11-n1570",
+            "memarian-2019",
+            "llvm-vectorizers"
+          ],
           "opinions": [],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Exact assembly from the pinned compiler versions"]
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Exact assembly from the pinned compiler versions"
+          ]
         },
         {
           "id": "9.2",
@@ -1825,7 +2542,7 @@
           "title": "restrict, &mut, and the vectorizer",
           "tier": 1,
           "target_words": 1300,
-          "est_pages": 2.10,
+          "est_pages": 2.1,
           "structure": "four_beat",
           "friction": "One keyword takes a loop from one float per instruction to eight with AVX2, and to four on ARM64.",
           "must_cover": [
@@ -1836,7 +2553,9 @@
             "The memory side: vector width matters only while the data is in L1 or L2"
           ],
           "skeptical_question": "Why does the compiler not vectorize and add a check every time?",
-          "benchmarks": ["b14-vectorize-aliasing"],
+          "benchmarks": [
+            "b14-vectorize-aliasing"
+          ],
           "figures": [
             {
               "id": "lst-axpy-pair",
@@ -1883,10 +2602,29 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["c11-n1570", "jung-stacked-2020", "rust-reference", "rust-noalias", "llvm-vectorizers", "gcc-optimize", "intel-opt", "arm-arm"],
-          "opinions": ["lang-restrict-on-leaves", "lang-vectorization-is-a-test"],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Exact assembly and remarks from the pinned compiler versions"]
+          "primary_sources": [
+            "c11-n1570",
+            "jung-stacked-2020",
+            "rust-reference",
+            "rust-noalias",
+            "llvm-vectorizers",
+            "gcc-optimize",
+            "intel-opt",
+            "arm-arm"
+          ],
+          "opinions": [
+            "lang-restrict-on-leaves",
+            "lang-vectorization-is-a-test"
+          ],
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Exact assembly and remarks from the pinned compiler versions"
+          ]
         },
         {
           "id": "9.3",
@@ -1924,15 +2662,25 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["libcxx-docs", "sysv-abi", "bakhvalov-2024"],
+          "primary_sources": [
+            "libcxx-docs",
+            "sysv-abi",
+            "bakhvalov-2024"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["8.3.4"],
+            "sections": [
+              "8.3.4"
+            ],
             "v1_words": 186,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-containers-regions-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-containers-regions-2026"
+            ]
           },
-          "verify_before_use": ["Object sizes and inline capacities, checked by compiling"]
+          "verify_before_use": [
+            "Object sizes and inline capacities, checked by compiling"
+          ]
         },
         {
           "id": "9.4",
@@ -1950,7 +2698,9 @@
             "GOGC and the memory limit move the frequency of the work and leave its size"
           ],
           "skeptical_question": "Does sync.Pool not solve this?",
-          "benchmarks": ["b15-gc-pointer-scan"],
+          "benchmarks": [
+            "b15-gc-pointer-scan"
+          ],
           "figures": [
             {
               "id": "lst-go-escape",
@@ -1971,15 +2721,26 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["go-gc-guide", "go-1-26"],
-          "opinions": ["lang-go-delete-pointers"],
+          "primary_sources": [
+            "go-gc-guide",
+            "go-1-26"
+          ],
+          "opinions": [
+            "lang-go-delete-pointers"
+          ],
           "v1_source_mapping": {
-            "sections": ["8.5.2"],
+            "sections": [
+              "8.5.2"
+            ],
             "v1_words": 300,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-containers-regions-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-containers-regions-2026"
+            ]
           },
-          "verify_before_use": ["Collector behavior for the Go version pinned in Appendix A"]
+          "verify_before_use": [
+            "Collector behavior for the Go version pinned in Appendix A"
+          ]
         }
       ]
     },
@@ -1990,7 +2751,10 @@
       "is_new": false,
       "target_words": 8650,
       "est_pages": 15.9,
-      "brief_pages": [18, 21],
+      "brief_pages": [
+        18,
+        21
+      ],
       "leaves": [
         {
           "id": "10.1",
@@ -2026,13 +2790,24 @@
               "shows": "Two passes, then both passes over one tile"
             }
           ],
-          "primary_sources": ["bakhvalov-2024", "intel-opt", "lam-1991"],
+          "primary_sources": [
+            "bakhvalov-2024",
+            "intel-opt",
+            "lam-1991"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["8.0", "8.1", "8.1.1", "8.1.2"],
+            "sections": [
+              "8.0",
+              "8.1",
+              "8.1.1",
+              "8.1.2"
+            ],
             "v1_words": 787,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-working-set-numa-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-working-set-numa-2026"
+            ]
           }
         },
         {
@@ -2059,7 +2834,9 @@
               "height_pt": 150,
               "shows": "One cache line of quote, compact, hot, and a column of prices",
               "accent": "The bytes that the loop uses",
-              "restyles_v1": ["fig-particle-lines"]
+              "restyles_v1": [
+                "fig-particle-lines"
+              ]
             },
             {
               "id": "lst-quote-compact",
@@ -2078,13 +2855,23 @@
               "shows": "record split into struct hot and struct cold"
             }
           ],
-          "primary_sources": ["sysv-abi", "intel-opt", "pahole-man"],
+          "primary_sources": [
+            "sysv-abi",
+            "intel-opt",
+            "pahole-man"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["8.2", "8.2.1", "8.2.2"],
+            "sections": [
+              "8.2",
+              "8.2.1",
+              "8.2.2"
+            ],
             "v1_words": 861,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-soa-alignment-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-soa-alignment-2026"
+            ]
           }
         },
         {
@@ -2118,16 +2905,30 @@
               "width": "col",
               "rows": 5,
               "shows": "Bytes, lines and dependent loads per element for list, arena and array",
-              "restyles_v1": ["tab-container-layout"]
+              "restyles_v1": [
+                "tab-container-layout"
+              ]
             }
           ],
-          "primary_sources": ["bakhvalov-2024", "go-gc-guide", "glibc-malloc-239", "tcmalloc-design"],
-          "opinions": ["play-pointer-graphs"],
+          "primary_sources": [
+            "bakhvalov-2024",
+            "go-gc-guide",
+            "glibc-malloc-239",
+            "tcmalloc-design"
+          ],
+          "opinions": [
+            "play-pointer-graphs"
+          ],
           "v1_source_mapping": {
-            "sections": ["8.5", "8.5.1"],
+            "sections": [
+              "8.5",
+              "8.5.1"
+            ],
             "v1_words": 626,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-containers-regions-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-containers-regions-2026"
+            ]
           }
         },
         {
@@ -2154,7 +2955,9 @@
               "width": "full",
               "rows": 6,
               "shows": "Which file path to choose by data size, access pattern and durability need",
-              "restyles_v1": ["tab-file-access"],
+              "restyles_v1": [
+                "tab-file-access"
+              ],
               "row_lines": 2
             },
             {
@@ -2166,13 +2969,25 @@
               "shows": "Mapping, advising and touching a heap before serving"
             }
           ],
-          "primary_sources": ["linux-thp", "man-pages", "crotty-2022", "linux-numa"],
+          "primary_sources": [
+            "linux-thp",
+            "man-pages",
+            "crotty-2022",
+            "linux-numa"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["8.6", "8.6.1", "8.6.2", "8.7.2"],
+            "sections": [
+              "8.6",
+              "8.6.1",
+              "8.6.2",
+              "8.7.2"
+            ],
             "v1_words": 880,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-working-set-numa-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-working-set-numa-2026"
+            ]
           }
         },
         {
@@ -2193,7 +3008,9 @@
             "How to stop: compare with a tuned library before shipping your own"
           ],
           "skeptical_question": "If the tile fits in L1, why does the blocked version still miss?",
-          "benchmarks": ["b16-gemm-stages"],
+          "benchmarks": [
+            "b16-gemm-stages"
+          ],
           "figures": [
             {
               "id": "fig-three-tiles",
@@ -2202,7 +3019,9 @@
               "height_pt": 130,
               "shows": "Three 32 x 32 tiles, and the packed panel that the micro-kernel reads",
               "accent": "The output tile held in registers",
-              "restyles_v1": ["fig-three-tiles"]
+              "restyles_v1": [
+                "fig-three-tiles"
+              ]
             },
             {
               "id": "lst-blocked",
@@ -2226,7 +3045,10 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b16-gemm-stages",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "GFLOP/s per stage with the L1 fill traffic of each, one panel per host",
               "accent": "The stage that removes the set conflicts",
               "data_status": "PENDING"
@@ -2258,15 +3080,28 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["goto-2008", "blis-2015", "lam-1991", "intel-opt"],
+          "primary_sources": [
+            "goto-2008",
+            "blis-2015",
+            "lam-1991",
+            "intel-opt"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["8.4", "8.4.1", "8.4.2"],
+            "sections": [
+              "8.4",
+              "8.4.1",
+              "8.4.2"
+            ],
             "v1_words": 793,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-loop-tiling-prefetch-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-loop-tiling-prefetch-2026"
+            ]
           },
-          "verify_before_use": ["FMA units per core on each host, for the arithmetic ceiling"]
+          "verify_before_use": [
+            "FMA units per core on each host, for the arithmetic ceiling"
+          ]
         },
         {
           "id": "10.6",
@@ -2286,7 +3121,9 @@
             "Handoffs per message at each stage, predicted and then counted"
           ],
           "skeptical_question": "Both cursors must be shared for the ring to work. How can sharing them less be correct?",
-          "benchmarks": ["b17-spsc-stages"],
+          "benchmarks": [
+            "b17-spsc-stages"
+          ],
           "figures": [
             {
               "id": "fig-spsc-ring",
@@ -2311,7 +3148,10 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b17-spsc-stages",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "Messages per second per stage, one panel per host",
               "accent": "The cached-cursor stage",
               "data_status": "PENDING"
@@ -2353,15 +3193,28 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["lee-mcring-2009", "giacomoni-ff-2008", "mckenney-perfbook", "c11-n1570", "intel-opt"],
+          "primary_sources": [
+            "lee-mcring-2009",
+            "giacomoni-ff-2008",
+            "mckenney-perfbook",
+            "c11-n1570",
+            "intel-opt"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["8.7", "8.7.1"],
+            "sections": [
+              "8.7",
+              "8.7.1"
+            ],
             "v1_words": 470,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-working-set-numa-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-working-set-numa-2026"
+            ]
           },
-          "verify_before_use": ["Counter used for modified-line transfers on each host"]
+          "verify_before_use": [
+            "Counter used for modified-line transfers on each host"
+          ]
         },
         {
           "id": "10.7",
@@ -2381,7 +3234,9 @@
             "What each stage loses: order, stable addresses, simple deletion"
           ],
           "skeptical_question": "When is the tree still the right answer?",
-          "benchmarks": ["b18-lookup-stages"],
+          "benchmarks": [
+            "b18-lookup-stages"
+          ],
           "figures": [
             {
               "id": "fig-swiss-group",
@@ -2406,7 +3261,10 @@
               "width": "full",
               "height_pt": 185,
               "benchmark": "b18-lookup-stages",
-              "hosts": ["host_a", "host_b"],
+              "hosts": [
+                "host_a",
+                "host_b"
+              ],
               "shows": "ns per lookup against table size for each stage, one panel per host",
               "accent": "The batched Swiss table",
               "data_status": "PENDING"
@@ -2438,15 +3296,36 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["bayer-1972", "abseil-swiss", "abseil-raw-2025", "khuong-morin-2017", "slotin-hpc", "chou-mlp-2004", "intel-opt"],
-          "opinions": ["play-ordered-tree-default"],
+          "primary_sources": [
+            "bayer-1972",
+            "abseil-swiss",
+            "abseil-raw-2025",
+            "khuong-morin-2017",
+            "slotin-hpc",
+            "chou-mlp-2004",
+            "intel-opt"
+          ],
+          "opinions": [
+            "play-ordered-tree-default"
+          ],
           "v1_source_mapping": {
-            "sections": ["8.3", "8.3.1", "8.3.2", "8.3.3", "8.4.3"],
+            "sections": [
+              "8.3",
+              "8.3.1",
+              "8.3.2",
+              "8.3.3",
+              "8.4.3"
+            ],
             "v1_words": 1203,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-containers-regions-2026", "wikipedia-loop-tiling-prefetch-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-containers-regions-2026",
+              "wikipedia-loop-tiling-prefetch-2026"
+            ]
           },
-          "verify_before_use": ["Group width of each Swiss table implementation cited"]
+          "verify_before_use": [
+            "Group width of each Swiss table implementation cited"
+          ]
         },
         {
           "id": "10.8",
@@ -2466,7 +3345,9 @@
             "Batching requests over shared weights, and the ridge at 200"
           ],
           "skeptical_question": "Which stage would you have done first if you had only a timeline?",
-          "benchmarks": ["b8-gpu-memory"],
+          "benchmarks": [
+            "b8-gpu-memory"
+          ],
           "figures": [
             {
               "id": "fig-fusion",
@@ -2475,7 +3356,9 @@
               "height_pt": 130,
               "shows": "Two kernels with a temporary in HBM, beside one fused kernel",
               "accent": "The two transfers that fusion removes",
-              "restyles_v1": ["fig-fused-clip"]
+              "restyles_v1": [
+                "fig-fused-clip"
+              ]
             },
             {
               "id": "lst-fused-transpose",
@@ -2522,15 +3405,29 @@
               "shows": "The host loop with two pinned buffers and explicit events"
             }
           ],
-          "primary_sources": ["nvidia-cuda", "nvidia-cuda-bpg", "nvidia-nsight", "harris-transpose-2013", "austin-2025", "williams-2009"],
+          "primary_sources": [
+            "nvidia-cuda",
+            "nvidia-cuda-bpg",
+            "nvidia-nsight",
+            "harris-transpose-2013",
+            "austin-2025",
+            "williams-2009"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["8.8", "8.8.1", "8.8.2", "8.8.3"],
+            "sections": [
+              "8.8",
+              "8.8.1",
+              "8.8.2",
+              "8.8.3"
+            ],
             "v1_words": 813,
             "action": "rewrite",
             "wikipedia_entries_retired": []
           },
-          "verify_before_use": ["Whether the measured slot runs at the PCIe rate assumed in the model"]
+          "verify_before_use": [
+            "Whether the measured slot runs at the PCIe rate assumed in the model"
+          ]
         }
       ]
     },
@@ -2541,7 +3438,10 @@
       "is_new": false,
       "target_words": 3200,
       "est_pages": 5.4,
-      "brief_pages": [6, 7],
+      "brief_pages": [
+        6,
+        7
+      ],
       "leaves": [
         {
           "id": "11.1",
@@ -2568,7 +3468,9 @@
               "height_pt": 140,
               "shows": "Pipeline slots split into retiring, bad speculation, frontend and backend, then backend into core and memory",
               "accent": "The memory-bound branch",
-              "restyles_v1": ["fig-stall-diagnosis"]
+              "restyles_v1": [
+                "fig-stall-diagnosis"
+              ]
             },
             {
               "id": "cap-topdown-gather",
@@ -2591,15 +3493,32 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["yasin-2014", "perf-docs", "intel-sdm", "intel-tma-adl", "bakhvalov-2024", "gregg-use"],
-          "opinions": ["prof-miss-counts", "prof-retiring-spin"],
+          "primary_sources": [
+            "yasin-2014",
+            "perf-docs",
+            "intel-sdm",
+            "intel-tma-adl",
+            "bakhvalov-2024",
+            "gregg-use"
+          ],
+          "opinions": [
+            "prof-miss-counts",
+            "prof-retiring-spin"
+          ],
           "v1_source_mapping": {
-            "sections": ["9.0", "9.1"],
+            "sections": [
+              "9.0",
+              "9.1"
+            ],
             "v1_words": 850,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-hardware-counters-perf-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-hardware-counters-perf-2026"
+            ]
           },
-          "verify_before_use": ["Every captured digit comes from the file in artifacts/"]
+          "verify_before_use": [
+            "Every captured digit comes from the file in artifacts/"
+          ]
         },
         {
           "id": "11.2",
@@ -2640,10 +3559,25 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["perf-docs", "intel-sdm", "amd-ppr", "arm-arm", "apple-instruments-2025"],
+          "primary_sources": [
+            "perf-docs",
+            "intel-sdm",
+            "amd-ppr",
+            "arm-arm",
+            "apple-instruments-2025"
+          ],
           "opinions": [],
-          "v1_source_mapping": {"sections": ["9.2"], "v1_words": 337, "action": "rewrite", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Events supported on P-cores and E-cores of host_b"]
+          "v1_source_mapping": {
+            "sections": [
+              "9.2"
+            ],
+            "v1_words": 337,
+            "action": "rewrite",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Events supported on P-cores and E-cores of host_b"
+          ]
         },
         {
           "id": "11.3",
@@ -2702,15 +3636,29 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["pahole-man", "nvidia-nsight", "amd-rocm", "go-gc-guide", "go-pprof-heap", "perf-docs", "bakhvalov-2024"],
+          "primary_sources": [
+            "pahole-man",
+            "nvidia-nsight",
+            "amd-rocm",
+            "go-gc-guide",
+            "go-pprof-heap",
+            "perf-docs",
+            "bakhvalov-2024"
+          ],
           "opinions": [],
           "v1_source_mapping": {
-            "sections": ["9.3"],
+            "sections": [
+              "9.3"
+            ],
             "v1_words": 752,
             "action": "clean_room_rewrite",
-            "wikipedia_entries_retired": ["wikipedia-hardware-counters-perf-2026"]
+            "wikipedia_entries_retired": [
+              "wikipedia-hardware-counters-perf-2026"
+            ]
           },
-          "verify_before_use": ["Section names for the installed Nsight Compute version"]
+          "verify_before_use": [
+            "Section names for the installed Nsight Compute version"
+          ]
         }
       ]
     },
@@ -2721,7 +3669,10 @@
       "is_new": true,
       "target_words": 2750,
       "est_pages": 3.7,
-      "brief_pages": [5, 6],
+      "brief_pages": [
+        5,
+        6
+      ],
       "leaves": [
         {
           "id": "12.1",
@@ -2759,9 +3710,25 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["arm-arm", "linux-mte", "serebryany-hwasan-2018", "noh-mte-2026", "linux-pti", "linux-pkeys", "linux-pkey-mprotect", "intel-sdm"],
-          "opinions": ["sec-negligible-for-whom"],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
+          "primary_sources": [
+            "arm-arm",
+            "linux-mte",
+            "serebryany-hwasan-2018",
+            "noh-mte-2026",
+            "linux-pti",
+            "linux-pkeys",
+            "linux-pkey-mprotect",
+            "intel-sdm"
+          ],
+          "opinions": [
+            "sec-negligible-for-whom"
+          ],
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
           "verify_before_use": [
             "Published overhead per mode, with CPU and workload",
             "Neither test host supports MTE, so no number here is measured"
@@ -2803,10 +3770,27 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["amd-sev-snp-2020", "intel-tdx", "linux-coco", "linux-swiotlb", "nvidia-cc", "nvidia-h100-cc-2023", "misono-2025"],
-          "opinions": ["sec-negligible-for-whom"],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Every overhead figure, with its platform and workload; neither host can measure them"]
+          "primary_sources": [
+            "amd-sev-snp-2020",
+            "intel-tdx",
+            "linux-coco",
+            "linux-swiotlb",
+            "nvidia-cc",
+            "nvidia-h100-cc-2023",
+            "misono-2025"
+          ],
+          "opinions": [
+            "sec-negligible-for-whom"
+          ],
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Every overhead figure, with its platform and workload; neither host can measure them"
+          ]
         },
         {
           "id": "12.3",
@@ -2833,10 +3817,31 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["cxl-spec", "cxl4-release-2025", "jesd270-4", "jedec-hbm4-release-2025", "samsung-hbm4-2026", "amd-9800x3d-launch", "amd-9800x3d-spec", "liu-cxl-2024", "li-pond-2023", "guo-cxl-2026", "zhong-octopus-2026"],
-          "opinions": ["sec-cxl-3-physics"],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Shipping status of each item on the date of the final draft"]
+          "primary_sources": [
+            "cxl-spec",
+            "cxl4-release-2025",
+            "jesd270-4",
+            "jedec-hbm4-release-2025",
+            "samsung-hbm4-2026",
+            "amd-9800x3d-launch",
+            "amd-9800x3d-spec",
+            "liu-cxl-2024",
+            "li-pond-2023",
+            "guo-cxl-2026",
+            "zhong-octopus-2026"
+          ],
+          "opinions": [
+            "sec-cxl-3-physics"
+          ],
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Shipping status of each item on the date of the final draft"
+          ]
         }
       ]
     },
@@ -2847,7 +3852,10 @@
       "is_new": true,
       "target_words": 1600,
       "est_pages": 2.5,
-      "brief_pages": [2, 3],
+      "brief_pages": [
+        2,
+        3
+      ],
       "leaves": [
         {
           "id": "A.1",
@@ -2874,10 +3882,21 @@
               "row_lines": 2
             }
           ],
-          "primary_sources": ["intel-opt", "apple-cpu-opt", "nvidia-cuda"],
+          "primary_sources": [
+            "intel-opt",
+            "apple-cpu-opt",
+            "nvidia-cuda"
+          ],
           "opinions": [],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Every row; nothing is copied from a product page"]
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Every row; nothing is copied from a product page"
+          ]
         },
         {
           "id": "A.2",
@@ -2893,7 +3912,9 @@
             "Pin on Linux, steer on macOS, and name the core type",
             "How the noise floor is measured, and the smallest difference the book will report"
           ],
-          "benchmarks": ["b1-latency-staircase"],
+          "benchmarks": [
+            "b1-latency-staircase"
+          ],
           "figures": [
             {
               "id": "tab-noise-floor",
@@ -2904,9 +3925,20 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["bakhvalov-2024", "perf-docs"],
-          "opinions": ["prof-unfaulted-buffers", "prof-unpinned-average"],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []}
+          "primary_sources": [
+            "bakhvalov-2024",
+            "perf-docs"
+          ],
+          "opinions": [
+            "prof-unfaulted-buffers",
+            "prof-unpinned-average"
+          ],
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          }
         }
       ]
     },
@@ -2917,7 +3949,10 @@
       "is_new": true,
       "target_words": 800,
       "est_pages": 2.1,
-      "brief_pages": [2, 3],
+      "brief_pages": [
+        2,
+        3
+      ],
       "leaves": [
         {
           "id": "B.1",
@@ -2940,7 +3975,9 @@
               "width": "full",
               "rows": 18,
               "shows": "The same question on Intel, AMD, Arm and Apple: event names, precise-sampling facility, command",
-              "restyles_v1": ["tab-memory-tools"],
+              "restyles_v1": [
+                "tab-memory-tools"
+              ],
               "row_lines": 2
             },
             {
@@ -2953,10 +3990,25 @@
               "row_lines": 2
             }
           ],
-          "primary_sources": ["perf-docs", "intel-sdm", "amd-ppr", "arm-arm", "nvidia-nsight", "amd-rocm", "apple-metal"],
+          "primary_sources": [
+            "perf-docs",
+            "intel-sdm",
+            "amd-ppr",
+            "arm-arm",
+            "nvidia-nsight",
+            "amd-rocm",
+            "apple-metal"
+          ],
           "opinions": [],
-          "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
-          "verify_before_use": ["Every event name against the vendor manual for the stated core"]
+          "v1_source_mapping": {
+            "sections": [],
+            "v1_words": 0,
+            "action": "new",
+            "wikipedia_entries_retired": []
+          },
+          "verify_before_use": [
+            "Every event name against the vendor manual for the stated core"
+          ]
         }
       ]
     }
@@ -2969,196 +4021,431 @@
       "est_pages": 2,
       "format": "BibTeX, keys as in primary_sources"
     },
-    {"id": "index", "title": "Subject Index", "est_pages": 2, "format": "two columns, compiled from index marks"}
+    {
+      "id": "index",
+      "title": "Subject Index",
+      "est_pages": 2,
+      "format": "two columns, compiled from index marks"
+    }
   ],
   "benchmarks": [
     {
       "id": "b1-latency-staircase",
       "measures": "Random cyclic pointer chase, ns per load",
       "sweep": "4 KiB to 512 MiB, one node per line, P-core and E-core",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["3.1", "A.2"],
-      "plots": ["plt-latency-staircase"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b1-latency-staircase.summary.csv", "artifacts/host_b/b1-latency-staircase.summary.csv"]
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "3.1",
+        "A.2"
+      ],
+      "plots": [
+        "plt-latency-staircase"
+      ],
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b1-latency-staircase.summary.csv",
+        "artifacts/host_b/b1-latency-staircase.summary.csv"
+      ]
     },
     {
       "id": "b2-mlp-chains",
       "measures": "Loads per second from independent pointer chains, against Little's Law",
       "sweep": "1, 2, 4, 8, 16, 32 chains at a DRAM-sized working set",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["3.6"],
-      "plots": ["plt-mlp-chains"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b2-mlp-chains.summary.csv", "artifacts/host_b/b2-mlp-chains.summary.csv"]
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "3.6"
+      ],
+      "plots": [
+        "plt-mlp-chains"
+      ],
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b2-mlp-chains.summary.csv",
+        "artifacts/host_b/b2-mlp-chains.summary.csv"
+      ]
     },
     {
       "id": "b3-set-conflicts",
       "measures": "Cost per access when a fixed number of lines is read at one stride",
       "sweep": "Strides 256 B to 64 KiB, lines per walk 4 to 40, rows unpadded and padded by 32 doubles",
-      "hosts": ["host_a", "host_b"],
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
       "note": "To test the L1d line size on host_a, read 16 lines at a 16 KiB stride, half at page offset 0 and half at offset 64. With 64-byte lines they fill two sets of 8 ways and fit. With 128-byte lines they share one set and thrash",
-      "used_by": ["3.3"],
-      "plots": ["plt-set-conflicts"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b3-set-conflicts.summary.csv", "artifacts/host_b/b3-set-conflicts.summary.csv"]
+      "used_by": [
+        "3.3"
+      ],
+      "plots": [
+        "plt-set-conflicts"
+      ],
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b3-set-conflicts.summary.csv",
+        "artifacts/host_b/b3-set-conflicts.summary.csv"
+      ]
     },
     {
       "id": "b4-copy-bandwidth",
       "measures": "Copy bandwidth: scalar loop, memcpy, REP MOVSB, streaming stores",
       "sweep": "16 KiB to 256 MiB across every cache boundary",
-      "hosts": ["host_a", "host_b"],
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
       "note": "Streaming stores run on both hosts: non-temporal stores on host_b, and STNP pairs with a DC ZVA variant on host_a, each beside the platform memcpy. Only REP MOVSB is specific to host_b. STNP is a hint, so report whether it changed the result",
-      "used_by": ["3.4"],
-      "plots": ["plt-copy-bandwidth"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b4-copy-bandwidth.summary.csv", "artifacts/host_b/b4-copy-bandwidth.summary.csv"]
+      "used_by": [
+        "3.4"
+      ],
+      "plots": [
+        "plt-copy-bandwidth"
+      ],
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b4-copy-bandwidth.summary.csv",
+        "artifacts/host_b/b4-copy-bandwidth.summary.csv"
+      ]
     },
     {
       "id": "b5-translation",
       "measures": "Warmed random access per page-size setting, with first-touch cost reported separately",
       "sweep": "4 KiB, 64 KiB mTHP, 2 MiB THP on host_b; native 16 KiB on host_a",
-      "hosts": ["host_a", "host_b"],
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
       "note": "macOS offers no page-size control, so host_a contributes one page size",
-      "used_by": ["4.3", "7.1"],
-      "plots": ["plt-translation"],
-      "status": {"host_a": "COMPLETE", "host_b": "RETIRED"},
-      "results": ["artifacts/host_a/b5-translation.summary.csv", "artifacts/host_b/b5-translation.summary.csv"]
+      "used_by": [
+        "4.3",
+        "7.1"
+      ],
+      "plots": [
+        "plt-translation"
+      ],
+      "status": {
+        "host_a": "COMPLETE",
+        "host_b": "RETIRED"
+      },
+      "results": [
+        "artifacts/host_a/b5-translation.summary.csv",
+        "artifacts/host_b/b5-translation.summary.csv"
+      ]
     },
     {
       "id": "b6-line-pingpong",
       "measures": "Per-thread counters at a chosen spacing, and shared against sharded atomic increments",
       "sweep": "Spacing 8, 64, 128, 256 B; 1 to N threads; batch 1, 64, 1024",
-      "hosts": ["host_a", "host_b"],
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
       "note": "Same-cluster P-core false sharing on Host A drops 3.8x at 64 B (6.67 ns -> 1.793 ns); hw.cachelinesize = 128 B governs L2/fabric coherence",
-      "used_by": ["6.2"],
-      "plots": ["plt-false-sharing", "plt-atomic-scaling"],
-      "status": {"host_a": "COMPLETE", "host_b": "RETIRED"},
-      "results": ["artifacts/host_a/b6-line-pingpong.summary.csv", "artifacts/host_b/b6-line-pingpong.summary.csv"]
+      "used_by": [
+        "6.2"
+      ],
+      "plots": [
+        "plt-false-sharing",
+        "plt-atomic-scaling"
+      ],
+      "status": {
+        "host_a": "COMPLETE",
+        "host_b": "RETIRED"
+      },
+      "results": [
+        "artifacts/host_a/b6-line-pingpong.summary.csv",
+        "artifacts/host_b/b6-line-pingpong.summary.csv"
+      ]
     },
     {
       "id": "b7-storage-boundary",
       "measures": "4 KiB random read throughput and p99 for pread, mmap, and io_uring with O_DIRECT and registered buffers",
       "sweep": "Queue depth 1 to 256; 1 GiB and 8 GiB files on NVMe, 0.5x and 4x a 2 GiB cgroup limit",
-      "hosts": ["host_b"],
+      "hosts": [
+        "host_b"
+      ],
       "note": "Runs inside a cgroup v2 scope with MemoryMax=2G, so the file never has to exceed host RAM. Evict the file from the page cache before each run, because pages charged to another group escape the limit. Needs native Linux and an NVMe drive. macOS has no io_uring, and the development host has no NVMe drive",
-      "used_by": ["7.2", "7.3"],
-      "plots": ["plt-storage-boundary"],
-      "status": {"host_b": "PENDING"},
-      "results": ["artifacts/host_b/b7-storage-boundary.summary.csv"]
+      "used_by": [
+        "7.2",
+        "7.3"
+      ],
+      "plots": [
+        "plt-storage-boundary"
+      ],
+      "status": {
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_b/b7-storage-boundary.summary.csv"
+      ]
     },
     {
       "id": "b8-gpu-memory",
       "measures": "(a) CPU and GPU bandwidth under contention; (b) sector stride, roofline, PCIe DMA, transpose, fusion and pipeline stages",
       "sweep": "Per variant",
-      "hosts": ["host_a", "host_b"],
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
       "note": "Variant (a) runs on host_a with Metal. Variant (b) runs on host_b with CUDA",
-      "used_by": ["8.2", "8.3", "8.4", "10.8"],
-      "plots": ["plt-coalescing", "plt-gpu-roofline", "plt-uma-pcie"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b8-gpu-memory.summary.csv", "artifacts/host_b/b8-gpu-memory.summary.csv"]
+      "used_by": [
+        "8.2",
+        "8.3",
+        "8.4",
+        "10.8"
+      ],
+      "plots": [
+        "plt-coalescing",
+        "plt-gpu-roofline",
+        "plt-uma-pcie"
+      ],
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b8-gpu-memory.summary.csv",
+        "artifacts/host_b/b8-gpu-memory.summary.csv"
+      ]
     },
     {
       "id": "b9-frontend-footprint",
       "measures": "Cycles per instruction for a chain of small functions with constant work",
       "sweep": "Code footprint 2 KiB to 16 MiB; 4 KiB and 2 MiB text pages on host_b",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["5.1", "5.3"],
-      "plots": ["plt-frontend-footprint"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b9-frontend-footprint.summary.csv", "artifacts/host_b/b9-frontend-footprint.summary.csv"]
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "5.1",
+        "5.3"
+      ],
+      "plots": [
+        "plt-frontend-footprint"
+      ],
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b9-frontend-footprint.summary.csv",
+        "artifacts/host_b/b9-frontend-footprint.summary.csv"
+      ]
     },
     {
       "id": "b10-btb-density",
       "measures": "Cycles per taken branch for always-taken direct jumps",
       "sweep": "512 to 32,768 branches at 16, 32 and 64 B spacing",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["5.2"],
-      "plots": ["plt-btb-density"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b10-btb-density.summary.csv", "artifacts/host_b/b10-btb-density.summary.csv"]
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "5.2"
+      ],
+      "plots": [
+        "plt-btb-density"
+      ],
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b10-btb-density.summary.csv",
+        "artifacts/host_b/b10-btb-density.summary.csv"
+      ]
     },
     {
       "id": "b11-code-layout-stages",
       "measures": "Throughput and Frontend-Bound share of one binary: -O3, +PGO, +LTO, +BOLT",
       "sweep": "Four builds of the lookup service used in b18",
-      "hosts": ["host_b"],
+      "hosts": [
+        "host_b"
+      ],
       "note": "BOLT rewrites ELF binaries, so host_a is limited to PGO and is not reported",
-      "used_by": ["5.4"],
+      "used_by": [
+        "5.4"
+      ],
       "plots": [],
-      "status": {"host_b": "PENDING"},
-      "results": ["artifacts/host_b/b11-code-layout-stages.summary.csv"]
+      "status": {
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_b/b11-code-layout-stages.summary.csv"
+      ]
     },
     {
       "id": "b12-handoff-latency",
       "measures": "Core-to-core latency for reading a line another core holds modified",
       "sweep": "All core pairs, grouped by P-P, P-E, E-E in one cluster, and E-E across clusters",
-      "hosts": ["host_a", "host_b"],
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
       "note": "macOS has no hard pinning, so host_a reports cluster pairs only",
-      "used_by": ["6.1"],
+      "used_by": [
+        "6.1"
+      ],
       "plots": [],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b12-handoff-latency.summary.csv", "artifacts/host_b/b12-handoff-latency.summary.csv"]
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b12-handoff-latency.summary.csv",
+        "artifacts/host_b/b12-handoff-latency.summary.csv"
+      ]
     },
     {
       "id": "b13-store-buffer-litmus",
       "measures": "Count of forbidden and allowed outcomes for store-buffering and message-passing litmus tests",
       "sweep": "Relaxed, release/acquire, sequentially consistent",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["6.3", "6.4"],
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "6.3",
+        "6.4"
+      ],
       "plots": [],
-      "status": {"host_a": "COMPLETE", "host_b": "RETIRED"},
-      "results": ["artifacts/host_a/b13-store-buffer-litmus.summary.csv", "artifacts/host_b/b13-store-buffer-litmus.summary.csv"]
+      "status": {
+        "host_a": "COMPLETE",
+        "host_b": "RETIRED"
+      },
+      "results": [
+        "artifacts/host_a/b13-store-buffer-litmus.summary.csv",
+        "artifacts/host_b/b13-store-buffer-litmus.summary.csv"
+      ]
     },
     {
       "id": "b14-vectorize-aliasing",
       "measures": "Elements per cycle and emitted assembly for one kernel with and without a no-alias promise",
       "sweep": "C, C with restrict, Rust &mut; gcc, clang, rustc at -O3",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["9.1", "9.2"],
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "9.1",
+        "9.2"
+      ],
       "plots": [],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b14-vectorize-aliasing.summary.csv", "artifacts/host_b/b14-vectorize-aliasing.summary.csv"]
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b14-vectorize-aliasing.summary.csv",
+        "artifacts/host_b/b14-vectorize-aliasing.summary.csv"
+      ]
     },
     {
       "id": "b15-gc-pointer-scan",
       "measures": "Go collector CPU time and bytes scanned for equal live heaps",
       "sweep": "Pointer-rich, index-based and pointer-free layouts at 1 GiB live",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["9.4"],
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "9.4"
+      ],
       "plots": [],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b15-gc-pointer-scan.summary.csv", "artifacts/host_b/b15-gc-pointer-scan.summary.csv"]
+      "status": {
+        "host_a": "PENDING",
+        "host_b": "PENDING"
+      },
+      "results": [
+        "artifacts/host_a/b15-gc-pointer-scan.summary.csv",
+        "artifacts/host_b/b15-gc-pointer-scan.summary.csv"
+      ]
     },
     {
       "id": "b16-gemm-stages",
       "measures": "GFLOP/s and L1 misses per stage of a 2,048 x 2,048 double matrix product",
       "sweep": "columns, rows, blocked, blocked + padded, packed SIMD micro-kernel",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["10.5"],
-      "plots": ["plt-gemm-stages"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b16-gemm-stages.summary.csv", "artifacts/host_b/b16-gemm-stages.summary.csv"]
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "10.5"
+      ],
+      "plots": [
+        "plt-gemm-stages"
+      ],
+      "status": {
+        "host_a": "COMPLETE",
+        "host_b": "RETIRED"
+      },
+      "results": [
+        "artifacts/host_a/b16-gemm-stages.summary.csv",
+        "artifacts/host_b/b16-gemm-stages.summary.csv"
+      ]
     },
     {
       "id": "b17-spsc-stages",
       "measures": "Messages per second and modified-line handoffs per message",
       "sweep": "Mutex, naive ring, 128 B cursors, cached shadow cursors, batched publish",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["10.6"],
-      "plots": ["plt-spsc-stages"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b17-spsc-stages.summary.csv", "artifacts/host_b/b17-spsc-stages.summary.csv"]
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "10.6"
+      ],
+      "plots": [
+        "plt-spsc-stages"
+      ],
+      "status": {
+        "host_a": "COMPLETE",
+        "host_b": "RETIRED"
+      },
+      "results": [
+        "artifacts/host_a/b17-spsc-stages.summary.csv",
+        "artifacts/host_b/b17-spsc-stages.summary.csv"
+      ]
     },
     {
       "id": "b18-lookup-stages",
       "measures": "ns per lookup, single and batched",
       "sweep": "Red-black tree, B-tree, SIMD Swiss table, Swiss table with 16-key batches; 2^14 to 2^26 entries",
-      "hosts": ["host_a", "host_b"],
-      "used_by": ["10.7"],
-      "plots": ["plt-lookup-stages"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
-      "results": ["artifacts/host_a/b18-lookup-stages.summary.csv", "artifacts/host_b/b18-lookup-stages.summary.csv"]
+      "hosts": [
+        "host_a",
+        "host_b"
+      ],
+      "used_by": [
+        "10.7"
+      ],
+      "plots": [
+        "plt-lookup-stages"
+      ],
+      "status": {
+        "host_a": "COMPLETE",
+        "host_b": "RETIRED"
+      },
+      "results": [
+        "artifacts/host_a/b18-lookup-stages.summary.csv",
+        "artifacts/host_b/b18-lookup-stages.summary.csv"
+      ]
     }
   ],
   "source_registry": [
@@ -3216,14 +4503,24 @@
       "title": "Arm Architecture Reference Manual for A-profile architecture",
       "locator": "DDI 0487"
     },
-    {"id": "apple-cpu-opt", "type": "manual", "title": "Apple Silicon CPU Optimization Guide", "locator": "Apple"},
+    {
+      "id": "apple-cpu-opt",
+      "type": "manual",
+      "title": "Apple Silicon CPU Optimization Guide",
+      "locator": "Apple"
+    },
     {
       "id": "apple-metal",
       "type": "manual",
       "title": "Metal documentation: resource storage modes and GPU counters",
       "locator": "Apple"
     },
-    {"id": "jesd79-5", "type": "standard", "title": "DDR5 SDRAM", "locator": "JEDEC JESD79-5"},
+    {
+      "id": "jesd79-5",
+      "type": "standard",
+      "title": "DDR5 SDRAM",
+      "locator": "JEDEC JESD79-5"
+    },
     {
       "id": "micron-ddr5-core",
       "type": "manual",
@@ -3239,8 +4536,8 @@
     {
       "id": "ibm-power7-edram",
       "type": "paper",
-      "title": "Power a Smarter Planet with POWER7",
-      "locator": "Sheehy, IBM 2010, slides 17-18"
+      "title": "IBM POWER7 multicore server processor",
+      "locator": "Sinharoy et al., IBM J. Res. Dev. 55(3), 2011"
     },
     {
       "id": "jesd238",
@@ -3248,7 +4545,12 @@
       "title": "High Bandwidth Memory (HBM3, including the HBM3E speeds)",
       "locator": "JEDEC JESD238"
     },
-    {"id": "jesd270-4", "type": "standard", "title": "High Bandwidth Memory (HBM4)", "locator": "JEDEC JESD270-4"},
+    {
+      "id": "jesd270-4",
+      "type": "standard",
+      "title": "High Bandwidth Memory (HBM4)",
+      "locator": "JEDEC JESD270-4"
+    },
     {
       "id": "cxl-spec",
       "type": "standard",
@@ -3321,14 +4623,24 @@
       "title": "io_uring(7), io_uring_setup(2), io_uring_enter(2), io_uring_register(2)",
       "locator": "liburing"
     },
-    {"id": "axboe-2019", "type": "whitepaper", "title": "Efficient IO with io_uring", "locator": "Axboe, 2019"},
+    {
+      "id": "axboe-2019",
+      "type": "whitepaper",
+      "title": "Efficient IO with io_uring",
+      "locator": "Axboe, 2019"
+    },
     {
       "id": "perf-docs",
       "type": "manual",
       "title": "perf-stat, perf-mem, perf-c2c manual pages",
       "locator": "Linux tools/perf/Documentation"
     },
-    {"id": "pahole-man", "type": "manual", "title": "pahole(1)", "locator": "dwarves"},
+    {
+      "id": "pahole-man",
+      "type": "manual",
+      "title": "pahole(1)",
+      "locator": "dwarves"
+    },
     {
       "id": "crotty-2022",
       "type": "paper",
@@ -3347,7 +4659,12 @@
       "title": "Dissecting the NVIDIA Hopper Architecture through Microbenchmarking and Multiple Level Analysis",
       "locator": "Luo et al., arXiv:2501.12084"
     },
-    {"id": "austin-2025", "type": "book", "title": "How to Scale Your Model", "locator": "Austin et al., 2025"},
+    {
+      "id": "austin-2025",
+      "type": "book",
+      "title": "How to Scale Your Model",
+      "locator": "Austin et al., 2025"
+    },
     {
       "id": "mckenney-perfbook",
       "type": "book",
@@ -3450,15 +4767,30 @@
       "title": "The Rust Reference: behavior considered undefined",
       "locator": "Rust project"
     },
-    {"id": "llvm-vectorizers", "type": "manual", "title": "Auto-Vectorization in LLVM", "locator": "LLVM"},
-    {"id": "go-gc-guide", "type": "manual", "title": "A Guide to the Go Garbage Collector", "locator": "Go project"},
+    {
+      "id": "llvm-vectorizers",
+      "type": "manual",
+      "title": "Auto-Vectorization in LLVM",
+      "locator": "LLVM"
+    },
+    {
+      "id": "go-gc-guide",
+      "type": "manual",
+      "title": "A Guide to the Go Garbage Collector",
+      "locator": "Go project"
+    },
     {
       "id": "libcxx-docs",
       "type": "manual",
       "title": "libstdc++ and libc++ std::string sources",
       "locator": "GNU, LLVM"
     },
-    {"id": "abseil-swiss", "type": "manual", "title": "Swiss Tables Design Notes", "locator": "Abseil"},
+    {
+      "id": "abseil-swiss",
+      "type": "manual",
+      "title": "Swiss Tables Design Notes",
+      "locator": "Abseil"
+    },
     {
       "id": "goto-2008",
       "type": "paper",
@@ -3513,8 +4845,18 @@
       "title": "Nsight Compute and Nsight Systems user guides",
       "locator": "NVIDIA"
     },
-    {"id": "nvidia-cc", "type": "whitepaper", "title": "Confidential Computing on NVIDIA GPUs", "locator": "NVIDIA"},
-    {"id": "amd-rocm", "type": "manual", "title": "ROCm and ROCprofiler documentation", "locator": "AMD"},
+    {
+      "id": "nvidia-cc",
+      "type": "whitepaper",
+      "title": "Confidential Computing on NVIDIA GPUs",
+      "locator": "NVIDIA"
+    },
+    {
+      "id": "amd-rocm",
+      "type": "manual",
+      "title": "ROCm and ROCprofiler documentation",
+      "locator": "AMD"
+    },
     {
       "id": "serebryany-hwasan-2018",
       "type": "paper",
@@ -3587,60 +4929,330 @@
       "title": "x86/mm: support AMD INVLPGB broadcast TLB invalidation (v14 cover letter)",
       "locator": "van Riel, LKML Feb 2025; Linux 6.15"
     },
-    {"id": "intel-opt-v2", "type": "manual", "title": "Optimizing Earlier Generations of Intel 64 and IA-32 Processor Architectures", "locator": "Intel 356477-050US"},
-    {"id": "intel-qpi", "type": "whitepaper", "title": "An Introduction to the Intel QuickPath Interconnect", "locator": "Intel QPI Table 5"},
-    {"id": "intel-xeon-cha", "type": "manual", "title": "Intel Xeon Processor Scalable Family Technical Overview", "locator": "Intel"},
-    {"id": "intel-handoff-2024", "type": "paper", "title": "Faster Core-to-Core Communications", "locator": "Morgan, Painter, Stewart, Intel Oct 2024"},
-    {"id": "intel-14700k", "type": "manual", "title": "Intel Core i7-14700K Product Specifications", "locator": "Intel"},
-    {"id": "apple-m1-cache-2022", "type": "paper", "title": "PACMAN: Attacking ARM Pointer Authentication with Speculative Execution", "locator": "Ravichandran et al., ISCA 2022"},
-    {"id": "wrenger-m1-2024", "type": "paper", "title": "Analyzing the Memory Ordering Models of the Apple M1", "locator": "Wrenger et al., JSA 2024"},
-    {"id": "crossbeam-cachepadded", "type": "source", "title": "Crossbeam CachePadded Implementation", "locator": "crossbeam-utils 0.8.21"},
-    {"id": "arm-rcpc-codegen", "type": "manual", "title": "Enabling the LDAPR Instructions for C/C++ Compilers", "locator": "Tkachov, Arm 2023"},
-    {"id": "c11-mappings", "type": "manual", "title": "C/C++11 Mappings to Processors", "locator": "University of Cambridge"},
-    {"id": "linux-numa-balancing", "type": "kernel-doc", "title": "Linux Automatic NUMA Balancing", "locator": "Documentation/admin-guide/sysctl/kernel.rst"},
-    {"id": "linux-page-cache", "type": "kernel-doc", "title": "Linux Page Cache", "locator": "Documentation/mm/page_cache.rst"},
-    {"id": "linux-mm-concepts", "type": "kernel-doc", "title": "Linux Memory Management Concepts Overview", "locator": "Documentation/admin-guide/mm/concepts.rst"},
-    {"id": "linux-mglru-design", "type": "kernel-doc", "title": "Linux Multi-Gen LRU Design", "locator": "Documentation/mm/multigen_lru.rst"},
-    {"id": "linux-zram", "type": "kernel-doc", "title": "zram: Compressed RAM-Based Block Devices", "locator": "Documentation/admin-guide/blockdev/zram.rst"},
-    {"id": "linux-zswap", "type": "kernel-doc", "title": "zswap", "locator": "Documentation/admin-guide/mm/zswap.rst"},
-    {"id": "linux-pin-pages", "type": "kernel-doc", "title": "pin_user_pages() and Related Calls", "locator": "Documentation/core-api/pin_user_pages.rst"},
-    {"id": "axboe-buffer-limit-2026", "type": "source", "title": "io_uring/rsrc: Raise Registered Buffer 1GB Limit", "locator": "Axboe, Linux commit b4e41050b212"},
-    {"id": "linux-src-7-4", "type": "source", "title": "Linux Kernel Source, Release 7.4", "locator": "torvalds/linux v7.4"},
-    {"id": "nvidia-cuda-bpg", "type": "manual", "title": "CUDA C++ Best Practices Guide", "locator": "NVIDIA"},
-    {"id": "nvidia-cuda-runtime", "type": "manual", "title": "CUDA Runtime API Synchronization Behavior", "locator": "NVIDIA"},
-    {"id": "nvidia-smem-spill", "type": "manual", "title": "Shared Memory Register Spilling in CUDA 13.0", "locator": "NVIDIA"},
-    {"id": "nvidia-rtx-blackwell", "type": "whitepaper", "title": "NVIDIA RTX Blackwell GPU Architecture", "locator": "NVIDIA Table 5"},
-    {"id": "nvidia-h100", "type": "manual", "title": "NVIDIA H100 GPU Specifications", "locator": "NVIDIA"},
-    {"id": "nvidia-hopper-depth", "type": "manual", "title": "NVIDIA Hopper Architecture In-Depth", "locator": "NVIDIA"},
-    {"id": "nvidia-h200", "type": "manual", "title": "NVIDIA H200 GPU Specifications", "locator": "NVIDIA"},
-    {"id": "nvidia-a100", "type": "manual", "title": "NVIDIA A100 Tensor Core GPU Datasheet", "locator": "NVIDIA"},
-    {"id": "micron-hbm3e", "type": "manual", "title": "Micron HBM3E Product Specifications", "locator": "Micron"},
-    {"id": "apple-m3-pro-specs", "type": "manual", "title": "MacBook Pro 14-inch M3 Pro Specifications", "locator": "Apple"},
-    {"id": "neugebauer-2018", "type": "paper", "title": "Understanding PCIe Performance for End Host Networking", "locator": "Neugebauer et al., SIGCOMM 2018"},
-    {"id": "schieffer-2024", "type": "paper", "title": "Harnessing Integrated CPU-GPU System Memory for HPC", "locator": "Schieffer et al., ICPP 2024"},
-    {"id": "rust-noalias", "type": "source", "title": "Enable noalias Annotations (rust-lang/rust Issue 54878)", "locator": "Rust 1.54"},
-    {"id": "gcc-optimize", "type": "manual", "title": "GCC Options That Control Optimization", "locator": "GCC"},
-    {"id": "go-1-26", "type": "manual", "title": "Go 1.26 Release Notes", "locator": "Go Project"},
-    {"id": "glibc-malloc-239", "type": "source", "title": "GNU C Library 2.39 malloc Implementation", "locator": "glibc 2.39 malloc/malloc.c"},
-    {"id": "tcmalloc-design", "type": "manual", "title": "TCMalloc Design", "locator": "Google"},
-    {"id": "abseil-raw-2025", "type": "source", "title": "Swiss Table Raw Hash Set Implementation", "locator": "abseil-cpp 20250127.1"},
-    {"id": "khuong-morin-2017", "type": "paper", "title": "Array Layouts for Comparison-Based Searching", "locator": "Khuong, Morin, arXiv:1509.05053"},
-    {"id": "harris-transpose-2013", "type": "manual", "title": "An Efficient Matrix Transpose in CUDA C/C++", "locator": "Harris, NVIDIA 2013"},
-    {"id": "intel-tma-adl", "type": "manual", "title": "Performance Monitoring Metrics for 12th/13th Gen Intel Core", "locator": "Intel perfmon Golden Cove v1.1"},
-    {"id": "gregg-use", "type": "manual", "title": "The USE Method", "locator": "Gregg, 2017"},
-    {"id": "apple-instruments-2025", "type": "manual", "title": "Optimize CPU Performance with Instruments", "locator": "Apple WWDC 2025"},
-    {"id": "go-pprof-heap", "type": "manual", "title": "Package runtime/pprof", "locator": "Go Project"},
-    {"id": "linux-pkeys", "type": "kernel-doc", "title": "Memory Protection Keys", "locator": "Documentation/core-api/protection-keys.rst"},
-    {"id": "linux-pkey-mprotect", "type": "manual", "title": "mprotect(2) and pkey_mprotect(2)", "locator": "Linux man-pages"},
-    {"id": "linux-swiotlb", "type": "kernel-doc", "title": "DMA and swiotlb", "locator": "Documentation/core-api/swiotlb.rst"},
-    {"id": "nvidia-h100-cc-2023", "type": "whitepaper", "title": "Confidential Compute on NVIDIA Hopper H100", "locator": "NVIDIA WP-11459-001"},
-    {"id": "jedec-hbm4-release-2025", "type": "standard", "title": "JEDEC JESD270-4 HBM4 Standard Release", "locator": "JEDEC, Apr 2025"},
-    {"id": "samsung-hbm4-2026", "type": "manual", "title": "Samsung Commercial HBM4 Shipment", "locator": "Samsung, Feb 2026"},
-    {"id": "amd-9800x3d-launch", "type": "manual", "title": "AMD Ryzen 7 9800X3D Announcement", "locator": "AMD, Oct 2024"},
-    {"id": "amd-9800x3d-spec", "type": "manual", "title": "AMD Ryzen 7 9800X3D Specifications", "locator": "AMD, 2024"},
-    {"id": "guo-cxl-2026", "type": "paper", "title": "Building a CSFQ-Inspired Transport for Switched CXL Memory Pooling", "locator": "Guo, Shriver, Liu, NSDI 2026"},
-    {"id": "zhong-octopus-2026", "type": "paper", "title": "Octopus: Enhancing CXL Memory Pods via Sparse Topology", "locator": "Zhong et al., NSDI 2026"},
-    {"id": "cxl4-release-2025", "type": "standard", "title": "CXL 4.0 Specification Release", "locator": "CXL Consortium, Nov 2025"}
+    {
+      "id": "intel-opt-v2",
+      "type": "manual",
+      "title": "Optimizing Earlier Generations of Intel 64 and IA-32 Processor Architectures",
+      "locator": "Intel 356477-050US"
+    },
+    {
+      "id": "intel-qpi",
+      "type": "whitepaper",
+      "title": "An Introduction to the Intel QuickPath Interconnect",
+      "locator": "Intel QPI Table 5"
+    },
+    {
+      "id": "intel-xeon-cha",
+      "type": "manual",
+      "title": "Intel Xeon Processor Scalable Family Technical Overview",
+      "locator": "Intel"
+    },
+    {
+      "id": "intel-handoff-2024",
+      "type": "paper",
+      "title": "Faster Core-to-Core Communications",
+      "locator": "Morgan, Painter, Stewart, Intel Oct 2024"
+    },
+    {
+      "id": "intel-14700k",
+      "type": "manual",
+      "title": "Intel Core i7-14700K Product Specifications",
+      "locator": "Intel"
+    },
+    {
+      "id": "apple-m1-cache-2022",
+      "type": "paper",
+      "title": "PACMAN: Attacking ARM Pointer Authentication with Speculative Execution",
+      "locator": "Ravichandran et al., ISCA 2022"
+    },
+    {
+      "id": "wrenger-m1-2024",
+      "type": "paper",
+      "title": "Analyzing the Memory Ordering Models of the Apple M1",
+      "locator": "Wrenger et al., JSA 2024"
+    },
+    {
+      "id": "crossbeam-cachepadded",
+      "type": "source",
+      "title": "Crossbeam CachePadded Implementation",
+      "locator": "crossbeam-utils 0.8.21"
+    },
+    {
+      "id": "arm-rcpc-codegen",
+      "type": "manual",
+      "title": "Enabling the LDAPR Instructions for C/C++ Compilers",
+      "locator": "Tkachov, Arm 2023"
+    },
+    {
+      "id": "c11-mappings",
+      "type": "manual",
+      "title": "C/C++11 Mappings to Processors",
+      "locator": "University of Cambridge"
+    },
+    {
+      "id": "linux-numa-balancing",
+      "type": "kernel-doc",
+      "title": "Linux Automatic NUMA Balancing",
+      "locator": "Documentation/admin-guide/sysctl/kernel.rst"
+    },
+    {
+      "id": "linux-page-cache",
+      "type": "kernel-doc",
+      "title": "Linux Page Cache",
+      "locator": "Documentation/mm/page_cache.rst"
+    },
+    {
+      "id": "linux-mm-concepts",
+      "type": "kernel-doc",
+      "title": "Linux Memory Management Concepts Overview",
+      "locator": "Documentation/admin-guide/mm/concepts.rst"
+    },
+    {
+      "id": "linux-mglru-design",
+      "type": "kernel-doc",
+      "title": "Linux Multi-Gen LRU Design",
+      "locator": "Documentation/mm/multigen_lru.rst"
+    },
+    {
+      "id": "linux-zram",
+      "type": "kernel-doc",
+      "title": "zram: Compressed RAM-Based Block Devices",
+      "locator": "Documentation/admin-guide/blockdev/zram.rst"
+    },
+    {
+      "id": "linux-zswap",
+      "type": "kernel-doc",
+      "title": "zswap",
+      "locator": "Documentation/admin-guide/mm/zswap.rst"
+    },
+    {
+      "id": "linux-pin-pages",
+      "type": "kernel-doc",
+      "title": "pin_user_pages() and Related Calls",
+      "locator": "Documentation/core-api/pin_user_pages.rst"
+    },
+    {
+      "id": "axboe-buffer-limit-2026",
+      "type": "source",
+      "title": "io_uring/rsrc: Raise Registered Buffer 1GB Limit",
+      "locator": "Axboe, Linux commit b4e41050b212"
+    },
+    {
+      "id": "linux-src-7-4",
+      "type": "source",
+      "title": "Linux Kernel Source, Release 7.4",
+      "locator": "torvalds/linux v7.4"
+    },
+    {
+      "id": "nvidia-cuda-bpg",
+      "type": "manual",
+      "title": "CUDA C++ Best Practices Guide",
+      "locator": "NVIDIA"
+    },
+    {
+      "id": "nvidia-cuda-runtime",
+      "type": "manual",
+      "title": "CUDA Runtime API Synchronization Behavior",
+      "locator": "NVIDIA"
+    },
+    {
+      "id": "nvidia-smem-spill",
+      "type": "manual",
+      "title": "Shared Memory Register Spilling in CUDA 13.0",
+      "locator": "NVIDIA"
+    },
+    {
+      "id": "nvidia-rtx-blackwell",
+      "type": "whitepaper",
+      "title": "NVIDIA RTX Blackwell GPU Architecture",
+      "locator": "NVIDIA Table 5"
+    },
+    {
+      "id": "nvidia-h100",
+      "type": "manual",
+      "title": "NVIDIA H100 GPU Specifications",
+      "locator": "NVIDIA"
+    },
+    {
+      "id": "nvidia-hopper-depth",
+      "type": "manual",
+      "title": "NVIDIA Hopper Architecture In-Depth",
+      "locator": "NVIDIA"
+    },
+    {
+      "id": "nvidia-h200",
+      "type": "manual",
+      "title": "NVIDIA H200 GPU Specifications",
+      "locator": "NVIDIA"
+    },
+    {
+      "id": "nvidia-a100",
+      "type": "manual",
+      "title": "NVIDIA A100 Tensor Core GPU Datasheet",
+      "locator": "NVIDIA"
+    },
+    {
+      "id": "micron-hbm3e",
+      "type": "manual",
+      "title": "Micron HBM3E Product Specifications",
+      "locator": "Micron"
+    },
+    {
+      "id": "apple-m3-pro-specs",
+      "type": "manual",
+      "title": "MacBook Pro 14-inch M3 Pro Specifications",
+      "locator": "Apple"
+    },
+    {
+      "id": "neugebauer-2018",
+      "type": "paper",
+      "title": "Understanding PCIe Performance for End Host Networking",
+      "locator": "Neugebauer et al., SIGCOMM 2018"
+    },
+    {
+      "id": "schieffer-2024",
+      "type": "paper",
+      "title": "Harnessing Integrated CPU-GPU System Memory for HPC",
+      "locator": "Schieffer et al., ICPP 2024"
+    },
+    {
+      "id": "rust-noalias",
+      "type": "source",
+      "title": "Enable noalias Annotations (rust-lang/rust Issue 54878)",
+      "locator": "Rust 1.54"
+    },
+    {
+      "id": "gcc-optimize",
+      "type": "manual",
+      "title": "GCC Options That Control Optimization",
+      "locator": "GCC"
+    },
+    {
+      "id": "go-1-26",
+      "type": "manual",
+      "title": "Go 1.26 Release Notes",
+      "locator": "Go Project"
+    },
+    {
+      "id": "glibc-malloc-239",
+      "type": "source",
+      "title": "GNU C Library 2.39 malloc Implementation",
+      "locator": "glibc 2.39 malloc/malloc.c"
+    },
+    {
+      "id": "tcmalloc-design",
+      "type": "manual",
+      "title": "TCMalloc Design",
+      "locator": "Google"
+    },
+    {
+      "id": "abseil-raw-2025",
+      "type": "source",
+      "title": "Swiss Table Raw Hash Set Implementation",
+      "locator": "abseil-cpp 20250127.1"
+    },
+    {
+      "id": "khuong-morin-2017",
+      "type": "paper",
+      "title": "Array Layouts for Comparison-Based Searching",
+      "locator": "Khuong, Morin, arXiv:1509.05053"
+    },
+    {
+      "id": "harris-transpose-2013",
+      "type": "manual",
+      "title": "An Efficient Matrix Transpose in CUDA C/C++",
+      "locator": "Harris, NVIDIA 2013"
+    },
+    {
+      "id": "intel-tma-adl",
+      "type": "manual",
+      "title": "Performance Monitoring Metrics for 12th/13th Gen Intel Core",
+      "locator": "Intel perfmon Golden Cove v1.1"
+    },
+    {
+      "id": "gregg-use",
+      "type": "manual",
+      "title": "The USE Method",
+      "locator": "Gregg, 2017"
+    },
+    {
+      "id": "apple-instruments-2025",
+      "type": "manual",
+      "title": "Optimize CPU Performance with Instruments",
+      "locator": "Apple WWDC 2025"
+    },
+    {
+      "id": "go-pprof-heap",
+      "type": "manual",
+      "title": "Package runtime/pprof",
+      "locator": "Go Project"
+    },
+    {
+      "id": "linux-pkeys",
+      "type": "kernel-doc",
+      "title": "Memory Protection Keys",
+      "locator": "Documentation/core-api/protection-keys.rst"
+    },
+    {
+      "id": "linux-pkey-mprotect",
+      "type": "manual",
+      "title": "mprotect(2) and pkey_mprotect(2)",
+      "locator": "Linux man-pages"
+    },
+    {
+      "id": "linux-swiotlb",
+      "type": "kernel-doc",
+      "title": "DMA and swiotlb",
+      "locator": "Documentation/core-api/swiotlb.rst"
+    },
+    {
+      "id": "nvidia-h100-cc-2023",
+      "type": "whitepaper",
+      "title": "Confidential Compute on NVIDIA Hopper H100",
+      "locator": "NVIDIA WP-11459-001"
+    },
+    {
+      "id": "jedec-hbm4-release-2025",
+      "type": "standard",
+      "title": "JEDEC JESD270-4 HBM4 Standard Release",
+      "locator": "JEDEC, Apr 2025"
+    },
+    {
+      "id": "samsung-hbm4-2026",
+      "type": "manual",
+      "title": "Samsung Commercial HBM4 Shipment",
+      "locator": "Samsung, Feb 2026"
+    },
+    {
+      "id": "amd-9800x3d-launch",
+      "type": "manual",
+      "title": "AMD Ryzen 7 9800X3D Announcement",
+      "locator": "AMD, Oct 2024"
+    },
+    {
+      "id": "amd-9800x3d-spec",
+      "type": "manual",
+      "title": "AMD Ryzen 7 9800X3D Specifications",
+      "locator": "AMD, 2024"
+    },
+    {
+      "id": "guo-cxl-2026",
+      "type": "paper",
+      "title": "Building a CSFQ-Inspired Transport for Switched CXL Memory Pooling",
+      "locator": "Guo, Shriver, Liu, NSDI 2026"
+    },
+    {
+      "id": "zhong-octopus-2026",
+      "type": "paper",
+      "title": "Octopus: Enhancing CXL Memory Pods via Sparse Topology",
+      "locator": "Zhong et al., NSDI 2026"
+    },
+    {
+      "id": "cxl4-release-2025",
+      "type": "standard",
+      "title": "CXL 4.0 Specification Release",
+      "locator": "CXL Consortium, Nov 2025"
+    }
   ],
   "v1_figures_replaced": [
     {

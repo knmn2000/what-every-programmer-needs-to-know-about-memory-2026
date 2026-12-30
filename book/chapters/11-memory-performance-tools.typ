@@ -237,7 +237,35 @@ macOS has no equivalent of `perf mem` or of the HITM report. Its Instruments app
 
 == Layout, heap, and GPU evidence <sec-layout-heap-gpu>
 
-Some problems show up without running the program at all. Compile a file with `-g` for the application binary interface (ABI) it will ship on, and #box[`pahole -C quote layout.o`] reads the debug information and prints the offset of every field and the size of every hole @pahole-man. On x86-64, `struct quote` spends 40 bytes on 23 bytes of fields (@fig-quote-holes). It has a 7-byte hole after `live`, a 6-byte hole after `venue`, and 4 unused bytes at the end, because each field has to start at a multiple of its own alignment and the whole record at a multiple of eight @sysv-abi.
+Some problems show up without running the program at all. Compile a file with `-g` for the application binary interface (ABI) it will ship on, and #box[`pahole -C quote layout.o`] reads the debug information and prints the offset of every field and the size of every hole @pahole-man. When `pahole` is not installed on the build host, Clang's #box[`-Xclang -fdump-record-layouts`] prints the exact same byte offsets directly during compilation (@lst-quote-layout). On x86-64, `struct quote` spends 40 bytes on 23 bytes of fields (@fig-quote-holes). It has a 7-byte hole after `live`, a 6-byte hole after `venue`, and 4 unused bytes at the end, because each field has to start at a multiple of its own alignment and the whole record at a multiple of eight @sysv-abi.
+
+#figure(
+  mf-code(
+    ```text
+    $ clang -target x86_64-linux-gnu \
+        -Xclang -fdump-record-layouts \
+        -c quote.c
+    *** Dumping AST Record Layout
+             0 | struct quote
+             0 |   uint8_t live
+             8 |   uint64_t time
+            16 |   uint16_t venue
+            24 |   double price
+            32 |   uint32_t key
+               | [sizeof=40, align=8]
+    *** Dumping AST Record Layout
+             0 | struct compact
+             0 |   uint64_t time
+             8 |   double price
+            16 |   uint32_t key
+            20 |   uint16_t venue
+            22 |   uint8_t live
+               | [sizeof=24, align=8]
+    ```,
+  ),
+  kind: raw,
+  caption: [Deterministic Clang 18.1.3 ABI layout dump for `struct quote` (40 bytes) and `struct compact` (24 bytes) on x86-64 System V.],
+) <lst-quote-layout>
 
 #figure(
   mf-canvas(240pt, 118pt)[
@@ -296,7 +324,32 @@ Some problems show up without running the program at all. Compile a file with `-
 
 Heap profiles need two numbers for each allocation site: how much it has allocated since the program started, and how much is still live. Go's heap profile holds both, in objects and in bytes, as `alloc_objects` and `alloc_space` against `inuse_objects` and `inuse_space` @go-pprof-heap.
 
-Suppose a graph service builds a new array of 16 four-byte indices for `gather` at each of $2^20$ vertices. That site allocates 1,048,576 objects and 64 MiB, yet only 64 bytes are live at any moment, so the default view of a Go heap profile, which shows live bytes, barely registers it. Asking for the other view with #box[`go tool pprof -top`] #box[`-sample_index=alloc_space heap.pb.gz`] puts it at the top. A site that allocates far more than it keeps is a candidate for a reused buffer (@sec-play-allocation), and in Go it also sets how often the collector runs (@sec-gc-scan) @go-gc-guide. The profile is an aggregate of sampled allocations, so it can expose churn but cannot reconstruct the lifetime of any one object.
+Suppose a graph service builds a new array of 16 four-byte indices for `gather` at each of $2^20$ vertices. That site allocates 1,048,576 objects and 64 MiB, yet only 64 bytes are live at any moment, so the default view of a Go heap profile, which shows live bytes, barely registers it. Asking for the other view with #box[`go tool pprof -top`] #box[`-sample_index=alloc_space heap.pb.gz`] puts it at the top (@lst-pprof-alloc). A site that allocates far more than it keeps is a candidate for a reused buffer (@sec-play-allocation), and in Go it also sets how often the collector runs (@sec-gc-scan) @go-gc-guide. The profile is an aggregate of sampled allocations, so it reports 61.50 MB at Go's default 512 KiB sampling rate for 64 MiB of churn and exposes hot sites without reconstructing the lifetime of any single object.
+
+#figure(
+  mf-code(
+    ```text
+    $ go tool pprof -top \
+        -sample_index=inuse_space heap.pb.gz
+    Type: inuse_space
+    Showing nodes accounting for 0,
+      0% of 0 total
+       flat flat% sum%     cum cum%
+
+    $ go tool pprof -top \
+        -sample_index=alloc_space heap.pb.gz
+    Type: alloc_space
+    Showing nodes accounting for 61.50MB,
+      100% of 61.50MB total
+       flat flat% sum%     cum cum%
+    61.50MB  100% 100% 61.50MB 100% main.gatherBuf
+          0    0% 100% 61.50MB 100% main.main
+          0    0% 100% 61.50MB 100% runtime.main
+    ```,
+  ),
+  kind: raw,
+  caption: [Stock Go 1.22.2 heap profile of 1,048,576 16-element `uint32` slice allocations (whitespace tightened to column width): `inuse_space` is empty while `alloc_space` isolates `main.gatherBuf`.],
+) <lst-pprof-alloc>
 
 Removing allocations can also make a program slower. Bakhvalov ran the Stockfish chess engine under Heaptrack on an Intel Core i7-1260P and counted 10,614 allocations, 4,800 of them temporary, meaning freed right after they were made @bakhvalov-2024. Peak heap was 204 MB, of which a single site held 182 MB. Most of the temporary allocations came from the scratch buffer inside `std::stable_sort`, and replacing it with a stable sort that works in place got rid of them. The program then ran 8% slower, so he discarded the change. Time every allocation fix with the profiler detached before keeping it.
 

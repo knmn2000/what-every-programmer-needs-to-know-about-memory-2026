@@ -15,6 +15,11 @@
   source-manifests: (),
 )
 
+#{
+  set par(leading: 0.42em, spacing: 0.18em)
+  outline(title: [Contents], depth: 2, indent: 0.9em)
+}
+
 #include "chapters/01-introduction.typ"
 #include "chapters/02-main-memory.typ"
 #include "chapters/03-cpu-caches.typ"
@@ -36,3 +41,5 @@
 
 #pagebreak()
 #bibliography("references.bib", title: [References], style: "ieee")
+
+#include "index.typ"

@@ -1,7 +1,7 @@
 # What Every Programmer Needs to Know About Memory (2026)
 
 **Author:** Karan Mannan  
-**Status:** Version 2.0 Complete (64 pages; 12 chapters + 2 appendices + 131 primary-source IEEE references; 39,962 prose words; 116 verified figures, plots, tables, and listings)  
+**Status:** Version 2.0 Complete (69 pages; 12 chapters + 2 appendices + Table of Contents + 131 primary-source IEEE references + dynamic two-column Subject Index; 41,970 prose words; 121 verified figures, plots, tables, and listings)  
 **Licenses:** [`CC BY-SA 4.0`](LICENSE-TEXT) for prose and figures · [`MIT`](LICENSE-CODE) for code listings, benchmarks, scripts, and tooling
 
 This repository contains two deliverables built together:
@@ -15,20 +15,20 @@ This repository contains two deliverables built together:
 
 | # | Chapter | Source | Words | Figures |
 |---|---|---|---:|---:|
-| 1 | Introduction | [`book/chapters/01-introduction.typ`](book/chapters/01-introduction.typ) | 1,680 | 1 |
-| 2 | Main Memory | [`book/chapters/02-main-memory.typ`](book/chapters/02-main-memory.typ) | 1,838 | 4 |
-| 3 | CPU Caches *(Host A `b1`–`b4`)* | [`book/chapters/03-cpu-caches.typ`](book/chapters/03-cpu-caches.typ) | 5,921 | 15 |
-| 4 | Virtual Memory | [`book/chapters/04-virtual-memory.typ`](book/chapters/04-virtual-memory.typ) | 3,351 | 6 |
-| 5 | Instruction Caches, Frontend Stalls, and Code Layout | [`book/chapters/05-instruction-caches-frontend.typ`](book/chapters/05-instruction-caches-frontend.typ) | 3,333 | 6 |
-| 6 | Multicore Coherence, Memory Ordering, and NUMA *(Host A `b6`, `b13`)* | [`book/chapters/06-multicore-coherence-ordering-numa.typ`](book/chapters/06-multicore-coherence-ordering-numa.typ) | 3,159 | 14 |
-| 7 | The Operating System and Storage Boundary | [`book/chapters/07-os-and-storage-boundary.typ`](book/chapters/07-os-and-storage-boundary.typ) | 2,753 | 7 |
-| 8 | GPU and Accelerator Memory | [`book/chapters/08-gpu-and-accelerator-memory.typ`](book/chapters/08-gpu-and-accelerator-memory.typ) | 2,217 | 6 |
-| 9 | Compiler Aliasing, Auto-Vectorization, and Language Memory Layouts | [`book/chapters/09-compiler-aliasing-language-layouts.typ`](book/chapters/09-compiler-aliasing-language-layouts.typ) | 3,281 | 10 |
-| 10 | What Programmers Can Do *(Playbook & 4 Case Studies)* | [`book/chapters/10-what-programmers-can-do.typ`](book/chapters/10-what-programmers-can-do.typ) | 6,249 | 27 |
-| 11 | Memory Performance Tools | [`book/chapters/11-memory-performance-tools.typ`](book/chapters/11-memory-performance-tools.typ) | 2,915 | 11 |
-| 12 | Hardware Security, Virtualization, and Emerging Memory Tiers | [`book/chapters/12-security-virtualization-emerging-tiers.typ`](book/chapters/12-security-virtualization-emerging-tiers.typ) | 2,167 | 5 |
+| 1 | Introduction | [`book/chapters/01-introduction.typ`](book/chapters/01-introduction.typ) | 1,778 | 1 |
+| 2 | Main Memory | [`book/chapters/02-main-memory.typ`](book/chapters/02-main-memory.typ) | 1,843 | 4 |
+| 3 | CPU Caches *(Host A `b1`–`b4`)* | [`book/chapters/03-cpu-caches.typ`](book/chapters/03-cpu-caches.typ) | 5,960 | 14 |
+| 4 | Virtual Memory *(Host A `b5`)* | [`book/chapters/04-virtual-memory.typ`](book/chapters/04-virtual-memory.typ) | 3,959 | 8 |
+| 5 | Instruction Caches, Frontend Stalls, and Code Layout | [`book/chapters/05-instruction-caches-frontend.typ`](book/chapters/05-instruction-caches-frontend.typ) | 3,329 | 6 |
+| 6 | Multicore Coherence, Memory Ordering, and NUMA *(Host A `b6`, `b13`)* | [`book/chapters/06-multicore-coherence-ordering-numa.typ`](book/chapters/06-multicore-coherence-ordering-numa.typ) | 3,291 | 15 |
+| 7 | The Operating System and Storage Boundary | [`book/chapters/07-os-and-storage-boundary.typ`](book/chapters/07-os-and-storage-boundary.typ) | 2,818 | 7 |
+| 8 | GPU and Accelerator Memory | [`book/chapters/08-gpu-and-accelerator-memory.typ`](book/chapters/08-gpu-and-accelerator-memory.typ) | 2,478 | 6 |
+| 9 | Compiler Aliasing, Auto-Vectorization, and Language Memory Layouts | [`book/chapters/09-compiler-aliasing-language-layouts.typ`](book/chapters/09-compiler-aliasing-language-layouts.typ) | 3,354 | 11 |
+| 10 | What Programmers Can Do *(Host A `b16`–`b18` + GPU Case 4)* | [`book/chapters/10-what-programmers-can-do.typ`](book/chapters/10-what-programmers-can-do.typ) | 6,847 | 27 |
+| 11 | Memory Performance Tools | [`book/chapters/11-memory-performance-tools.typ`](book/chapters/11-memory-performance-tools.typ) | 2,993 | 13 |
+| 12 | Hardware Security, Virtualization, and Emerging Memory Tiers | [`book/chapters/12-security-virtualization-emerging-tiers.typ`](book/chapters/12-security-virtualization-emerging-tiers.typ) | 2,219 | 5 |
 | A | Testbeds and Method | [`book/chapters/A-testbeds-and-method.typ`](book/chapters/A-testbeds-and-method.typ) | 773 | 2 |
-| B | Cross-Vendor Events and Tools | [`book/chapters/B-cross-vendor-tools.typ`](book/chapters/B-cross-vendor-tools.typ) | 325 | 2 |
+| B | Cross-Vendor Events and Tools | [`book/chapters/B-cross-vendor-tools.typ`](book/chapters/B-cross-vendor-tools.typ) | 328 | 2 |
 
 ---
 
@@ -56,12 +56,12 @@ python3 tools/test_gates.py
 
 ```bash
 cd benchmarks
-make strict      # compiles b1-b4, b6, b13, b16-b18 with -Wall -Wextra -Werror (gcc, clang, arm64)
+make strict      # compiles b1-b6, b13, b16-b18 with -Wall -Wextra -Werror (gcc, clang, arm64)
 ./run_host_a.sh  # Apple Silicon macOS runner
 ./run_host_b.sh  # Portable native Linux x86-64 runner
 ```
 
-Live Host A (Apple M3 Pro) summary CSVs and environment records for `b1`–`b4`, `b6`, and `b13` live under [`artifacts/host_a/`](artifacts/host_a/).
+Live Host A (Apple M3 Pro) summary CSVs and environment records for `b1`–`b6`, `b13`, and `b16`–`b18` live under [`artifacts/host_a/`](artifacts/host_a/), alongside deterministic compiler and profiler captures in [`artifacts/captures/`](artifacts/captures/).
 
 ---
 

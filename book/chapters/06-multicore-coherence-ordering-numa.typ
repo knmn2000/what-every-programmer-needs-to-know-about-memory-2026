@@ -16,12 +16,53 @@ Every chapter up to this point followed one core reading and writing its own cac
 
 A cache line sitting in a neighbor core's private L2 cache is millimeters away on the same silicon die, yet reading that modified line costs 80 to 280 cycles in our reference model, far slower than a local L3 hit. That latency comes from how hardware tracks exclusive ownership across dozens of private caches.
 
-Cache coherence operates at cache-line granularity and enforces one simple invariant: at any moment, a line has either one writer with exclusive permission or any number of simultaneous readers, never both @nagarajan-2020. Trace our running 64-byte line at physical address `0x123456A80` (containing `0x123456A9C` at offset 28) across two cores, Core A and Core B, under the classic MESI protocol (@tab-line-states):
+Cache coherence operates at cache-line granularity and enforces one simple invariant: at any moment, a line has either one writer with exclusive permission or any number of simultaneous readers, never both @nagarajan-2020. Trace our running 64-byte line at physical address `0x123456A80`, containing `0x123456A9C` at offset 28, across Core A and Core B under the classic MESI state machine (@fig-mesi-states, @tab-line-states):
 
 1. Both cores start with the line _Invalid_ (`I`). Core A reads `0x123456A9C`; because no other core holds the line, Core A loads it from memory in _Exclusive_ (`E`), clean and sole owner.
 2. Core A writes to offset 28. Because it already holds `E`, Core A silently upgrades to _Modified_ (`M`) without notifying the interconnect; main memory is now stale.
 3. Core B reads `0x123456A9C`. Under strict MESI, Core A must supply the current bytes, write the clean line back to the backing cache or DRAM, and downgrade to _Shared_ (`S`), while Core B also enters `S`.
-4. Core B now writes to offset 28. Holding only `S`, Core B broadcasts or requests ownership, forcing Core A to invalidate its copy (`I`) before Core B upgrades to `M`.
+4. Core B now writes to offset 28. Holding only `S`, Core B requests ownership, forcing Core A to invalidate its copy (`I`) before Core B upgrades to `M`.
+
+#figure(
+  mf-canvas(240pt, 146pt)[
+    // Four state boxes in a 2x2 grid (each 78pt x 26pt)
+    // Top row y = 4..30; Bottom row y = 96..122
+    // Left col x = 4..82 (cx=43); Right col x = 158..236 (cx=197)
+    #mf-at(4pt, 4pt, mf-node(78pt, 26pt, [I · Invalid], sub: [no valid copy], neutral: true, font-size: 7.2pt))
+    #mf-at(158pt, 4pt, mf-node(78pt, 26pt, [E · Exclusive], sub: [sole clean copy], font-size: 7.2pt))
+    #mf-at(4pt, 96pt, mf-node(78pt, 26pt, [S · Shared], sub: [clean, read-only], font-size: 7.2pt))
+    #mf-at(158pt, 96pt, mf-node(78pt, 26pt, [M · Modified], sub: [sole dirty copy], accent: true, font-size: 7.2pt))
+
+    // 1. I -> E (top): local read (alone)
+    #mf-ortho(82pt, 17pt, 158pt, 17pt, arrow: true)
+    #mf-at(84pt, 3pt, box(width: 72pt, align(center, text(size: 6.3pt, fill: mf-stroke)[read (alone)])))
+
+    // 2. E -> M (right outer x=212): local write (silent)
+    #mf-ortho(212pt, 30pt, 212pt, 96pt, arrow: true)
+    #mf-at(162pt, 54pt, box(width: 48pt, align(right, text(size: 6.3pt, fill: mf-stroke)[write \ (silent)])))
+
+    // 3. I -> S (left inner x=56): local read (shared)
+    #mf-ortho(56pt, 30pt, 56pt, 96pt, arrow: true)
+    #mf-at(60pt, 54pt, box(width: 48pt, align(left, text(size: 6.3pt, fill: mf-stroke)[read \ (shared)])))
+
+    // 4. S -> I (left outer x=24, ACCENT): peer write / invalidate
+    #mf-ortho(24pt, 96pt, 24pt, 30pt, arrow: true, accent: true)
+    #mf-at(0pt, 46pt, box(width: 22pt, align(center, text(size: 6.1pt, fill: mf-accent)[peer \ write])))
+
+    // 5. S -> M (upper bottom lane y=103): local write (inval peers)
+    #mf-ortho(82pt, 103pt, 158pt, 103pt, arrow: true)
+    #mf-at(84pt, 89pt, box(width: 72pt, align(center, text(size: 6.2pt, fill: mf-stroke)[write (inval peers)])))
+
+    // 6. M -> S (lower bottom lane y=115, ACCENT): peer read (supply)
+    #mf-ortho(158pt, 115pt, 82pt, 115pt, arrow: true, accent: true)
+    #mf-at(84pt, 119pt, box(width: 72pt, align(center, text(size: 6.2pt, weight: "bold", fill: mf-accent)[peer read (supply)])))
+
+    // Legend at bottom
+    #mf-at(0pt, 134pt, box(width: 240pt, align(center, text(size: 6.3pt, fill: mf-muted)[Black: local core action · Red: peer snoop request (peer read also downgrades E → S)])))
+  ],
+  kind: image,
+  caption: [Core MESI cache-line transitions for one core: black arrows mark local reads and writes, while accented arrows mark remote snoops that downgrade a modified line to shared or invalidate a shared copy @nagarajan-2020.],
+) <fig-mesi-states>
 
 #figure(
   {
@@ -47,9 +88,9 @@ Cache coherence operates at cache-line granularity and enforces one simple invar
   caption: [Core cache-coherence states in MESI and MOESI protocols; Intel QPI adds optional `F` (Forward) for clean responders @intel-qpi, and AMD's MOESDIF model adds `D` (dirty-exclusive) @amd-apm2 @nagarajan-2020.],
 ) <tab-line-states>
 
-Extensions avoid redundant memory traffic on read-sharing. Adding an _Owned_ (`O`) state (MOESI) lets Core A keep dirty ownership and supply Core B directly in `S` without immediately writing back to DRAM @nagarajan-2020. AMD's architecture manual expanded its documented protocol family from MOESI to MOESDIF in revision 3.42 (adding a dirty-exclusive `D` state and `F`, while explicitly permitting processor implementations to support subsets) @amd-apm2. Intel's QuickPath Interconnect defined an optional _Forward_ (`F`) state (MESIF) designating one clean sharer to answer future read misses so multiple shared copies do not race to reply @intel-qpi.
+Production protocols extend MESI to avoid redundant memory traffic on read-sharing. Adding an _Owned_ (`O`) state, forming MOESI, lets Core A keep dirty ownership and supply Core B directly in `S` without immediately writing back to DRAM @nagarajan-2020.#footnote[Intel's QuickPath Interconnect defined an optional _Forward_ (`F`) state (MESIF) designating one clean sharer to answer future read misses so multiple shared copies do not race to reply @intel-qpi. AMD's architecture manual expanded its documented protocol family from MOESI to MOESDIF in revision 3.42, adding a dirty-exclusive `D` state and `F` while explicitly permitting implementations to support subsets @amd-apm2.]
 
-Why not broadcast every cache miss to every core on the chip so whichever core holds the line can answer directly? Broadcast snooping works on a four-core desktop, yet on a 64- or 128-core server, flooding every private tag array on every miss would saturate both the interconnect and each core's tag bandwidth. High-core-count processors with non-inclusive last-level caches therefore track private-cache residency in distributed directories or snoop filters, such as the Caching and Home Agents in Intel Xeon Scalable processors @intel-xeon-cha. Because a non-inclusive L3 miss does not prove a line is absent from private L2 caches (@sec-non-inclusive-l3), reading a modified line held by a peer becomes a three-hop transaction (@fig-directory-handoff): the requester asks the home directory slice, the home forwards the probe to the dirty owner, and the owner transfers the line straight out of its private L2.
+Broadcast snooping works on a four-core desktop, yet flooding every private tag array on every miss on a 64- or 128-core server would saturate both the interconnect and each core's tag bandwidth. High-core-count processors with non-inclusive last-level caches track private-cache residency in distributed directories or snoop filters instead, such as the Caching and Home Agents in Intel Xeon Scalable processors @intel-xeon-cha. Because a non-inclusive L3 miss does not prove a line is absent from private L2 caches (@sec-non-inclusive-l3), reading a modified line held by a peer becomes a three-hop transaction (@fig-directory-handoff): the requester asks the home directory slice, the home forwards the probe to the dirty owner, and the owner transfers the line straight out of its private L2.
 
 #figure(
   mf-canvas(504pt, 128pt)[
@@ -80,7 +121,7 @@ Why not broadcast every cache miss to every core on the chip so whichever core h
   caption: [Three-hop directory handoff for a modified cache line in a non-inclusive hierarchy: the miss queries the home directory, forwards to the owner's private L2, and transfers the dirty line directly to the requester (accented) @nagarajan-2020 @intel-xeon-cha.],
 ) <fig-directory-handoff>
 
-Published server measurements show how steeply handoff latency scales with physical distance (@tab-handoff-matrix). Intel's optimization manual estimated L2-miss latency on Xeon 5500 at 42 cycles for an exclusive L3 hit, 63 cycles for a shared L3 hit, 73 cycles when modified in another core's cache, and 100 to 150 cycles from a remote socket's L3 @intel-opt. On a modern two-socket Intel Xeon CPU Max 9480 (112 cores, 224 hardware threads), Morgan, Painter, and Stewart timed flag-exchange half-round-trips at 16.5 ns between sibling hardware threads sharing an L1/L2 core, 61.5 ns between different cores on the same socket, and 150 ns across sockets @intel-handoff-2024. Cluster boundaries matter on client silicon too: Wrenger et al. measured shared-buffer throughput on Apple M1 Ultra dropping whenever reader and writer crossed from a shared L2 cluster to separate clusters or dies @wrenger-m1-2024.
+Published server measurements show how steeply handoff latency scales with physical distance (@tab-handoff-matrix). On a Xeon 5500 server, L2-miss latency rose from 42 cycles for an exclusive L3 hit to 63 cycles for a shared L3 hit, 73 cycles when modified in another core's cache, and 100 to 150 cycles from a remote socket's L3 @intel-opt. On a modern two-socket server, a flag-exchange half-round-trip takes 16.5 ns between sibling hardware threads sharing an L1 and L2, climbs to 61.5 ns between distinct cores on the same socket, and reaches 150 ns across sockets @intel-handoff-2024.#footnote[Flag-exchange latencies measured on a two-socket 112-core Intel Xeon CPU Max 9480 (224 hardware threads) by Morgan, Painter, and Stewart @intel-handoff-2024.] Cluster boundaries matter on client silicon too: shared-buffer throughput drops whenever reader and writer cross from one shared L2 cluster to separate clusters or dies @wrenger-m1-2024.#footnote[Measured on Apple M1 Ultra by Wrenger et al. @wrenger-m1-2024.]
 
 #figure(
   {
@@ -90,7 +131,7 @@ Published server measurements show how steeply handoff latency scales with physi
       columns: (auto, auto, auto),
       align: (left, right, left),
       stroke: none,
-      inset: (x: 2.5pt, y: 3pt),
+      inset: (x: 3.5pt, y: 3pt),
       table.hline(stroke: 0.6pt + mf-stroke),
       table.header([Placement], [Cost], [Source]),
       table.hline(stroke: 0.4pt + mf-stroke),
@@ -110,7 +151,7 @@ Published server measurements show how steeply handoff latency scales with physi
 
 In our reference model at 4 GHz, one core executing an uncontended atomic increment at 20 cycles completes 200 million updates per second. Put 32 threads onto that single shared atomic counter at 240 cycles per cross-core ownership transfer, and total throughput across all 32 cores combined collapses twelvefold to 16.7 million updates per second.
 
-Lock-free code still waits in line for the cache line. Removing a mutex replaces a software lock queue with a hardware coherence queue, because every atomic read-modify-write must acquire exclusive ownership of the line in `M` before retiring, serializing updates in the object's modification order @mckenney-perfbook @bakhvalov-2024. Host A demonstrates that collapse directly on Apple M3 Pro P-cores (`4.07 GHz`, `b6-line-pingpong`, @plt-atomic-scaling): one thread completes 572 million atomic increments per second (`1.75 ns/op`); two threads contending on the same counter drop aggregate throughput in half to 290 million per second (`3.45 ns/op`); and four threads fall to 164 million per second (`6.11 ns/op`), 3.5 times slower than one thread running alone. Giving each thread its own 128-byte-padded counter (`sharded-128`) reverses the curve completely, scaling linearly to 1,116 million per second at two threads and 2,047 million per second at four threads, 12.5 times faster than the shared atomic.
+Lock-free code still waits in line for the cache line. Removing a mutex replaces a software lock queue with a hardware coherence queue, because every atomic read-modify-write must acquire exclusive ownership of the line in `M` before retiring, serializing updates in the object's modification order @mckenney-perfbook @bakhvalov-2024. Host A demonstrates that collapse directly on Apple M3 Pro P-cores (`b6-line-pingpong`, @plt-atomic-scaling): one thread completes 572 million atomic increments per second at 1.75 ns per operation; two threads contending on the same counter drop aggregate throughput in half to 290 million per second at 3.45 ns; and four threads fall to 164 million per second at 6.11 ns, 3.5 times slower than one thread running alone. Giving each thread its own 128-byte-padded counter (`sharded-128`) reverses the curve completely, scaling linearly to 1,116 million per second at two threads and 2,047 million per second at four threads, 12.5 times faster than the shared atomic.
 
 #figure(
   mf-plot(
@@ -172,7 +213,7 @@ Even when threads write completely separate variables, placing those variables i
   caption: [False sharing in `struct packed` (accented) versus isolated 128-byte slots in `struct padded` (two full 128-byte blocks at offsets 0 and 128).],
 ) <fig-packed-padded>
 
-Testing counter spacing on Host A reveals an instructive hardware detail (@plt-false-sharing). Inside Apple M3 Pro's 5-core performance cluster (all five cores sharing one 16 MiB L2 cache), two threads incrementing separate counters collide severely at 8 bytes (`6.83 ns/op`, 146 million/s per thread) and 32 bytes (`6.67 ns/op`, 150 million/s), then jump 3.8-fold right at 64 bytes (`1.793 ns/op`, 558 million/s), remaining flat at 128 bytes (`1.795 ns/op`) and 256 bytes (`1.795 ns/op`). Within that single shared-L2 cluster, coherence tracks the same 64-byte L1 data cache line confirmed by `b3` (@sec-vipt-strides).
+Testing counter spacing on Host A reveals an instructive hardware detail (@plt-false-sharing). Inside Apple M3 Pro's 5-core performance cluster, where all five cores share one 16 MiB L2 cache, two threads incrementing separate counters collide severely at 8 bytes (`6.83 ns/op`, 146 million/s per thread) and at 32 bytes, where latency sits at 6.67 ns/op and 150 million/s. Right at 64 bytes, throughput jumps 3.8-fold to 558 million/s at 1.793 ns/op, and stays completely flat at 128 bytes and 256 bytes at 1.795 ns/op. Within that single shared-L2 cluster, coherence tracks the same 64-byte L1 data cache line confirmed by `b3` (@sec-vipt-strides).
 
 #figure(
   mf-plot(
@@ -197,7 +238,7 @@ Testing counter spacing on Host A reveals an instructive hardware detail (@plt-f
   caption: [Measured on Host A (Apple M3 Pro P-cores, 11-run medians, `b6-line-pingpong`): per-thread atomic increment throughput jumps 3.8× once two independent counters cross the 64-byte L1d line boundary inside the shared P-core L2 cluster.],
 ) <plt-false-sharing>
 
-Why should portable code still choose `_Alignas(128)` rather than `_Alignas(64)` as its default for write-hot, per-thread data? Three hardware layers beyond one shared-L2 cluster operate at 128 bytes: Apple Silicon builds 128-byte L2 cache lines @apple-m1-cache-2022 and reports `hw.cachelinesize = 128` for cross-cluster and fabric transfers @wrenger-m1-2024; Intel's x86-64 L2 spatial prefetcher attempts to complete 128-byte-aligned pairs of 64-byte lines, which can pull an adjacent thread's writable line away @intel-opt-v2; and production concurrency libraries such as Rust's `crossbeam` pad cache-isolated structs to 128 bytes on both x86-64 and ARM64 for that portability @crossbeam-cachepadded. Pad write-hot per-thread slots (64 worker slots cost only 8 KiB) to 128 bytes, verify the allocation itself is 128-byte aligned (`aligned_alloc`), and avoid padding millions of read-mostly heap objects where wasting 120 bytes per record destroys cache capacity.
+Why should portable code still choose `_Alignas(128)` rather than `_Alignas(64)` as its default for write-hot, per-thread data? Three hardware layers beyond one shared-L2 cluster operate at 128 bytes: Apple Silicon builds 128-byte L2 cache lines @apple-m1-cache-2022 and reports `hw.cachelinesize = 128` for cross-cluster and fabric transfers @wrenger-m1-2024; Intel's x86-64 L2 spatial prefetcher attempts to complete 128-byte-aligned pairs of 64-byte lines, which can pull an adjacent thread's writable line away @intel-opt-v2; and production concurrency libraries such as Rust's `crossbeam` pad cache-isolated structs to 128 bytes on both x86-64 and ARM64 for that portability @crossbeam-cachepadded. Pad write-hot per-thread slots to 128 bytes (64 worker slots cost only 8 KiB), verify the allocation itself is 128-byte aligned (`aligned_alloc`), and avoid padding millions of read-mostly heap objects where wasting 120 bytes per record destroys cache capacity.
 
 == Store buffers and memory ordering <sec-store-buffers>
 
@@ -248,12 +289,11 @@ That outcome comes straight from the hardware _store buffer_ (@fig-store-buffer)
   caption: [Store-buffer bypass causing `r0 == 0 && r1 == 0`: each core queues its write in its private store buffer (accented) while its subsequent load to a different address bypasses to read `0` from the coherent caches @sewell-tso-2010.],
 ) <fig-store-buffer>
 
-Why not force every core to execute sequentially consistently by default so store-buffering can never happen? Sequential consistency would require draining earlier buffered stores (or blocking subsequent loads until ownership completes) across every ordinary memory access, sacrificing the store-buffer latency hiding that modern pipelines rely on. Hardware architectures instead define weaker _memory consistency models_:
+Forcing every ordinary load and store to drain the store buffer before moving on would forfeit the write-latency hiding modern pipelines rely on. Architectures instead define weaker _memory consistency models_ that differ sharply between x86-64 and ARM64.
 
-- _x86-TSO_ (Total Store Order): for ordinary aligned write-back accesses, x86-64 forbids load-load, store-store, and load-store reordering, permitting only later loads to bypass earlier stores to different addresses @sewell-tso-2010 @intel-sdm.
-- _ARMv8 Other-multi-copy atomic_: ARM64 permits independent load-load and store-store reorderings in addition to store-load bypass, unless constrained by dependencies, barriers, or acquire/release instructions @pulte-arm-2018 @arm-arm. (Other-multi-copy atomicity still guarantees that once a write becomes visible to any other core, no two external cores can observe different orders for that write.)
+On x86-64, the _Total Store Order_ (x86-TSO) model keeps ordinary loads in order and keeps ordinary stores in order, permitting only a later load to bypass an earlier store to a different address @sewell-tso-2010 @intel-sdm. ARM64 goes further: beyond buffering stores, an ARM64 core may let two independent loads, or two independent stores, complete out of program order unless constrained by dependencies, barriers, or acquire/release instructions @arm-arm @pulte-arm-2018. Suppose a producer writes `msg.len = 64` and then `ready = 1` using plain variables. An x86-64 core drains those two writes in order, masking the bug on x86 CI runners for years, whereas an ARM64 laptop or cloud server can make `ready = 1` visible before `msg.len = 64` lands so the consumer sees the raised flag and reads an uninitialized length.#footnote[Formally, Armv8 specifies an _other-multi-copy atomic_ memory model: a core can forward from its own store buffer early, whereas once a write becomes visible to any external core, all external cores observe it in a consistent order @pulte-arm-2018.]
 
-That architectural difference explains why buggy concurrent code routinely passes years of testing on x86-64 servers and then corrupts data on an ARM64 laptop or cloud node. Host A confirms both Store-Buffering (`SB`) and Message-Passing (`MP`, where Thread 0 writes `payload = r; flag = r` and Thread 1 observes `flag == r` yet reads stale `payload != r`) directly in `b13-store-buffer-litmus` (@tab-litmus). Across 11 runs of 500,000 rounds each on Apple M3 Pro P-cores, `mp-relaxed` observed stale payloads thousands of times per run (median 4,516), while adding release/acquire (`mp-acq-rel`) dropped stale payloads to zero across all 5.5 million rounds. Equally revealing, `sb-acq-rel` _still_ observed `r0 == 0 && r1 == 0` on every run (median 1,606), because a release store followed by an acquire load to a different address does not establish a synchronization edge when the acquire fails to observe the peer's release; only `sb-seq-cst` eliminated store-buffering completely (zero across 5.5 million rounds). Treat the table as an observed-versus-zero demonstration rather than ranking nonzero rates, and remember that zero observations in a finite test never by themselves prove an architectural guarantee.
+Host A reproduces both Store-Buffering (`SB`) and Message-Passing (`MP`) live in `b13-store-buffer-litmus` (@tab-litmus). In `MP`, Thread 0 writes `payload = r` and then `flag = r`, while Thread 1 waits for `flag == r` and checks whether `payload` is stale. Across 11 runs of 500,000 rounds each on Apple M3 Pro P-cores, `mp-relaxed` observed a median of 4,516 stale payloads per run, while release/acquire (`mp-acq-rel`) dropped stale payloads to zero across all 5.5 million rounds. Equally revealing, `sb-acq-rel` _still_ observed `r0 == 0 && r1 == 0` at a median of 1,606 times per run, because a release store followed by an acquire load to a different address builds no synchronization edge when the acquire fails to observe the peer's release; only `sb-seq-cst` eliminated store-buffering completely, with zero reorderings across 5.5 million rounds. Treat the table as an observed-versus-zero demonstration rather than ranking nonzero rates, and remember that zero observations in a finite test never by themselves prove an architectural guarantee.
 
 #figure(
   {
@@ -279,7 +319,7 @@ That architectural difference explains why buggy concurrent code routinely passe
   caption: [Measured on Host A (Apple M3 Pro P-cores, 11 runs of 500,000 rounds each, `b13-store-buffer-litmus`): weak outcomes appear live on ARM64 under `relaxed` `MP` and `acq`/`rel` `SB`, vanishing under `acq`/`rel` `MP` and `seq_cst` `SB`.],
 ) <tab-litmus>
 
-Using `volatile` to synchronize threads in C or C++ is therefore an outright bug. In C11, `volatile` forces the compiler to emit accesses to that object (appropriate for memory-mapped hardware registers and `volatile sig_atomic_t` signal handlers), yet it provides no atomicity, no hardware fence, and no ordering against surrounding ordinary loads and stores, which compilers may freely move across a `volatile` access @c11-n1570. Concurrent conflicting reads and writes without C11 atomics form a data race and undefined behavior; x86-TSO merely hides the bug until a compiler pass or an ARM64 build exposes it. (Java's `volatile` is a distinct language construct with defined synchronization semantics.)
+Using `volatile` to synchronize threads in C or C++ is an outright bug. In C11, `volatile` forces the compiler to emit each access to that object, which suits memory-mapped hardware registers and `volatile sig_atomic_t` signal handlers, yet provides no atomicity, no hardware fence, and no ordering against surrounding ordinary loads and stores, which compilers may freely move across a `volatile` access @c11-n1570.#footnote[Java's `volatile` is a distinct language construct with defined release/acquire-style visibility guarantees; C and C++ `volatile` carry none.] Concurrent conflicting reads and writes without C11 atomics form a data race and undefined behavior; x86-TSO merely hides the bug until a compiler pass or an ARM64 build exposes it.
 
 == C11 acquire and release, down to the instructions <sec-acquire-release>
 
@@ -325,7 +365,7 @@ Even though x86-64 needs no hardware fence for acquire or release, writing C11 a
 
 Where `memory_order_seq_cst` (the C11 default for bare atomic operators) diverges from acquire/release depends on the architecture @c11-mappings:
 - On _x86-64_, a release store compiles to a plain `mov`, whereas a `seq_cst` store requires a locked exchange (`xchg`) or `mov` plus `mfence` to drain the store buffer.
-- On _ARM64_, both release and `seq_cst` stores emit `stlr`; the difference moves to the load. On baseline Armv8.0, both acquire and `seq_cst` loads emit `ldar`. On Armv8.3 and later cores supporting `FEAT_LRCPC` (including Host A, where Apple Clang 21.0.0 emits `ldaprb` by default and `ldapurb` under `-mcpu=apple-m3`), an acquire load uses Load-AcquirePC (`ldapr`), which relaxes ordering relative to earlier independent `stlr` stores, while `seq_cst` loads keep `ldar` @arm-arm @arm-rcpc-codegen. That instruction split is why `sb-acq-rel` reordered on Host A in @tab-litmus while `sb-seq-cst` never did.
+- On _ARM64_, both release and `seq_cst` stores emit `stlr`; the difference moves to the load. On baseline Armv8.0, both acquire and `seq_cst` loads emit `ldar`. On Armv8.3 and later cores supporting `FEAT_LRCPC`, an acquire load uses Load-AcquirePC (`ldapr`), relaxing ordering relative to earlier independent `stlr` stores, while `seq_cst` loads keep `ldar` @arm-arm @arm-rcpc-codegen.#footnote[On Host A, Apple Clang 21.0.0 emits `ldaprb` by default and folds the offset into `ldapurb` under `-mcpu=apple-m3` @arm-rcpc-codegen.] That instruction split is why `sb-acq-rel` reordered on Host A in @tab-litmus while `sb-seq-cst` never did.
 
 Write `memory_order_release` and `memory_order_acquire` by name whenever one thread publishes data to another: bare atomic operators hide which store pairs with which load and pay extra `seq_cst` ordering overhead (`xchg` on x86-64, `ldar` on Armv8.3+). Reserve `memory_order_relaxed` for independent counters that order no other memory, and keep default `seq_cst` whenever correctness depends on a single global order across multiple atomics or you cannot point straight to the matching release and acquire lines.
 
@@ -333,9 +373,9 @@ Write `memory_order_release` and `memory_order_acquire` by name whenever one thr
 
 Two server sockets scan the exact same 256 GiB array in 0.30 s or in 0.69 s in our server reference model. The scan loop never changes; only which thread initialized the array before the scan differs.
 
-In our two-socket server model (#box[460.8 GB/s] local DRAM bandwidth per socket, #box[200 GB/s] inter-socket link each way), 256 GiB converts to 274.88 GB. When each socket holds its own half locally, aggregate local bandwidth reaches #box[921.6 GB/s] and the scan finishes in $274.88 / 921.6 = 0.30$ s. Under Linux's default local-preferred allocation policy, however, anonymous pages are placed on the NUMA node of the thread that first writes them @linux-numa. If the main thread on Socket 0 clears the entire 256 GiB array before launching workers, every page lands on Socket 0: Socket 0's local channels alone cannot serve 274.88 GB faster than $274.88 / 460.8 = 0.60$ s, and Socket 1's half (137.44 GB) funneling over the #box[200 GB/s] inter-socket link sets the lower bound at $137.44 / 200 = 0.69$ s.
+In our two-socket server model, each socket provides #box[460.8 GB/s] of local DRAM bandwidth behind a #box[200 GB/s] bidirectional inter-socket link, and 256 GiB converts to 274.88 GB. When each socket holds its own half locally, aggregate local bandwidth reaches #box[921.6 GB/s] and the scan finishes in $274.88 / 921.6 = 0.30$ s. Under Linux's default local-preferred allocation policy, however, anonymous pages are placed on the NUMA node of the thread that first writes them @linux-numa. If the main thread on Socket 0 clears the entire 256 GiB array before launching workers, every page lands on Socket 0: Socket 0's local channels alone cannot serve 274.88 GB faster than $274.88 / 460.8 = 0.60$ s, and Socket 1's half (137.44 GB) funneling over the #box[200 GB/s] inter-socket link sets the lower bound at $137.44 / 200 = 0.69$ s.
 
-On a multi-socket server, a single-threaded initialization loop is therefore a NUMA bug. Initialize large buffers in parallel with the exact same worker threads and partition that will compute on them (@lst-first-touch), assuming local allocation policy and stable thread placement. For shared read-only tables read evenly by all sockets, bind the range with `mbind(2)` or `set_mempolicy(2)` using `MPOL_INTERLEAVE` so pages stripe across nodes @man-pages @linux-numa. Linux's automatic NUMA balancing can detect misplaced pages by periodically unmapping them to sample faults and migrating hot pages later, yet only after the service pays both remote-access stalls and sampling fault overhead @linux-numa-balancing.
+On a multi-socket server, a single-threaded initialization loop is a NUMA bug. Initialize large buffers in parallel with the exact same worker threads and partition that will compute on them (@lst-first-touch), assuming local allocation policy and stable thread placement. For shared read-only tables read evenly by all sockets, bind the range with `mbind(2)` or `set_mempolicy(2)` using `MPOL_INTERLEAVE` so pages stripe across nodes @man-pages @linux-numa. Linux's automatic NUMA balancing can detect misplaced pages by periodically unmapping them to sample faults and migrating hot pages later, yet only after the service pays both remote-access stalls and sampling fault overhead @linux-numa-balancing.
 
 #figure(
   mf-code(```c
@@ -349,9 +389,9 @@ On a multi-socket server, a single-threaded initialization loop is therefore a N
   caption: [Parallel first-touch initialization matching the worker partition binds each thread's slice to its local NUMA node under Linux's default local policy @linux-numa.],
 ) <lst-first-touch>
 
-Hybrid desktop and laptop CPUs introduce an asymmetric partitioning trap even inside one socket. An Intel Core i7-14700K pairs 8 performance cores (each with a private 2 MiB L2) alongside 12 efficiency cores grouped in clusters sharing 4 MiB of L2 across four cores @intel-14700k. Splitting work into equal static chunks, one per core, leaves fast P-cores idling at the join barrier while waiting on slower E-cores (and tiles sized for a P-core's 2 MiB L2 overflow an E-core's 1 MiB nominal share). In Bakhvalov's OpenMP experiment on an Intel Core i7-1260P (two P-cores and two E-cores, SMT disabled), pinning four equal static chunks took 864 ms, whereas dynamic scheduling with 128 small chunks dropped run time to 517 ms before overly fine 1,024-chunk scheduling overhead crept back to 560 ms @bakhvalov-2024. Use dynamic queues or work stealing with smaller tiles on hybrid CPUs, while keeping static partitions on uniform multi-socket servers to preserve NUMA locality.
+Hybrid desktop and laptop CPUs introduce an asymmetric partitioning trap even inside one socket. An Intel Core i7-14700K pairs 8 performance cores with private 2 MiB L2 caches alongside 12 efficiency cores grouped in clusters sharing 4 MiB of L2 across four cores @intel-14700k. Splitting work into equal static chunks, one per core, leaves fast P-cores idling at the join barrier while waiting on slower E-cores, and tiles sized for a P-core's 2 MiB L2 overflow an E-core's 1 MiB nominal share. In an OpenMP experiment across two P-cores and two E-cores, pinning four equal static chunks took 864 ms, whereas dynamic scheduling with 128 small chunks dropped run time to 517 ms before overly fine 1,024-chunk scheduling overhead crept back to 560 ms @bakhvalov-2024.#footnote[Measured by Bakhvalov on an Intel Core i7-1260P with two P-cores, two E-cores, and SMT disabled @bakhvalov-2024.] Use dynamic queues or work stealing with smaller tiles on hybrid CPUs, while keeping static partitions on uniform multi-socket servers to preserve NUMA locality.
 
-Emerging Compute Express Link (CXL) Type 3 memory expanders extend the NUMA hierarchy one step further, attaching PCIe-based DRAM capacity that Linux exposes as a CPU-less distant NUMA node @cxl-spec. Published Intel Memory Latency Checker measurements by Liu et al. across four directly attached CXL 1.1 Type 3 expanders place local CXL latency at 214 to 394 ns and bandwidth at 18 to 52 GB/s, compared against 111 to 114 ns and 218 to 246 GB/s for local server DDR5 (@tab-numa-cxl) @liu-cxl-2024. Crossing an inter-socket link to reach a remote CXL expander stretched latency as high as 621 ns. Treat CXL as a cold capacity tier rather than a substitute for local DIMMs (@sec-pooled-stacked).
+Emerging Compute Express Link (CXL) Type 3 memory expanders extend the NUMA hierarchy one step further, attaching PCIe-based DRAM capacity that Linux exposes as a CPU-less distant NUMA node @cxl-spec. Published sweeps across four directly attached CXL 1.1 Type 3 expanders place local CXL latency at 214 to 394 ns and bandwidth at 18 to 52 GB/s, compared against 111 to 114 ns and 218 to 246 GB/s for local server DDR5 (@tab-numa-cxl) @liu-cxl-2024.#footnote[Intel Memory Latency Checker measurements across four directly attached CXL 1.1 expanders by Liu et al. @liu-cxl-2024.] Crossing an inter-socket link to reach a remote CXL expander stretched latency as high as 621 ns. Treat CXL as a cold capacity tier rather than a substitute for local DIMMs (@sec-pooled-stacked).
 
 #figure(
   {
@@ -376,4 +416,4 @@ Emerging Compute Express Link (CXL) Type 3 memory expanders extend the NUMA hier
   caption: [Published Intel Memory Latency Checker averages comparing local/remote server DRAM against four directly attached CXL 1.1 Type 3 memory expanders @liu-cxl-2024.],
 ) <tab-numa-cxl>
 
-Every multicore transfer in this chapter assumed that the pages being shared already lived in RAM. The moment a process allocates gigabytes of fresh virtual memory or reads files larger than physical memory, the operating system kernel and storage stack step onto the critical path, the subject of @sec-folios-faults.
+Every multicore transfer in this chapter assumed that the shared pages already sat backed in RAM. The moment a process allocates gigabytes of fresh virtual memory or reads files larger than physical RAM, the operating system kernel and storage stack step onto the critical path, where @sec-folios-faults traces page faults, mapped-file collapse, and asynchronous I/O.
