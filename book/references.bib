@@ -13,7 +13,8 @@
 % ---------------------------------------------------------------------------
 
 % READ: 30 Dec 2026. Volume 3, Order 325384-093US (September 2026), Section 5.10 (paging-structure caches,
-% PCID, INVLPG, software TLB invalidation contract) verified directly.
+% PCID, INVLPG, software TLB invalidation contract); Combined 325462-090US (February 2026), Vol. 3A
+% Sections 11.2.2-11.2.3.5 (memory ordering, store buffering, same-processor forwarding) verified directly.
 @manual{intel-sdm,
   title        = {{Intel 64 and IA-32 Architectures Software Developer's Manual, Volumes 1--4}},
   author       = {{Intel Corporation}},
@@ -22,15 +23,61 @@
   url          = {https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html},
 }
 
-% READ: 30 Dec 2026. Volume 1, Order 248966-050US (April 2024), Sections 10.1-10.3.1 (NUMA topology and
-% memory-controller locality), and Order 248966-051US (October 2026), Sections 2.1, 2.4, 3.4, Table 4-1,
-% and Appendix B (frontend decode/uop-cache, ITLB, streaming stores, prefetchers) inspected directly.
+% READ: 30 Dec 2026. Volume 1, Order 248966-050US (April 2024), Sections 10.1-10.3.1 and Table 22-7 (Xeon 5500
+% L2-miss latency estimates); Order 248966-051US (October 2026), Sections 2.1, 2.4, 3.4, Table 4-1, and
+% Appendix B (frontend decode/uop-cache, ITLB, streaming stores, prefetchers) inspected directly.
 @manual{intel-opt,
   title        = {{Intel 64 and IA-32 Architectures Optimization Reference Manual}},
   author       = {{Intel Corporation}},
   organization = {Intel Corporation},
   number       = {248966},
   url          = {https://www.intel.com/content/www/us/en/developer/articles/technical/intel64-and-ia32-architectures-optimization.html},
+}
+
+% READ: 30 Dec 2026. Order 356477-050US (April 2024), Sandy Bridge Sections 2.1.5 and 2.1.7, pp. 2-13 to 2-18:
+% 64-byte L1D lines, store buffers, and 128-byte spatial prefetch pairs.
+@manual{intel-opt-v2,
+  title        = {Optimizing Earlier Generations of {Intel 64} and {IA-32} Processor Architectures, Throughput, and Latency},
+  author       = {{Intel Corporation}},
+  organization = {Intel Corporation},
+  number       = {356477-050US},
+  year         = {2024},
+  url          = {https://cdrdv2-public.intel.com/821614/356477-Optimization-Reference-Manual-V2-050.pdf},
+}
+
+% READ: 30 Dec 2026. Page 15, Table 5: optional Forward state and clean-line forwarding verified directly.
+@techreport{intel-qpi,
+  title       = {An Introduction to the {Intel QuickPath Interconnect}},
+  author      = {{Intel Corporation}},
+  institution = {Intel Corporation},
+  url         = {https://www.intel.com/content/dam/doc/white-paper/quick-path-interconnect-introduction-paper.pdf},
+}
+
+% READ: 30 Dec 2026. Non-inclusive LLC, distributed caching/home agents, directory mode, and snoop filters checked.
+@online{intel-xeon-cha,
+  title   = {{Intel Xeon} Processor Scalable Family Technical Overview},
+  author  = {{Intel Corporation}},
+  url     = {https://www.intel.com/content/www/us/en/developer/articles/technical/xeon-processor-scalable-family-technical-overview.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Xeon CPU Max 9480, two sockets, 2 GHz TSC: flag-exchange half-round-trip times of
+% 16.5 ns (sibling HT), 61.5 ns (same socket), and 150 ns (different sockets).
+@online{intel-handoff-2024,
+  title   = {Faster Core-to-Core Communications},
+  author  = {Morgan, Bryan and Painter, Ted and Stewart, Lawrence},
+  year    = {2024},
+  month   = oct,
+  url     = {https://www.intel.com/content/www/us/en/developer/articles/technical/fast-core-to-core-communications.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Product specifications: 8 P-cores, 12 E-cores, and 28 MB aggregate L2 cache.
+@online{intel-14700k,
+  title   = {{Intel Core i7} Processor {14700K} Specifications},
+  author  = {{Intel Corporation}},
+  url     = {https://www.intel.com/content/www/us/en/products/sku/236783/intel-core-i7-processor-14700k-33m-cache-up-to-5-60-ghz/specifications.html},
+  urldate = {2026-12-30},
 }
 
 % UNVERIFIED: intel.com returned 403. Confirm the document number and revision.
@@ -41,7 +88,9 @@
   url          = {https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html},
 }
 
-% READ: 30 Dec 2026. Pub. 24593 Rev. 3.46 (October 2026), INVLPGB/TLBSYNC and EFER passages verified directly.
+% READ: 30 Dec 2026. Pub. 24593 Rev. 3.46 (October 2026), INVLPGB/TLBSYNC and EFER passages; Rev. 3.38 Section 7.3
+% (MOESI); Rev. 3.43 (June 2025) revision history and Section 7.3 pp. 192-194 (MOESDIF, changed in Rev. 3.42,
+% implementation subsets permitted).
 @manual{amd-apm2,
   title        = {{AMD64 Architecture Programmer's Manual, Volume 2: System Programming}},
   author       = {{Advanced Micro Devices}},
@@ -99,8 +148,8 @@
   url         = {https://www.amd.com/content/dam/amd/en/documents/epyc-business-docs/white-papers/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more.pdf},
 }
 
-% READ: 30 Dec 2026. DDI 0487 issue N.a, D8.2.9 (16 KiB translation granule), D8.7.1 (Contiguous bit 52),
-% D8.16.3 (ASID and nG bit), and D8.17.8 (broadcast TLBI) verified directly.
+% READ: 30 Dec 2026. DDI 0487 issue N.a, D8.2.9, D8.7.1, D8.16.3, and D8.17.8 (translation and TLBI);
+% issue M.a.a, A2.2 FEAT_LRCPC, B2.2.3-4, and B2.6.11 (Other-multi-copy atomicity, LDAPR, LDAR, STLR).
 @manual{arm-arm,
   title        = {{Arm Architecture Reference Manual for A-profile Architecture}},
   author       = {{Arm Limited}},
@@ -118,11 +167,20 @@
   url          = {https://developer.apple.com/documentation/apple-silicon/cpu-optimization-guide},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Setting Resource Storage Modes and Choosing a resource storage mode for Apple GPUs:
+% shared is default on Apple GPUs, private is GPU-only. Neither page specifies a system-level cache size.
 @online{apple-metal,
   title   = {Setting Resource Storage Modes},
   author  = {{Apple Inc.}},
   url     = {https://developer.apple.com/documentation/metal/setting-resource-storage-modes},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. MacBook Pro 14-inch M3 Pro specifications: 150 GB/s unified memory bandwidth verified.
+@online{apple-m3-pro-specs,
+  title   = {{MacBook Pro} (14-inch, {M3 Pro} or {M3 Max}, {Nov} 2023) Technical Specifications},
+  author  = {{Apple Inc.}},
+  url     = {https://support.apple.com/en-us/117736},
   urldate = {2026-12-30},
 }
 
@@ -176,13 +234,14 @@
   url         = {https://www.jedec.org/standards-documents/docs/jesd270-4},
 }
 
-% UNVERIFIED: the download page opened and now offers revision 4.0. The specification was not opened. Name the
-% exact 3.x revision that the text uses.
+% READ: 30 Dec 2026. Revision 3.1, Version 1.0 (7 August 2023), Section 2.3, p. 74: Type 3 memory expander
+% protocol support verified directly.
 @techreport{cxl-spec,
-  title       = {{Compute Express Link Specification, Revision 3.x}},
+  title       = {{Compute Express Link Specification, Revision 3.1, Version 1.0}},
   author      = {{Compute Express Link Consortium}},
   institution = {Compute Express Link Consortium},
-  url         = {https://computeexpresslink.org/cxl-specification/},
+  year        = {2023},
+  url         = {https://computeexpresslink.org/wp-content/uploads/2024/02/CXL-3.1-Specification.pdf},
 }
 
 % READ: 30 Dec 2026. dl.tex on master, GOT and PLT dynamic-linking sections verified directly.
@@ -193,7 +252,8 @@
   url          = {https://gitlab.com/x86-psABIs/x86-64-ABI},
 }
 
-% METADATA: the PDF opened, and its number and date (12 April 2011) match. Read each cited section first.
+% READ: 30 Dec 2026. Committee Draft dated 12 April 2011. Sections 5.1.2.4, 6.2.6.1p9, 6.7.3p7, 7.14.1.1,
+% 7.17.1, 7.17.3, and 7.22.3.1 verified for data races, volatile, atomic ordering, and release sequences.
 @techreport{c11-n1570,
   title       = {{Programming Languages --- C}},
   author      = {{ISO/IEC JTC1/SC22/WG14}},
@@ -218,7 +278,7 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Admin interface (build options, runtime enablement bit 0x0001, generations) verified.
 @online{linux-mglru,
   title   = {{Multi-Gen LRU}},
   author  = {{The Linux Kernel documentation}},
@@ -226,7 +286,15 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Design doc: generation sequences, page-table aging, eviction, tiers, and refault feedback.
+@online{linux-mglru-design,
+  title   = {{Multi-Gen LRU} Design},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/mm/multigen_lru.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. System, task, and VMA memory policies, local allocation, interleaving, and shared file exceptions.
 @online{linux-numa,
   title   = {{NUMA} Memory Policy},
   author  = {{The Linux Kernel documentation}},
@@ -234,7 +302,15 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Automatic NUMA balancing modes, access sampling, fault overhead, and page migration.
+@online{linux-numa-balancing,
+  title   = {Documentation for {/proc/sys/kernel/} ({NUMA} Balancing)},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/admin-guide/sysctl/kernel.html#numa-balancing},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Memory controller: memory.current, high, max, stat (anon/file/workingset_refault_*), events, pressure.
 @online{linux-cgroup2,
   title   = {Control Group v2},
   author  = {{The Linux Kernel documentation}},
@@ -242,11 +318,70 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Pressure Stall Information: some/full definitions, avg10/avg60/avg300, totals, cgroup v2 files.
 @online{linux-psi,
   title   = {{PSI}: Pressure Stall Information},
   author  = {{The Linux Kernel documentation}},
   url     = {https://docs.kernel.org/accounting/psi.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Buffered paths, mmap, direct I/O bypass, and folio management verified directly.
+@online{linux-page-cache,
+  title   = {Page Cache},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/mm/page_cache.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Low/min watermarks, background kswapd, and allocation-path direct reclaim verified.
+@online{linux-mm-concepts,
+  title   = {Memory Management Concepts Overview},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/admin-guide/mm/concepts.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Compressed RAM block devices, memory accounting, and optional writeback verified.
+@online{linux-zram,
+  title   = {zram: Compressed {RAM}-Based Block Devices},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/admin-guide/blockdev/zram.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Compressed swap cache, pool limits, and backing-swap eviction verified.
+@online{linux-zswap,
+  title   = {zswap},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/admin-guide/mm/zswap.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Direct I/O temporary FOLL_PIN vs long-term FOLL_LONGTERM pin distinctions verified.
+@online{linux-pin-pages,
+  title   = {{pin\_user\_pages()} and Related Calls},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/core-api/pin_user_pages.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Linux v7.4 source (io_uring/rsrc.c, memmap.c, mm/memory.c, vmscan.c, workingset.c, kernel/sched/psi.c).
+@online{linux-src-7-4,
+  title   = {{Linux} Kernel Source, Release 7.4},
+  author  = {{Linux kernel developers}},
+  url     = {https://github.com/torvalds/linux/tree/v7.4},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Commit b4e41050b212 raises per-buffer io_uring registered buffer cap from 1 GiB to 1 TiB on 64-bit
+% Linux starting in v7.2 (verified in v7.1, v7.2, v7.4).
+@online{axboe-buffer-limit-2026,
+  title   = {{io\_uring/rsrc}: Raise Registered Buffer {1GB} Limit},
+  author  = {Axboe, Jens},
+  year    = {2026},
+  month   = may,
+  url     = {https://github.com/torvalds/linux/commit/b4e41050b212ca33c82fb0598a7b323d5b18f1bb},
   urldate = {2026-12-30},
 }
 
@@ -291,8 +426,8 @@
   urldate = {2026-12-30},
 }
 
-% READ: 30 Dec 2026. Release 6.20: fork(2), mmap(2) (MAP_POPULATE, MAP_NORESERVE), madvise(2) verified directly.
-% Open mbind(2), open(2) and pread(2) before citing in Chapters 6-7.
+% READ: 30 Dec 2026. mmap(2), madvise(2), mbind(2), set_mempolicy(2), getrusage(2), open(2), pread(2),
+% write(2), fsync(2), and fork(2) inspected directly for population, placement, faults, SIGBUS, O_DIRECT, durability.
 @online{man-pages,
   title   = {{Linux} Programmer's Manual, Section 2: System Calls},
   author  = {{Linux man-pages project}},
@@ -300,7 +435,8 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: io_uring(7) page title confirmed. Open the section 2 pages before use.
+% READ: 30 Dec 2026. io_uring(7), io_uring_setup(2), io_uring_register(2), io_uring_register_buffers(3),
+% and io_uring_prep_read_fixed(3) inspected (note 1 GiB cap in man page raised to 1 TiB in Linux 7.2).
 @online{man-iouring,
   title   = {io\_uring(7): Asynchronous {I/O} Facility},
   author  = {{liburing project}},
@@ -308,7 +444,7 @@
   urldate = {2026-12-30},
 }
 
-% UNVERIFIED: the server returned the PDF, but its text could not be extracted. Year from the syllabus.
+% READ: 30 Dec 2026. Original kernel.dk PDF (15 October 2019, 17 pages), SQ/CQ design and Section 8.1 pp. 13-14.
 @techreport{axboe-2019,
   title       = {{Efficient IO with io\_uring}},
   author      = {Axboe, Jens},
@@ -363,7 +499,8 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Diagnostics, Runtime Checks of Pointers, and Reductions: -Rpass-analysis gives cause;
+% ordered FP reductions exist on AArch64 and RISC-V. Reproduced with Clang 18.1.3.
 @online{llvm-vectorizers,
   title   = {Auto-Vectorization in {LLVM}},
   author  = {{LLVM Project}},
@@ -371,7 +508,15 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. GCC Optimize Options (-fvect-cost-model) and Developer Options (-fopt-info-vec-missed).
+@online{gcc-optimize,
+  title   = {Using the {GNU} Compiler Collection: Options That Control Optimization},
+  author  = {{GCC Project}},
+  url     = {https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Pointer-aliasing entry; exact aliasing rules not yet finalized in Reference.
 @online{rust-reference,
   title   = {{The Rust Reference}: Behavior Considered Undefined},
   author  = {{The Rust Project}},
@@ -379,7 +524,15 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Issue 54878, PR 82834, PR 86036, and Rust 1.54.0 release notes (29 July 2021).
+@online{rust-noalias,
+  title   = {Enable noalias Annotations (rust-lang/rust Issue 54878)},
+  author  = {{The Rust Project}},
+  url     = {https://github.com/rust-lang/rust/issues/54878},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Cost model, GOGC, GOMEMLIMIT, escape analysis, pointer-free spans, last-pointer scan stop.
 @online{go-gc-guide,
   title   = {A Guide to the {Go} Garbage Collector},
   author  = {{The Go Project}},
@@ -387,8 +540,16 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: only the libc++ landing page was opened. Open both string headers before the text quotes an inline
-% capacity.
+% READ: 30 Dec 2026. Go 1.26 Release Notes: Green Tea garbage collector on by default (10-40% GC overhead drop).
+@online{go-1-26,
+  title   = {{Go} 1.26 Release Notes},
+  author  = {{The Go Project}},
+  url     = {https://go.dev/doc/go1.26},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. libc++ 18.1.3 string header (sizeof 24, 22 inline chars) and libstdc++ 13 basic_string.h
+% (sizeof 32, 15 inline chars with self-pointer) verified directly and compiled.
 @online{libcxx-docs,
   title   = {{libc++} {C++} Standard Library},
   author  = {{LLVM Project}},
@@ -408,8 +569,8 @@
 % GPU vendor documentation
 % ---------------------------------------------------------------------------
 
-% READ: 30 Dec 2026. CUDA Programming Guide, Section 1.2 (Fig. 2, Sections 1.2.3.1-1.2.3.4): host/device
-% memory spaces and PCIe transfer paths verified directly.
+% READ: 30 Dec 2026. CUDA Programming Guide v13.5, Sections 1.2.2.2, 1.2.3, 2.3.3.3-2.3.4.2.2, 2.5, 2.6.3,
+% 3.2.2.1-3.2.2.2, Tables 33-35: warps, occupancy, spills, 32 B transactions, shared memory banks, pinned memory.
 @online{nvidia-cuda,
   title   = {{CUDA} Programming Guide},
   author  = {{NVIDIA Corporation}},
@@ -417,7 +578,79 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: both page titles confirmed. The second page is https://docs.nvidia.com/nsight-systems/
+% READ: 30 Dec 2026. Host/device transfers, pinned memory (~12 GB/s PCIe Gen3 x16), and coalescing sections.
+@online{nvidia-cuda-bpg,
+  title   = {{CUDA C++} Best Practices Guide},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Pageable staging copies and cudaMallocHost pinning cost verified directly.
+@online{nvidia-cuda-runtime,
+  title   = {{CUDA} Runtime {API}: {API} Synchronization Behavior},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://docs.nvidia.com/cuda/cuda-runtime-api/api-sync-behavior.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. CUDA 13.0 opt-in shared-memory register spilling (enable_smem_spilling, default off).
+@online{nvidia-smem-spill,
+  title   = {How to Improve {CUDA} Kernel Performance with Shared Memory Register Spilling},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://developer.nvidia.com/blog/how-to-improve-cuda-kernel-performance-with-shared-memory-register-spilling/},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Table 5: RTX 5070 Ti (70 SMs, 16 GB GDDR7, 256-bit, 896 GB/s, PCIe Gen 5).
+@online{nvidia-rtx-blackwell,
+  title   = {{NVIDIA RTX Blackwell} {GPU} Architecture},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. H100 SXM: 80 GB HBM3, 3.35 TB/s, 989 dense FP16 TFLOPS.
+@online{nvidia-h100,
+  title   = {{NVIDIA H100} {GPU}},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://www.nvidia.com/en-us/data-center/h100/},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Five HBM3 stacks on H100 SXM; PCIe Gen 5 x16 64 GB/s each way raw.
+@online{nvidia-hopper-depth,
+  title   = {{NVIDIA Hopper} Architecture In-Depth},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. H200: 141 GB HBM3E, 4.8 TB/s.
+@online{nvidia-h200,
+  title   = {{NVIDIA H200} {GPU}},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://www.nvidia.com/en-us/data-center/h200/},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. A100: 312 dense FP16 TFLOPS, 1,555 GB/s (40 GB) to 2,039 GB/s (80 GB SXM).
+@online{nvidia-a100,
+  title   = {{NVIDIA A100} Tensor Core {GPU} Datasheet},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Micron HBM3E: >9.2 Gb/s per pin on 1,024 pins, >1.2 TB/s per stack.
+@online{micron-hbm3e,
+  title   = {{HBM3E}},
+  author  = {{Micron Technology}},
+  url     = {https://www.micron.com/products/memory/hbm/hbm3e},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Nsight Compute v2026.4.1 Profiling Guide glossary & memory tables: 32 B sector, 4 per 128 B line.
 @online{nvidia-nsight,
   title   = {{Nsight Compute} and {Nsight Systems} Documentation},
   author  = {{NVIDIA Corporation}},
@@ -433,7 +666,7 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed. The page showed release 10.2.0.
+% READ: 30 Dec 2026. GPU hardware specs table & HIP hardware docs: CDNA 64-lane / RDNA 32-64 wavefront, LDS 32/64 banks.
 @online{amd-rocm,
   title   = {{AMD ROCm} Documentation},
   author  = {{Advanced Micro Devices}},
@@ -445,7 +678,7 @@
 % Books and long-form references
 % ---------------------------------------------------------------------------
 
-% METADATA: title, authors and year confirmed on the book's own site.
+% READ: 30 Dec 2026. "All About Rooflines" & "How to Think About GPUs" (MIT): matmul intensity, H100 ridge 295.
 @book{austin-2025,
   title     = {How to Scale Your Model},
   author    = {Austin, Jacob and Douglas, Sholto and Frostig, Roy and Levskaya, Anselm and Chen, Charlie and Vikram, Sharad and Lebron, Federico and Choy, Peter and Ramasesh, Vinay and Webson, Albert and Pope, Reiner},
@@ -455,7 +688,8 @@
   urldate   = {2026-12-30},
 }
 
-% METADATA: arXiv record confirmed, release v2023.06.11a.
+% READ: 30 Dec 2026. Release v2023.06.11a, arXiv:1701.00854v6, Sections 4.2.8, 5.1-5.2, Appendix C.3
+% (per-thread counting, eventual accuracy, store buffers, forwarding).
 @book{mckenney-perfbook,
   title         = {Is Parallel Programming Hard, And, If So, What Can You Do About It?},
   author        = {McKenney, Paul E.},
@@ -499,7 +733,8 @@
   url         = {https://www.akkadia.org/drepper/cpumemory.pdf},
 }
 
-% METADATA: Crossref record confirmed. It omits the edition.
+% READ: 30 Dec 2026. Second edition, Chapters 2, 7, and 8 (Sections 7.4, 8.1): single-writer invariant,
+% Owned state, directory forwarding, and two/three-message transactions.
 @book{nagarajan-2020,
   title     = {A Primer on Memory Consistency and Cache Coherence},
   author    = {Nagarajan, Vijay and Sorin, Daniel J. and Hill, Mark D. and Wood, David A.},
@@ -514,7 +749,8 @@
 % Papers: storage, tiers and accelerators
 % ---------------------------------------------------------------------------
 
-% METADATA: title page opened at cidrdb.org.
+% READ: 30 Dec 2026. CIDR 2022 Sections 3-4, Figures 2-4: Linux 5.11, EPYC 7713, 100 GB page cache, raw SSDs;
+% random MADV_RANDOM collapse at 27 s, sequential collapse at ~17 s, ten-drive RAID 0 scan ~20x gap.
 @inproceedings{crotty-2022,
   title     = {Are You Sure You Want to Use {MMAP} in Your Database Management System?},
   author    = {Crotty, Andrew and Leis, Viktor and Pavlo, Andrew},
@@ -549,8 +785,8 @@
   doi       = {10.1145/3575693.3578835},
 }
 
-% READ: version 2, Table 3. Pointer-chase latency in cycles: HBM 566 on A100 and 656 on H800, L2 202.8 to 408 on
-% A100 and 264.5 to 502 on H800.
+% READ: version 2, Tables 2-5. Cycles on A100 / H800 / RTX 4090: shared 29.0/29.0/30.1, L1 33/32/32,
+% L2 202.8-408 / 264.5-502 / 273, global 566/656/571. Measured global bandwidth 1407.2/1861.5/929.8 GB/s.
 @article{luo-hopper-2025,
   title         = {Dissecting the {NVIDIA} {Hopper} Architecture through Microbenchmarking and Multiple Level Analysis},
   author        = {Luo, Weile and Fan, Ruibo and Li, Zeyu and Du, Dayou and Liu, Hongyuan and Wang, Qiang and Chu, Xiaowen},
@@ -559,6 +795,29 @@
   eprint        = {2501.12084},
   archiveprefix = {arXiv},
   url           = {https://arxiv.org/abs/2501.12084},
+}
+
+% READ: 30 Dec 2026. SIGCOMM 2018 PCIe model: Gen3 x8 62.96 Gb/s physical vs 57.88 Gb/s TLP, 24 B write header.
+@inproceedings{neugebauer-2018,
+  title     = {Understanding {PCIe} Performance for End Host Networking},
+  author    = {Neugebauer, Rolf and Antichi, Gianni and Zazo, Jos{\'e} Fernando and Audzevich, Yury and L{\'o}pez-Buedo, Sergio and Moore, Andrew W.},
+  booktitle = {Proceedings of the 2018 Conference of the ACM Special Interest Group on Data Communication (SIGCOMM '18)},
+  pages     = {327--341},
+  publisher = {ACM},
+  year      = {2018},
+  doi       = {10.1145/3230543.3230560},
+}
+
+% READ: 30 Dec 2026. ICPP 2024 (arXiv:2407.07850) Section 2.1: Grace Hopper HBM3 3.4 TB/s, LPDDR5X 486 GB/s,
+% NVLink-C2C 375 GB/s to device and 297 GB/s back.
+@inproceedings{schieffer-2024,
+  title     = {Harnessing Integrated {CPU-GPU} System Memory for {HPC}: A First Look into {Grace Hopper}},
+  author    = {Schieffer, Gabin and Wahlgren, Jacob and Ren, Jie and Faj, Jennifer and Peng, Ivy},
+  booktitle = {Proceedings of the 53rd International Conference on Parallel Processing (ICPP '24)},
+  pages     = {199--209},
+  publisher = {ACM},
+  year      = {2024},
+  doi       = {10.1145/3673038.3673110},
 }
 
 % ---------------------------------------------------------------------------
@@ -679,7 +938,7 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026 (authors' preprint OSTI 1407078 & UCB/EECS-2008-134): operational intensity after cache filtering.
 @article{williams-2009,
   title     = {Roofline: An Insightful Visual Performance Model for Multicore Architectures},
   author    = {Williams, Samuel and Waterman, Andrew and Patterson, David},
@@ -740,7 +999,7 @@
 % Papers: memory models and language semantics
 % ---------------------------------------------------------------------------
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Author PDF Sections 1 and 3.1 (SB litmus test, FIFO store buffers, forwarding, WB scope).
 @article{sewell-tso-2010,
   title   = {{x86-TSO}: A Rigorous and Usable Programmer's Model for x86 Multiprocessors},
   author  = {Sewell, Peter and Sarkar, Susmit and Owens, Scott and {Zappa Nardelli}, Francesco and Myreen, Magnus O.},
@@ -753,7 +1012,7 @@
   doi     = {10.1145/1785414.1785443},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Author PDF pp. 19:2, 19:19-19:20: ARMv8 Other-multi-copy atomicity and release/acquire/RCpc.
 @article{pulte-arm-2018,
   title   = {Simplifying {ARM} Concurrency: Multicopy-Atomic Axiomatic and Operational Models for {ARMv8}},
   author  = {Pulte, Christopher and Flur, Shaked and Deacon, Will and French, Jon and Sarkar, Susmit and Sewell, Peter},
@@ -765,7 +1024,54 @@
   doi     = {10.1145/3158107},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. ISCA 2022 Section 7.1 Table 2: Apple M1 64 B L1D and 128 B L2 lines on P- and E-cores.
+@inproceedings{apple-m1-cache-2022,
+  title     = {{PACMAN}: Attacking {ARM} Pointer Authentication with Speculative Execution},
+  author    = {Ravichandran, Joseph and Na, Weon Taek and Lang, Jay and Yan, Mengjia},
+  booktitle = {Proceedings of the 49th Annual International Symposium on Computer Architecture (ISCA '22)},
+  publisher = {ACM},
+  year      = {2022},
+  url       = {https://pacmanattack.com/paper.pdf},
+}
+
+% READ: 30 Dec 2026. JSA 149 (2024) pp. 3-5: M1 Ultra 128 B sysctl vs 64 B CTR_EL0 and cluster throughput. CC BY 4.0.
+@article{wrenger-m1-2024,
+  title   = {Analyzing the Memory Ordering Models of the {Apple M1}},
+  author  = {Wrenger, Lars and T{\"o}llner, Dominik and Lohmann, Daniel},
+  journal = {Journal of Systems Architecture},
+  volume  = {149},
+  pages   = {103102},
+  year    = {2024},
+  url     = {https://www.sra.uni-hannover.de/Publications/2024/wrenger_24_jsa.pdf},
+}
+
+% READ: 30 Dec 2026. crossbeam-utils 0.8.21 cache_padded.rs: 128 B alignment on x86-64, AArch64, and PowerPC64.
+@online{crossbeam-cachepadded,
+  title   = {{CachePadded} Implementation ({crossbeam-utils} 0.8.21)},
+  author  = {{Crossbeam Developers}},
+  url     = {https://docs.rs/crossbeam-utils/0.8.21/src/crossbeam_utils/cache_padded.rs.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Arm compiler guidance: LDAPR selection from LLVM 16 and GCC 13.1 on FEAT_LRCPC targets.
+@online{arm-rcpc-codegen,
+  title   = {Enabling the {LDAPR} Instructions for {C/C++} Compilers},
+  author  = {Tkachov, Kyrylo},
+  year    = {2023},
+  month   = nov,
+  url     = {https://developer.arm.com/community/arm-community-blogs/b/tools-software-ides-blog/posts/enabling-rcpc-in-gcc-and-llvm},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Cambridge C/C++11 processor mappings: x86 SC store via XCHG or MOV+MFENCE, ARM64 mappings.
+@online{c11-mappings,
+  title   = {{C/C++11} Mappings to Processors},
+  author  = {{University of Cambridge}},
+  url     = {https://www.cl.cam.ac.uk/~pes20/cpp/cpp0xmappings.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Authors' PDF Sections 1-2: provenance_basic_global_yx example, GCC 8.1 & 13.3 -O2 output.
 @article{memarian-2019,
   title   = {Exploring {C} Semantics and Pointer Provenance},
   author  = {Memarian, Kayvan and Gomes, Victor B. F. and Davis, Brooks and Kell, Stephen and Richardson, Alexander and Watson, Robert N. M. and Sewell, Peter},
@@ -777,7 +1083,7 @@
   doi     = {10.1145/3290380},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Authors' PDF Abstract & Section 1: example1 with duplicated &mut returning 13 vs 42.
 @article{jung-stacked-2020,
   title   = {Stacked Borrows: An Aliasing Model for {Rust}},
   author  = {Jung, Ralf and Dang, Hoang-Hai and Kang, Jeehoon and Dreyer, Derek},

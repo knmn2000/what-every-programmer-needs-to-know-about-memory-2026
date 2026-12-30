@@ -155,10 +155,10 @@
       },
       "os": "macOS",
       "access": "Linked macOS host karan.mannan",
-      "status": "probed; b1-b4 P-core complete and sanity-clean; E-core AC rerun confirmed QOS_CLASS_BACKGROUND clock swings (0.74-2.75 GHz), so raw E-core ns latencies are withheld and documented in Appendix A.2",
+      "status": "probed; b1-b4, b6, and b13 P-core complete and sanity-clean; E-core AC rerun confirmed QOS_CLASS_BACKGROUND clock swings (0.74-2.75 GHz), so raw E-core ns latencies are withheld and documented in Appendix A.2",
       "to_probe": [
-        "b6 128-byte coherence granule confirmation",
-        "b8a unified CPU+GPU memory contention"
+        "b6 128-byte coherence granule cross-cluster test (same-cluster P-core false sharing dropped 3.8x at 64 B: 6.67 ns -> 1.793 ns; hw.cachelinesize = 128 B)",
+        "b16-b18 Chapter 10 staged CPU case-study microbenchmarks"
       ],
       "cannot_show": ["hard thread pinning", "page-size control", "perf, io_uring and mTHP", "MTE", "NUMA and CXL"]
     },
@@ -521,134 +521,134 @@
       {
         "id": "6",
         "title": "Multicore Coherence, Memory Ordering, and NUMA",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 3159,
         "target_words": 5200,
-        "figures": 0,
-        "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "figures": 14,
+        "benchmarks_linked": ["b6-line-pingpong", "b13-store-buffer-litmus"],
+        "clean_room_verified": true,
         "leaves": {
           "6.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 756,
+            "figures": ["tab-line-states", "fig-directory-handoff", "tab-handoff-matrix"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "6.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "complete",
+            "prose_words": 657,
+            "figures": ["plt-atomic-scaling", "lst-packed-padded", "fig-packed-padded", "plt-false-sharing"],
+            "benchmarks_linked": ["b6-line-pingpong"],
+            "clean_room_verified": true
           },
           "6.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "complete",
+            "prose_words": 706,
+            "figures": ["fig-store-buffer", "tab-litmus"],
+            "benchmarks_linked": ["b13-store-buffer-litmus"],
+            "clean_room_verified": true
           },
           "6.4": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "complete",
+            "prose_words": 414,
+            "figures": ["lst-offer-take", "lst-offer-asm-x86", "lst-offer-asm-arm"],
+            "benchmarks_linked": ["b13-store-buffer-litmus"],
+            "clean_room_verified": true
           },
           "6.5": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 626,
+            "figures": ["lst-first-touch", "tab-numa-cxl"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       },
       {
         "id": "7",
         "title": "The Operating System and Storage Boundary",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 2753,
         "target_words": 4700,
-        "figures": 0,
+        "figures": 7,
         "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "clean_room_verified": true,
         "leaves": {
           "7.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 543,
+            "figures": ["fig-fault-path", "tab-fault-costs"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "7.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 562,
+            "figures": ["fig-mapped-read"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "7.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 563,
+            "figures": ["fig-uring-rings", "lst-uring-fixed"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "7.4": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 550,
+            "figures": ["tab-mthp-tradeoff"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "7.5": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 535,
+            "figures": ["fig-group-limits"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       },
       {
         "id": "8",
         "title": "GPU and Accelerator Memory",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 2217,
         "target_words": 4200,
-        "figures": 0,
+        "figures": 6,
         "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "clean_room_verified": true,
         "leaves": {
           "8.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 648,
+            "figures": ["fig-warp-issue", "tab-occupancy"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "8.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 534,
+            "figures": ["fig-coalescing", "tab-accelerator-storage"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "8.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 456,
+            "figures": ["fig-gpu-roofline"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "8.4": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 579,
+            "figures": ["fig-double-buffer"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       },

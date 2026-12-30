@@ -1078,7 +1078,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["nagarajan-2020", "intel-sdm", "amd-apm2", "mckenney-perfbook"],
+          "primary_sources": ["nagarajan-2020", "intel-sdm", "intel-opt", "intel-qpi", "intel-xeon-cha", "intel-handoff-2024", "amd-apm2", "mckenney-perfbook", "wrenger-m1-2024"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["5.0", "5.1", "5.1.1", "5.1.2", "5.1.3"],
@@ -1154,7 +1154,7 @@
               "shows": "One atomic increment on each architecture"
             }
           ],
-          "primary_sources": ["intel-opt", "arm-arm", "apple-cpu-opt", "mckenney-perfbook"],
+          "primary_sources": ["intel-opt", "intel-opt-v2", "arm-arm", "apple-cpu-opt", "apple-m1-cache-2022", "wrenger-m1-2024", "crossbeam-cachepadded", "mckenney-perfbook", "bakhvalov-2024"],
           "opinions": ["mc-pad-to-128", "mc-lock-free-still-contends"],
           "v1_source_mapping": {
             "sections": ["5.2", "5.2.1", "5.2.2", "5.2.3"],
@@ -1257,7 +1257,7 @@
               "shows": "offer compiled at -O3: LDAPR or LDAR, then STLR"
             }
           ],
-          "primary_sources": ["c11-n1570", "intel-sdm", "arm-arm", "mckenney-perfbook"],
+          "primary_sources": ["c11-n1570", "intel-sdm", "arm-arm", "arm-rcpc-codegen", "c11-mappings", "mckenney-perfbook"],
           "opinions": ["mc-name-the-pairing"],
           "v1_source_mapping": {
             "sections": ["5.3.4"],
@@ -1302,7 +1302,7 @@
               "shows": "Parallel initialization with the same partition as the scan"
             }
           ],
-          "primary_sources": ["liu-cxl-2024", "linux-numa", "man-pages", "cxl-spec"],
+          "primary_sources": ["liu-cxl-2024", "linux-numa", "linux-numa-balancing", "intel-14700k", "bakhvalov-2024", "man-pages", "cxl-spec"],
           "opinions": ["mc-first-touch", "mc-equal-chunks-on-hybrid"],
           "v1_source_mapping": {
             "sections": ["5.4", "5.4.1", "5.4.2", "5.4.3"],
@@ -1361,7 +1361,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["linux-thp", "linux-process-addrs", "man-pages"],
+          "primary_sources": ["linux-thp", "linux-process-addrs", "linux-page-cache", "linux-src-7-4", "man-pages"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["6.0", "6.1", "6.1.1"],
@@ -1409,7 +1409,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["crotty-2022", "linux-process-addrs", "linux-mglru", "man-pages"],
+          "primary_sources": ["crotty-2022", "linux-process-addrs", "linux-page-cache", "linux-mglru", "linux-src-7-4", "man-pages"],
           "opinions": ["os-mmap-trap"],
           "v1_source_mapping": {
             "sections": ["6.2", "6.2.1", "6.2.2"],
@@ -1467,7 +1467,7 @@
               "shows": "Registering buffers, filling the queue, reaping completions"
             }
           ],
-          "primary_sources": ["man-iouring", "axboe-2019", "man-pages", "crotty-2022"],
+          "primary_sources": ["man-iouring", "axboe-2019", "axboe-buffer-limit-2026", "linux-pin-pages", "linux-src-7-4", "man-pages", "crotty-2022"],
           "opinions": ["os-register-the-buffers"],
           "v1_source_mapping": {
             "sections": ["6.2.3"],
@@ -1503,7 +1503,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["linux-mglru", "linux-thp"],
+          "primary_sources": ["linux-mglru", "linux-mglru-design", "linux-mm-concepts", "linux-thp", "linux-zram", "linux-zswap", "linux-src-7-4"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["6.3", "6.3.1", "6.3.2"],
@@ -1551,7 +1551,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["linux-cgroup2", "linux-psi"],
+          "primary_sources": ["linux-cgroup2", "linux-psi", "linux-src-7-4"],
           "opinions": ["os-memory-current"],
           "v1_source_mapping": {
             "sections": ["6.3.3"],
@@ -1608,7 +1608,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["nvidia-cuda", "amd-rocm", "austin-2025", "little-1961"],
+          "primary_sources": ["nvidia-cuda", "nvidia-smem-spill", "nvidia-rtx-blackwell", "amd-rocm", "austin-2025", "little-1961"],
           "opinions": ["gpu-fuse-until-registers"],
           "v1_source_mapping": {
             "sections": ["7.0", "7.1", "7.1.1"],
@@ -1666,7 +1666,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["nvidia-cuda", "amd-rocm", "luo-hopper-2025"],
+          "primary_sources": ["nvidia-cuda", "nvidia-cuda-bpg", "nvidia-nsight", "amd-rocm", "luo-hopper-2025"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["7.2", "7.2.1", "7.2.2"],
@@ -1706,7 +1706,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["williams-2009", "austin-2025", "nvidia-cuda", "jesd238"],
+          "primary_sources": ["williams-2009", "austin-2025", "nvidia-cuda", "nvidia-h100", "nvidia-h200", "nvidia-a100", "micron-hbm3e", "luo-hopper-2025", "jesd238"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["7.3", "7.3.1"],
@@ -1755,7 +1755,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["nvidia-cuda", "apple-metal", "apple-cpu-opt", "austin-2025"],
+          "primary_sources": ["nvidia-cuda", "nvidia-cuda-bpg", "nvidia-cuda-runtime", "nvidia-hopper-depth", "nvidia-rtx-blackwell", "neugebauer-2018", "schieffer-2024", "apple-metal", "apple-m3-pro-specs", "apple-cpu-opt", "austin-2025"],
           "opinions": ["gpu-unified-vs-discrete"],
           "v1_source_mapping": {
             "sections": ["7.3.2"],
@@ -1883,7 +1883,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["c11-n1570", "jung-stacked-2020", "rust-reference", "llvm-vectorizers", "intel-opt", "arm-arm"],
+          "primary_sources": ["c11-n1570", "jung-stacked-2020", "rust-reference", "rust-noalias", "llvm-vectorizers", "gcc-optimize", "intel-opt", "arm-arm"],
           "opinions": ["lang-restrict-on-leaves", "lang-vectorization-is-a-test"],
           "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
           "verify_before_use": ["Exact assembly and remarks from the pinned compiler versions"]
@@ -1971,7 +1971,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["go-gc-guide"],
+          "primary_sources": ["go-gc-guide", "go-1-26"],
           "opinions": ["lang-go-delete-pointers"],
           "v1_source_mapping": {
             "sections": ["8.5.2"],
@@ -3030,10 +3030,10 @@
       "measures": "Per-thread counters at a chosen spacing, and shared against sharded atomic increments",
       "sweep": "Spacing 8, 64, 128, 256 B; 1 to N threads; batch 1, 64, 1024",
       "hosts": ["host_a", "host_b"],
-      "note": "Contention at 64 B that disappears at 128 B on host_a confirms the 128-byte coherence granule",
+      "note": "Same-cluster P-core false sharing on Host A drops 3.8x at 64 B (6.67 ns -> 1.793 ns); hw.cachelinesize = 128 B governs L2/fabric coherence",
       "used_by": ["6.2"],
       "plots": ["plt-false-sharing", "plt-atomic-scaling"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
+      "status": {"host_a": "COMPLETE", "host_b": "RETIRED"},
       "results": ["artifacts/host_a/b6-line-pingpong.summary.csv", "artifacts/host_b/b6-line-pingpong.summary.csv"]
     },
     {
@@ -3107,7 +3107,7 @@
       "hosts": ["host_a", "host_b"],
       "used_by": ["6.3", "6.4"],
       "plots": [],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
+      "status": {"host_a": "COMPLETE", "host_b": "RETIRED"},
       "results": ["artifacts/host_a/b13-store-buffer-litmus.summary.csv", "artifacts/host_b/b13-store-buffer-litmus.summary.csv"]
     },
     {
@@ -3586,7 +3586,41 @@
       "type": "source",
       "title": "x86/mm: support AMD INVLPGB broadcast TLB invalidation (v14 cover letter)",
       "locator": "van Riel, LKML Feb 2025; Linux 6.15"
-    }
+    },
+    {"id": "intel-opt-v2", "type": "manual", "title": "Optimizing Earlier Generations of Intel 64 and IA-32 Processor Architectures", "locator": "Intel 356477-050US"},
+    {"id": "intel-qpi", "type": "whitepaper", "title": "An Introduction to the Intel QuickPath Interconnect", "locator": "Intel QPI Table 5"},
+    {"id": "intel-xeon-cha", "type": "manual", "title": "Intel Xeon Processor Scalable Family Technical Overview", "locator": "Intel"},
+    {"id": "intel-handoff-2024", "type": "paper", "title": "Faster Core-to-Core Communications", "locator": "Morgan, Painter, Stewart, Intel Oct 2024"},
+    {"id": "intel-14700k", "type": "manual", "title": "Intel Core i7-14700K Product Specifications", "locator": "Intel"},
+    {"id": "apple-m1-cache-2022", "type": "paper", "title": "PACMAN: Attacking ARM Pointer Authentication with Speculative Execution", "locator": "Ravichandran et al., ISCA 2022"},
+    {"id": "wrenger-m1-2024", "type": "paper", "title": "Analyzing the Memory Ordering Models of the Apple M1", "locator": "Wrenger et al., JSA 2024"},
+    {"id": "crossbeam-cachepadded", "type": "source", "title": "Crossbeam CachePadded Implementation", "locator": "crossbeam-utils 0.8.21"},
+    {"id": "arm-rcpc-codegen", "type": "manual", "title": "Enabling the LDAPR Instructions for C/C++ Compilers", "locator": "Tkachov, Arm 2023"},
+    {"id": "c11-mappings", "type": "manual", "title": "C/C++11 Mappings to Processors", "locator": "University of Cambridge"},
+    {"id": "linux-numa-balancing", "type": "kernel-doc", "title": "Linux Automatic NUMA Balancing", "locator": "Documentation/admin-guide/sysctl/kernel.rst"},
+    {"id": "linux-page-cache", "type": "kernel-doc", "title": "Linux Page Cache", "locator": "Documentation/mm/page_cache.rst"},
+    {"id": "linux-mm-concepts", "type": "kernel-doc", "title": "Linux Memory Management Concepts Overview", "locator": "Documentation/admin-guide/mm/concepts.rst"},
+    {"id": "linux-mglru-design", "type": "kernel-doc", "title": "Linux Multi-Gen LRU Design", "locator": "Documentation/mm/multigen_lru.rst"},
+    {"id": "linux-zram", "type": "kernel-doc", "title": "zram: Compressed RAM-Based Block Devices", "locator": "Documentation/admin-guide/blockdev/zram.rst"},
+    {"id": "linux-zswap", "type": "kernel-doc", "title": "zswap", "locator": "Documentation/admin-guide/mm/zswap.rst"},
+    {"id": "linux-pin-pages", "type": "kernel-doc", "title": "pin_user_pages() and Related Calls", "locator": "Documentation/core-api/pin_user_pages.rst"},
+    {"id": "axboe-buffer-limit-2026", "type": "source", "title": "io_uring/rsrc: Raise Registered Buffer 1GB Limit", "locator": "Axboe, Linux commit b4e41050b212"},
+    {"id": "linux-src-7-4", "type": "source", "title": "Linux Kernel Source, Release 7.4", "locator": "torvalds/linux v7.4"},
+    {"id": "nvidia-cuda-bpg", "type": "manual", "title": "CUDA C++ Best Practices Guide", "locator": "NVIDIA"},
+    {"id": "nvidia-cuda-runtime", "type": "manual", "title": "CUDA Runtime API Synchronization Behavior", "locator": "NVIDIA"},
+    {"id": "nvidia-smem-spill", "type": "manual", "title": "Shared Memory Register Spilling in CUDA 13.0", "locator": "NVIDIA"},
+    {"id": "nvidia-rtx-blackwell", "type": "whitepaper", "title": "NVIDIA RTX Blackwell GPU Architecture", "locator": "NVIDIA Table 5"},
+    {"id": "nvidia-h100", "type": "manual", "title": "NVIDIA H100 GPU Specifications", "locator": "NVIDIA"},
+    {"id": "nvidia-hopper-depth", "type": "manual", "title": "NVIDIA Hopper Architecture In-Depth", "locator": "NVIDIA"},
+    {"id": "nvidia-h200", "type": "manual", "title": "NVIDIA H200 GPU Specifications", "locator": "NVIDIA"},
+    {"id": "nvidia-a100", "type": "manual", "title": "NVIDIA A100 Tensor Core GPU Datasheet", "locator": "NVIDIA"},
+    {"id": "micron-hbm3e", "type": "manual", "title": "Micron HBM3E Product Specifications", "locator": "Micron"},
+    {"id": "apple-m3-pro-specs", "type": "manual", "title": "MacBook Pro 14-inch M3 Pro Specifications", "locator": "Apple"},
+    {"id": "neugebauer-2018", "type": "paper", "title": "Understanding PCIe Performance for End Host Networking", "locator": "Neugebauer et al., SIGCOMM 2018"},
+    {"id": "schieffer-2024", "type": "paper", "title": "Harnessing Integrated CPU-GPU System Memory for HPC", "locator": "Schieffer et al., ICPP 2024"},
+    {"id": "rust-noalias", "type": "source", "title": "Enable noalias Annotations (rust-lang/rust Issue 54878)", "locator": "Rust 1.54"},
+    {"id": "gcc-optimize", "type": "manual", "title": "GCC Options That Control Optimization", "locator": "GCC"},
+    {"id": "go-1-26", "type": "manual", "title": "Go 1.26 Release Notes", "locator": "Go Project"}
   ],
   "v1_figures_replaced": [
     {

@@ -3,9 +3,10 @@
 // Benchmark 6: false sharing across spacings (8, 32, 64, 128, 256 B) and
 // shared vs 128-byte-sharded atomic counter scaling across 1 to 4 threads.
 //
-// On Apple Silicon (Host A), L1d uses 64-byte lines while L2 and the coherence
-// fabric use 128-byte granules: contention that persists at 64 B and vanishes
-// at 128 B proves the 128-byte coherence granule experimentally.
+// On Apple Silicon (Host A), L1d uses 64-byte lines while sysctl hw.cachelinesize
+// and L2 lines are 128 bytes. Threads inside one shared-L2 cluster resolve false
+// sharing at the 64-byte L1d boundary; padding to 128 bytes remains the portable
+// default across multi-cluster fabrics and x86-64 spatial prefetch pairs.
 
 #include "common.h"
 

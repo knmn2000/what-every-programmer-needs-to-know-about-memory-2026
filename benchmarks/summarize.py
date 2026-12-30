@@ -163,7 +163,7 @@ def report_noise(checks, runs, bench):
         even = [value for index, value in values.items() if index % 2 == 0]
         if config[6] != "core_clock" and odd and even:
             low, high = sorted((statistics.median(odd), statistics.median(even)))
-            gaps.append((high - low) / high)
+            gaps.append((high - low) / high if high else 0.0)
     if gaps:
         checks.report("INFO", f"{bench} noise floor",
                       f"odd against even runs differ by {statistics.median(gaps):.1%} "

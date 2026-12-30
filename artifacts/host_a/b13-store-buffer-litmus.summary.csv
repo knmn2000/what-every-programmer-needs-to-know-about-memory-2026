@@ -1,0 +1,16 @@
+bench,host,core_type,variant,param,param_value,metric,unit,n,median,q1,q3
+b13-store-buffer-litmus,host_a,pcore,mp-acq-rel,rounds,500000,core_clock,GHz,11,4.074098,4.063492,4.074228
+b13-store-buffer-litmus,host_a,pcore,mp-acq-rel,rounds,500000,ns_per_round,ns,11,157.056916,154.171083,161.705666
+b13-store-buffer-litmus,host_a,pcore,mp-acq-rel,rounds,500000,reordered_count,count,11,0.000000,0.000000,0.000000
+b13-store-buffer-litmus,host_a,pcore,mp-relaxed,rounds,500000,core_clock,GHz,11,4.063492,4.063492,4.074357
+b13-store-buffer-litmus,host_a,pcore,mp-relaxed,rounds,500000,ns_per_round,ns,11,146.110666,136.224375,148.074709
+b13-store-buffer-litmus,host_a,pcore,mp-relaxed,rounds,500000,reordered_count,count,11,4516.000000,2371.000000,5416.500000
+b13-store-buffer-litmus,host_a,pcore,sb-acq-rel,rounds,500000,core_clock,GHz,11,4.074098,4.063492,4.074357
+b13-store-buffer-litmus,host_a,pcore,sb-acq-rel,rounds,500000,ns_per_round,ns,11,187.539916,185.114292,190.318750
+b13-store-buffer-litmus,host_a,pcore,sb-acq-rel,rounds,500000,reordered_count,count,11,1606.000000,838.000000,9424.000000
+b13-store-buffer-litmus,host_a,pcore,sb-relaxed,rounds,500000,core_clock,GHz,11,4.063492,4.063492,4.074357
+b13-store-buffer-litmus,host_a,pcore,sb-relaxed,rounds,500000,ns_per_round,ns,11,162.547416,153.585000,167.349125
+b13-store-buffer-litmus,host_a,pcore,sb-relaxed,rounds,500000,reordered_count,count,11,757.000000,265.500000,3502.500000
+b13-store-buffer-litmus,host_a,pcore,sb-seq-cst,rounds,500000,core_clock,GHz,11,4.074357,4.063492,4.074357
+b13-store-buffer-litmus,host_a,pcore,sb-seq-cst,rounds,500000,ns_per_round,ns,11,184.241250,180.540876,190.860459
+b13-store-buffer-litmus,host_a,pcore,sb-seq-cst,rounds,500000,reordered_count,count,11,0.000000,0.000000,0.000000

@@ -16,7 +16,7 @@
   title: "What Every Programmer Needs to Know About Memory in 2026",
   author: "Karan Mannan",
   date: "December 2026",
-  version: "Version 2.0 (Phase 3 Progress — Chapters 1–5)",
+  version: "Version 2.0 (Phase 3 Progress — Chapters 1–8)",
   abstract: [
     Edition 2.0 empirical systems monograph covering modern memory hierarchies from DRAM physics and CPU caches through virtual memory, instruction frontends, multicore coherence, operating-system storage boundaries, GPUs, compiler aliasing, performance tooling, and hardware memory security. This cumulative preview stitches all completed v2.0 chapters end-to-end.
   ],
@@ -29,20 +29,6 @@
 
 // Stubs for not-yet-rebuilt v2.0 chapters (removed chapter-by-chapter as Phase 3 completes).
 #box(height: 0pt, width: 0pt)[
-  #metadata([Section 6.1]) <sec-coherence-directory>
-  #metadata([Section 6.2]) <sec-false-sharing>
-  #metadata([Section 6.3]) <sec-store-buffers>
-  #metadata([Section 6.4]) <sec-acquire-release>
-  #metadata([Section 6.5]) <sec-numa-cxl>
-  #metadata([Section 7.1]) <sec-folios-faults>
-  #metadata([Section 7.2]) <sec-mmap-collapse>
-  #metadata([Section 7.3]) <sec-io-uring>
-  #metadata([Section 7.4]) <sec-reclaim-mglru>
-  #metadata([Section 7.5]) <sec-cgroups-psi>
-  #metadata([Section 8.1]) <sec-warps-occupancy>
-  #metadata([Section 8.2]) <sec-sectors-scratchpad>
-  #metadata([Section 8.3]) <sec-roofline>
-  #metadata([Section 8.4]) <sec-host-links-uma>
   #metadata([Section 9.1]) <sec-provenance>
   #metadata([Section 9.2]) <sec-restrict-mut>
   #metadata([Section 9.3]) <sec-inline-storage>
@@ -71,5 +57,8 @@
 #include "chapters/03-cpu-caches.typ"
 #include "chapters/04-virtual-memory.typ"
 #include "chapters/05-instruction-caches-frontend.typ"
+#include "chapters/06-multicore-coherence-ordering-numa.typ"
+#include "chapters/07-os-and-storage-boundary.typ"
+#include "chapters/08-gpu-and-accelerator-memory.typ"
 
 #bibliography("references.bib", title: [References], style: "ieee")
