@@ -1,0 +1,656 @@
+# Practitioner stances for v2.0. All 34 entries were approved at Gate 1.
+#
+# Set `status` to approved, rejected, or revise. Authoring agents may use only approved entries. They may
+# not strengthen a stance, add a new one, or attach a personal anecdote to it.
+#
+# `technical_basis` gives the reason, the source, and the condition under which the stance stops holding.
+# "Model" marks arithmetic from the reference machine (4 GHz, 75 ns DRAM, 60 GB/s, 64-byte lines).
+# "Confirm" marks a claim that a benchmark or a primary document must settle before it reaches prose.
+# `mandatory: true` marks the six stances the Master Directive requires.
+
+schema_version: 1
+
+opinions:
+
+  # Chapter 2: Main Memory
+
+  - id: mem-on-die-ecc
+    chapter: "02-main-memory"
+    subsection: "Error correction and what it covers"
+    leaf_id: "2.3"
+    tier: 2
+    mandatory: true
+    stance: >-
+      On-die ECC in consumer DDR5 protects the DRAM maker's yield, not your data. If corruption would cost
+      you money, buy ECC modules and a platform that reports their errors.
+    technical_basis: >-
+      Each DDR5 die corrects a single flipped bit per 128 data bits inside the array, which lets dense dies
+      with weak cells ship. The correction finishes before data leaves the die, so the bus, the connector and
+      the memory controller stay uncovered, and ordinary modules give the OS no error count. Side-band ECC
+      adds check bits that travel with the data to the controller. Sources: JEDEC JESD79-5; DRAM vendor data
+      sheets.
+    status: "approved"
+
+  - id: mem-pin-rate
+    chapter: "02-main-memory"
+    subsection: "DDR5 bank groups and sub-channels"
+    leaf_id: "2.2"
+    tier: 2
+    mandatory: false
+    stance: >-
+      The number printed on a DDR5 module is a burst rate that only perfectly interleaved traffic can reach.
+      Plan with measured sustained bandwidth, and treat the printed figure as a ceiling.
+    technical_basis: >-
+      Back-to-back reads in different bank groups can start every 8 clocks (tCCD_S), which keeps the pins
+      busy. Reads in the same bank group wait tCCD_L, nominally 5 ns. At DDR5-6400, 8 clocks take 2.5 ns, so
+      a stream confined to one bank group runs at half the printed rate. Controllers hash addresses to avoid
+      this, so software should spend its effort on contiguous access and leave bank selection alone. Confirm
+      tCCD_L against JESD79-5 for each speed grade.
+    status: "approved"
+
+  - id: mem-refresh-folklore
+    chapter: "02-main-memory"
+    subsection: "Refresh and same-bank refresh"
+    leaf_id: "2.3"
+    tier: 2
+    mandatory: false
+    stance: >-
+      DRAM refresh does not explain a latency spike you can measure in microseconds. Look at page faults,
+      reclaim and the scheduler first.
+    technical_basis: >-
+      An all-bank refresh blocks a rank for 295 ns on a 16 Gb die and 410 ns on 24 and 32 Gb dies, once every
+      3.9 us on average. That is 7.6 to 10.5 percent of the time, a real bandwidth cost, but one refresh
+      delays one load by well under a microsecond. Same-bank refresh shortens the block further and leaves
+      the other banks serving reads. The interval halves above 85 C. Sources: Micron DDR5 data sheets; JEDEC
+      JESD79-5.
+    status: "approved"
+
+  # Chapter 3: CPU Caches
+
+  - id: cache-summed-l3
+    chapter: "03-cpu-caches"
+    subsection: "Shared L3 and chiplet slices"
+    leaf_id: "3.5"
+    tier: 1
+    mandatory: true
+    stance: >-
+      A server CPU advertised with 384 MiB of L3 gives one thread 32 MiB. Size working sets by the slice a
+      thread can fill, and read the total as a count of slices.
+    technical_basis: >-
+      Twelve chiplets with 32 MiB each add up to 384 MiB. A core allocates lines only in its own chiplet's L3,
+      and a line held by another chiplet arrives over the interconnect at a cost closer to DRAM than to a
+      local hit. The total does help a job that splits into twelve independent working sets. Parts with
+      stacked cache have larger slices, so read the topology with `lscpu -C` or
+      `/sys/devices/system/cpu/cpu0/cache/`. Source: AMD Processor Programming Reference and Software
+      Optimization Guide.
+    status: "approved"
+
+  - id: cache-32k-was-a-page-size
+    chapter: "03-cpu-caches"
+    subsection: "VIPT indexing and L1 capacity"
+    leaf_id: "3.3"
+    tier: 1
+    mandatory: false
+    stance: >-
+      The 32 KiB L1 data cache was a consequence of the 4 KiB page. Stop hard-coding it as a tile size, and
+      read the L1 size of the core you are running on.
+    technical_basis: >-
+      A virtually indexed, physically tagged (VIPT) L1 with no extra anti-aliasing hardware takes its
+      set index from untranslated page-offset bits, so capacity is at most page size times ways. With 4
+      KiB pages, 8 ways give 32 KiB and 12 ways give 48 KiB. With 16 KiB pages, 8 ways give 128 KiB. A
+      core that adds hardware to resolve aliases can exceed the limit. On Host A, compute the sets from
+      the 64-byte L1d line, which gives 256 in the 128 KiB cache. `sysctl hw.cachelinesize` reports 128
+      there, and that is the coherence granule of L2 and the fabric. The two test machines contain four
+      different L1 data caches: 48 and 32 KiB on the i7-14700K, 128 and 64 KiB on the M3 Pro. Confirm
+      the 64-byte line with benchmark 3. Sources: Intel Optimization Reference Manual; `sysctl
+      hw.perflevel0.l1dcachesize` on Host A.
+    status: "approved"
+
+  - id: cache-power-of-two
+    chapter: "03-cpu-caches"
+    subsection: "Set conflicts and power-of-two strides"
+    leaf_id: "3.3"
+    tier: 1
+    mandatory: false
+    stance: >-
+      A power-of-two row length in a large matrix is a performance bug you chose. Pad the row by a few lines
+      and keep the logical size.
+    technical_basis: >-
+      A 2,048-column matrix of doubles has a stride of 256 lines. In a 64-set L1 every row of a column lands
+      in the same set, so an 8-way cache thrashes on the ninth row. Four extra lines per row spread the rows
+      across sets for 1.6 percent more memory. Row-order loops and hashed outer caches hide the problem, which
+      is why it surfaces only when someone adds a column pass. Confirm with the stride sweep (benchmark 3).
+    status: "approved"
+
+  - id: cache-batch-the-lookups
+    chapter: "03-cpu-caches"
+    subsection: "Miss slots and Little's Law"
+    leaf_id: "3.6"
+    tier: 1
+    mandatory: false
+    stance: >-
+      Batching independent lookups is the cheapest large speedup available to a lookup-heavy service. Try it
+      before buying faster memory, because faster DIMMs barely touch a dependent chain.
+    technical_basis: >-
+      Model: one dependent chain moves 64 bytes per 75 ns, or 0.85 GB/s, about 1.4 percent of 60 GB/s. Ten
+      independent chains overlap in the miss slots and approach ten times that rate on the same hardware.
+      Interleaving works only when the program knows several addresses at once, so a single list walk gains
+      nothing. Gains stop when the L1 miss slots fill. Confirm the knee with benchmark 2.
+    status: "approved"
+
+  - id: cache-trust-memcpy
+    chapter: "03-cpu-caches"
+    subsection: "Ownership reads and streaming stores"
+    leaf_id: "3.4"
+    tier: 1
+    mandatory: false
+    stance: >-
+      Call `memcpy` once with the full length. A hand-written streaming-store loop has to beat the C library
+      on your machine before it earns a place in the code.
+    technical_basis: >-
+      On x86-64, glibc uses `rep movsb` for medium copies where the CPU advertises it, and switches to
+      non-temporal stores above a threshold it derives from the L3 size. Both paths can avoid the destination
+      ownership read. Splitting one large copy into small calls hides the length and defeats the switch.
+      Streaming stores also evict the destination, so they lose when the next reader arrives soon. Confirm
+      with benchmark 4. Source: glibc `sysdeps/x86/dl-cacheinfo.h`.
+    status: "approved"
+
+  # Chapter 4: Virtual Memory
+
+  - id: vm-thp-always
+    chapter: "04-virtual-memory"
+    subsection: "Huge pages: reach, waste, and first touch"
+    leaf_id: "4.3"
+    tier: 2
+    mandatory: false
+    stance: >-
+      Setting transparent huge pages to `always` is a benchmark configuration. Run latency-sensitive services
+      on `madvise`, and ask for 2 MiB pages only on large, dense, long-lived heaps.
+    technical_basis: >-
+      A 2 MiB page saves page walks for the life of the mapping. It also makes the first touch clear 2 MiB,
+      about 35 us in the model against 1 to 3 us for a small fault, and it keeps the whole 2 MiB resident for
+      one live object. When contiguous memory is scarce, the faulting thread may compact memory first. Batch
+      jobs that fill their heaps can reasonably use `always`. Source: Linux
+      `admin-guide/mm/transhuge.rst`.
+    status: "approved"
+
+  - id: vm-mthp-is-fault-batching
+    chapter: "04-virtual-memory"
+    subsection: "Multi-size huge pages"
+    leaf_id: "4.3"
+    tier: 2
+    mandatory: false
+    stance: >-
+      Where the TLB does not coalesce page-table entries, as on current Intel cores, 64 KiB multi-size
+      huge pages are a page-fault and folio-reclaim optimization. Promise fewer TLB misses only where
+      the hardware merges entries: AMD Zen 4 and Zen 5, or ARM64 with its contiguous bit.
+    technical_basis: >-
+      Multi-size huge pages stay mapped by ordinary page-table entries. One fault fills 16 of them,
+      which cuts fault counts by up to 16 times with far less clearing than 2 MiB, and reclaim then
+      handles one folio in place of 16 pages. TLB reach grows only where one TLB entry covers several
+      page-table entries. AMD Zen 4 and Zen 5 coalesce contiguous entries without software help, and
+      ARM64 lets the kernel set a contiguous bit across 16 entries of 4 KiB. Intel documents no
+      equivalent. Host B is Intel, so benchmark 5 should show the fault savings and little change in a
+      warmed random walk. Confirm there, and confirm the size of AMD's coalesced group in the Software
+      Optimization Guide. Sources: Linux `admin-guide/mm/transhuge.rst`; AMD Software Optimization
+      Guides for Zen 4 and Zen 5; Arm Architecture Reference Manual.
+    status: "approved"
+
+  # Chapter 5: Instruction Caches, Frontend Stalls, and Code Layout
+
+  - id: fe-layers-have-a-footprint
+    chapter: "05-instruction-caches-frontend"
+    subsection: "Branch targets, PLT indirection, and large binaries"
+    leaf_id: "5.3"
+    tier: 2
+    mandatory: false
+    stance: >-
+      Layers of tiny functions spread across dozens of shared libraries cost real throughput in a large
+      service, and no data-cache tuning will recover it. Link the service's own internal libraries into
+      one binary with link-time optimization, and compile with `-fno-plt`. Keep dynamic linking for the
+      operating system and libc, and for true plugin boundaries.
+    technical_basis: >-
+      Each cross-library call jumps through a PLT stub and a GOT load, which adds an indirect branch, a
+      branch-target entry and usually another code line. The linker cannot inline across that boundary.
+      One binary removes both costs for code the team builds itself, and `-fno-plt` removes the stub,
+      though not the GOT load, from calls that stay dynamic. System libraries stay shared so that a
+      security fix does not need a relink. A study of Google's fleet found 15 to 30 percent of pipeline
+      slots lost to frontend stalls, with instruction footprints of many key workloads growing about 30
+      percent a year. The same study found data stalls larger still, so check Frontend Bound first.
+      Small programs whose hot code fits in L1i will see nothing. Source: Kanev et al., ISCA 2015.
+    status: "approved"
+
+  - id: fe-profile-before-inlining
+    chapter: "05-instruction-caches-frontend"
+    subsection: "Profile-guided and post-link layout"
+    leaf_id: "5.4"
+    tier: 1
+    mandatory: false
+    stance: >-
+      Turn on profile-guided optimization before anyone hand-tunes a function or sprinkles `always_inline`.
+      Forced inlining copies cold code into hot lines on a guess, and the profile has the answer.
+    technical_basis: >-
+      Profile data lets the compiler inline hot calls, move cold blocks out of line, and lay out the common
+      path as fall-through. Post-link layout still finds more: BOLT averaged 5.4 percent and peaked at 8.0
+      percent on Facebook services already built with profile-guided function ordering and link-time
+      optimization, and reached 20.4 percent on compilers. A stale or unrepresentative profile can hurt, so
+      the profile has to come from production-like load. Source: Panchenko et al., arXiv:1807.06735.
+    status: "approved"
+
+  # Chapter 6: Multicore Coherence, Memory Ordering, and NUMA
+
+  - id: mc-volatile
+    chapter: "06-multicore-coherence-ordering-numa"
+    subsection: "Data races and why volatile is not synchronization"
+    leaf_id: "6.3"
+    tier: 1
+    mandatory: true
+    stance: >-
+      Using `volatile` to synchronize threads in C or C++ is an outright bug. x86-64 hides it until an ARM64 build
+      or a compiler pass exposes it.
+    technical_basis: >-
+      `volatile` makes the compiler perform each access. It provides no atomicity, no ordering against
+      ordinary loads and stores, and no fence, so the program has a data race and undefined behavior under
+      C11. x86-64 keeps stores in order and keeps loads in order, which makes a flag-and-payload handoff
+      appear to work if the compiler happens not to move the payload. ARM64 may reorder either side. Device
+      registers and signal handlers remain valid uses, and Java's `volatile` is a different construct.
+      Sources: ISO C11 5.1.2.4 and 7.17; Intel SDM Vol. 3A; Arm Architecture Reference Manual.
+    status: "approved"
+
+  - id: mc-pad-to-128
+    chapter: "06-multicore-coherence-ordering-numa"
+    subsection: "False sharing at 64 and 128 bytes"
+    leaf_id: "6.2"
+    tier: 1
+    mandatory: false
+    stance: >-
+      `_Alignas(64)` is the wrong default for write-hot, per-thread data. Pad to 128 bytes, and pad only the
+      fields that different threads write.
+    technical_basis: >-
+      Apple Silicon indexes its L1d by 64-byte lines and keeps L2 and the fabric coherent in 128-byte
+      granules, so two counters 64 bytes apart still contend there. On x86-64 the coherence unit is the
+      64-byte line. The L2 spatial prefetcher, when enabled, fetches the other half of a 128-byte pair,
+      which can pull a neighbor's line away; the effect is weaker than sharing one line and varies by
+      machine. Rust's crossbeam pads to 128 bytes on x86-64 and aarch64 for these reasons. The price is
+      one extra line per slot, trivial for 64 workers and wasteful for a million objects. Confirm both
+      effects with benchmark 6. Sources: `sysctl hw.cachelinesize` on Host A; Intel Optimization
+      Reference Manual.
+    status: "approved"
+
+  - id: mc-name-the-pairing
+    chapter: "06-multicore-coherence-ordering-numa"
+    subsection: "Release, acquire, and the C11 defaults"
+    leaf_id: "6.4"
+    tier: 1
+    mandatory: false
+    stance: >-
+      Write `memory_order_release` and `memory_order_acquire` by name when one thread publishes data to
+      another. Bare atomic operators are correct and they hide which two lines form the pair. Reserve
+      `relaxed` for counters nobody uses to order other data.
+    technical_basis: >-
+      C11 operators default to sequential consistency, the safe choice when correctness depends on a
+      single total order across several atomics. For one-way publication, release and acquire state the
+      whole contract. On x86-64 a release store is a plain `mov`, while a sequentially consistent store
+      needs `xchg` or a fence. On ARM64 the difference is in the load. With `FEAT_LRCPC`, which Armv8.3
+      and later cores such as the M3 Pro have, an acquire load compiles to `LDAPR`, while a sequentially
+      consistent load requires `LDAR`. `LDAR` must wait until every earlier `STLR` from the same core is
+      visible. `LDAPR` need not wait, so it can take its value by store forwarding or complete ahead of
+      an earlier release to another address. A build for baseline Armv8.0 emits `LDAR` for both and
+      loses that gain. If you cannot say which store pairs with which load, keep the default. Sources:
+      ISO C11 7.17.3; Arm Architecture Reference Manual; McKenney, perfbook.
+    status: "approved"
+
+  - id: mc-lock-free-still-contends
+    chapter: "06-multicore-coherence-ordering-numa"
+    subsection: "Coherence directories and contended atomics"
+    leaf_id: "6.2"
+    tier: 1
+    mandatory: false
+    stance: >-
+      Lock-free code still waits in line for the cache line. If many cores update one counter, removing the
+      mutex changes the queue and leaves the traffic. Split the counter.
+    technical_basis: >-
+      Every atomic update needs the line in a writable state, so updates to one address happen one at a time
+      at the speed of a core-to-core transfer. L3 hit latency understates that cost, because the newest copy
+      sits in another core's private cache and must be found through a directory. Model: 32 cores sharing one
+      counter reach 16.7 million updates per second against 200 million for one core alone. Per-thread
+      counters summed on read remove the transfers, at the cost of a slower and slightly stale read. Confirm
+      with benchmark 6.
+    status: "approved"
+
+  - id: mc-equal-chunks-on-hybrid
+    chapter: "06-multicore-coherence-ordering-numa"
+    subsection: "Hybrid cores and work partitioning"
+    leaf_id: "6.5"
+    tier: 2
+    mandatory: false
+    stance: >-
+      Splitting work into equal chunks, one per core, is a bug on a hybrid CPU. The join waits for the
+      slowest E-core, so the P-cores finish early and idle.
+    technical_basis: >-
+      A static split finishes when the last chunk does. The i7-14700K pairs 8 P-cores, each with 2 MiB of
+      private L2, with 12 E-cores that share 4 MiB of L2 in groups of four. A tile sized for a P-core's L2 is
+      twice an E-core's share. Use small chunks from a shared queue or work stealing, with tiles that fit the
+      smaller share. On a server with identical cores, a static split remains the better choice because it
+      preserves placement. Sources: Intel product specifications; Intel Optimization Reference Manual.
+    status: "approved"
+
+  - id: mc-first-touch
+    chapter: "06-multicore-coherence-ordering-numa"
+    subsection: "First-touch placement"
+    leaf_id: "6.5"
+    tier: 2
+    mandatory: false
+    stance: >-
+      On a multi-socket server, a single-threaded initialization loop is a NUMA bug. Initialize memory with
+      the same threads and the same partition that will process it.
+    technical_basis: >-
+      Linux places an anonymous page on the node of the thread that first writes it. If the main thread clears
+      a large array, every page lands on one node, and workers on the other socket share that node's channels
+      and cross the socket link. Model: a 256 GiB scan takes at least 0.69 s from one node against 0.30 s
+      split across two. Automatic NUMA balancing can migrate pages later, after the program has paid for
+      remote access and extra faults. Interleaving is the better answer for data every thread reads. Source:
+      Linux `admin-guide/mm/numa_memory_policy.rst`.
+    status: "approved"
+
+  # Chapter 7: The Operating System and Storage Boundary
+
+  - id: os-mmap-trap
+    chapter: "07-os-and-storage-boundary"
+    subsection: "Why mmap collapses past RAM"
+    leaf_id: "7.2"
+    tier: 1
+    mandatory: true
+    stance: >-
+      `mmap` is an operational trap for a storage engine that writes heavily or outgrows RAM. It demos well
+      because the demo fits in memory. Use it for read-mostly files that stay resident.
+    technical_basis: >-
+      The kernel may write a dirty mapped page back at any time, so the engine cannot hold a data page until
+      its log record is durable. An I/O error arrives as `SIGBUS` at whichever load touched the page. Once
+      the data exceeds RAM, eviction contends on page-table locks and interrupts other cores to flush their
+      TLBs. Crotty et al. identify page-table contention, single-threaded eviction and TLB shootdowns as the
+      three bottlenecks. Copy-on-write engines avoid the ordering problem and still inherit the eviction
+      costs. Confirm with benchmark 7. Source: Crotty, Leis and Pavlo, CIDR 2022.
+    status: "approved"
+
+  - id: os-register-the-buffers
+    chapter: "07-os-and-storage-boundary"
+    subsection: "io_uring fixed buffers and direct I/O"
+    leaf_id: "7.3"
+    tier: 1
+    mandatory: false
+    stance: >-
+      If a storage engine runs direct I/O at high queue depth through `io_uring` and has not registered its
+      buffers, it is paying to pin the same pages on every request. Below that load, skip the ceremony.
+    technical_basis: >-
+      Direct I/O needs its user pages pinned while the device transfers data. Without registration the kernel
+      looks up, pins and unpins them for each request. `IORING_REGISTER_BUFFERS` pins them once, charges them
+      to `RLIMIT_MEMLOCK`, and limits each buffer to 1 GiB. The saving is a fixed CPU cost per request, so it
+      matters when a core is saturated by request rate and vanishes when the device sets the pace. Confirm
+      the crossover with benchmark 7. Source: `io_uring_register(2)`.
+    status: "approved"
+
+  - id: os-memory-current
+    chapter: "07-os-and-storage-boundary"
+    subsection: "Reclaim, MGLRU, and cgroup accounting"
+    leaf_id: "7.5"
+    tier: 2
+    mandatory: false
+    stance: >-
+      Paging someone because `memory.current` is near its limit is a false alarm by design. A healthy cgroup
+      fills its limit with file cache. Alert on memory pressure and refaults.
+    technical_basis: >-
+      `memory.current` counts reclaimable page cache along with anonymous memory, so any service that reads
+      files will drift up to its limit. `memory.pressure` reports time lost waiting for memory, and
+      `workingset_refault_file` and `workingset_refault_anon` count evicted pages that came back. Multi-Gen
+      LRU improves the choice of victims by tracking page age in generations, and it does not change what
+      `memory.current` counts. Anonymous memory near the limit with no swap is a real emergency, so watch
+      `anon` in `memory.stat` too. Sources: Linux `admin-guide/cgroup-v2.rst`;
+      `admin-guide/mm/multigen_lru.rst`.
+    status: "approved"
+
+  # Chapter 8: GPU and Accelerator Memory
+
+  - id: gpu-unified-vs-discrete
+    chapter: "08-gpu-and-accelerator-memory"
+    subsection: "Unified memory contention and the PCIe toll"
+    leaf_id: "8.4"
+    tier: 2
+    mandatory: false
+    stance: >-
+      Unified memory removes the copy and keeps the contention. Discrete memory does the reverse. Choose by
+      how many times the GPU rereads each byte, and ignore the phrase "zero-copy" on its own.
+    technical_basis: >-
+      On an M3 Pro the CPU and GPU draw from one LPDDR5 pool with a published 150 GB/s, so a busy CPU
+      slows the GPU. An RTX 5070 Ti has a published 896 GB/s of its own memory behind a PCIe 5.0 x16
+      link. Keep two link rates apart. The raw signaling ceiling is 64 GB/s each way, before encoding
+      and packet overhead. The payload rate is what a pinned DMA transfer delivers on Host B, and it is
+      lower. The crossover is device-memory bandwidth divided by link bandwidth: how many times the GPU
+      must read a byte before reading takes as long as the transfer did. The published ceilings give
+      about 14 as a first estimate. Print an exact crossover only from the two rates that benchmark 8
+      measures on Host B. Reused weights favor the discrete card, and single-pass data favors the shared
+      pool. Sources: Apple and NVIDIA product specifications.
+    status: "approved"
+
+  - id: gpu-fuse-until-registers
+    chapter: "08-gpu-and-accelerator-memory"
+    subsection: "Occupancy, register pressure, and kernel fusion"
+    leaf_id: "8.1"
+    tier: 1
+    mandatory: false
+    stance: >-
+      Fuse GPU kernels until registers limit occupancy, then stop. A fused kernel that spills has traded one
+      memory pass for another.
+    technical_basis: >-
+      Fusion removes a store and a reload of the intermediate array, which halves memory traffic for a simple
+      scale-and-clip pair in the model (341 us to 171 us). It also raises the number of live registers per
+      thread. A compute unit's register file is fixed, so fewer warps fit, and with fewer warps in flight the
+      kernel may no longer cover memory latency. Spilled registers go to thread-local memory, which resides in
+      device memory. Check occupancy and spill counts after each fusion step. Confirm with benchmark 8.
+      Source: NVIDIA CUDA C++ Programming Guide.
+    status: "approved"
+
+  # Chapter 9: Compiler Aliasing, Auto-Vectorization, and Language Memory Layouts
+
+  - id: lang-restrict-on-leaves
+    chapter: "09-compiler-aliasing-language-layouts"
+    subsection: "C restrict and Rust exclusive references"
+    leaf_id: "9.2"
+    tier: 1
+    mandatory: false
+    stance: >-
+      Keep `restrict` on small leaf kernels and out of public APIs. It is a promise no compiler checks, and a
+      caller who breaks it gets wrong answers with no warning. Rust's `&mut` makes the same promise and
+      enforces it.
+    technical_basis: >-
+      `restrict` lets the compiler keep values in registers and vectorize without overlap checks. If two
+      restricted pointers do overlap and one is written through, behavior is undefined. Rust's borrow checker
+      rejects overlapping exclusive references in safe code, and rustc passes that fact to LLVM as `noalias`.
+      The guarantee was hard to exploit: rustc disabled `noalias` on `&mut` for years over LLVM
+      miscompilations before enabling it for good in 1.54. Unsafe Rust can still break the rule. Sources: ISO
+      C11 6.7.3.1; Rust Reference; rust-lang/rust issue 54878.
+    status: "approved"
+
+  - id: lang-vectorization-is-a-test
+    chapter: "09-compiler-aliasing-language-layouts"
+    subsection: "When auto-vectorization fails"
+    leaf_id: "9.2"
+    tier: 1
+    mandatory: false
+    stance: >-
+      Auto-vectorization that no test checks is luck. If a loop's speed matters, fail the build when it stops
+      vectorizing, or write the vector code yourself.
+    technical_basis: >-
+      One possible alias, an early exit, a function call or a floating-point sum without permission to
+      reassociate can return a loop to scalar code with no diagnostic by default. The source looks unchanged,
+      and a compiler upgrade can do it. Clang's `-Rpass-missed=loop-vectorize` and GCC's
+      `-fopt-info-vec-missed` report the reason, and a CI step can check that the hot function still contains
+      vector instructions. Reserve this for the few loops a profile identifies. Sources: LLVM and GCC manuals.
+    status: "approved"
+
+  - id: lang-go-delete-pointers
+    chapter: "09-compiler-aliasing-language-layouts"
+    subsection: "Go escape analysis and pointer-free layouts"
+    leaf_id: "9.4"
+    tier: 2
+    mandatory: false
+    stance: >-
+      In Go, remove pointers from large long-lived data before reaching for `sync.Pool`. Pooling recycles the
+      garbage. A pointer-free layout gives the collector nothing to scan.
+    technical_basis: >-
+      The Go collector's mark cost grows with live memory that may contain pointers. The runtime keeps
+      pointer-free values apart from other values and skips their contents, so replacing `*Node` links with
+      integer indices into a slice takes the whole slice out of the scan. Pooling lowers the allocation rate
+      and therefore how often collection runs, which is the right fix when short-lived buffers dominate.
+      Indices give up type safety and per-node freeing. Source: Go, A Guide to the Go Garbage Collector.
+    status: "approved"
+
+  # Chapter 10: Playbook and case studies
+
+  - id: play-pointer-graphs
+    chapter: "10-what-programmers-can-do"
+    subsection: "Contiguous layouts over object graphs"
+    leaf_id: "10.3"
+    tier: 2
+    mandatory: true
+    stance: >-
+      An idiomatic heap of small linked objects throws away more than 90 percent of the memory bandwidth you
+      paid for before it does any arithmetic. Flatten the hot path into arrays and indices.
+    technical_basis: >-
+      Model, for one thread: a dependent walk completes one 64-byte line per 75 ns, or 0.85 GB/s of an
+      available 60 GB/s, which leaves 98.6 percent idle. Seven overlapping chains would still leave 90 percent
+      idle. Using 8 bytes of each line wastes another seven eighths of what does arrive. The claim is about
+      cold data larger than L3. A graph that fits in cache, or one allocated in traversal order that the
+      prefetcher can follow, does much better. Confirm with benchmarks 1 and 2.
+    status: "approved"
+
+  - id: play-ordered-tree-default
+    chapter: "10-what-programmers-can-do"
+    subsection: "Case 3: from red-black tree to Swiss table"
+    leaf_id: "10.7"
+    tier: 1
+    mandatory: false
+    stance: >-
+      A pointer-based red-black tree such as `std::map` is the wrong default container. Use a flat hash table
+      for lookups and a B-tree when you need order.
+    technical_basis: >-
+      A balanced binary tree over a million keys is about 20 levels deep, and each level below the cached top
+      is a dependent miss. A B-tree with 256-byte nodes needs about 5 levels, and four adjacent lines per node
+      can be fetched together, which takes the v1.0 worked example from 1,500 ns to 375 ns. An open-addressed
+      table usually needs one or two lines. Node-based trees keep iterators and references valid across
+      inserts, and that is the good reason to choose one. Case 3 supplies measurements.
+    status: "approved"
+
+  # Chapter 11: Memory Performance Tools
+
+  - id: prof-miss-counts
+    chapter: "11-memory-performance-tools"
+    subsection: "Top-down analysis before event counts"
+    leaf_id: "11.1"
+    tier: 2
+    mandatory: false
+    stance: >-
+      A raw cache-miss count tells you almost nothing about time. Start from stalled cycles, and use miss
+      counts only to explain a stall you have already found.
+    technical_basis: >-
+      Ten overlapped misses can cost about as much time as one dependent miss, and a prefetched line may count
+      as a miss while costing nothing. Two programs with the same count can differ tenfold in run time. Miss
+      rate misleads further, because adding useless hits improves it. Top-down analysis asks what share of
+      issue slots waited on memory and at which level. Miss counts remain useful for comparing two layouts of
+      the same loop. Source: Bakhvalov, Performance Analysis and Tuning on Modern CPUs.
+    status: "approved"
+
+  - id: prof-retiring-spin
+    chapter: "11-memory-performance-tools"
+    subsection: "What Retiring does and does not mean"
+    leaf_id: "11.1"
+    tier: 2
+    mandatory: false
+    stance: >-
+      A high Retiring percentage shows that the core is busy. It does not show that the work is useful. A
+      thread spinning on a lock can look like your best-optimized code.
+    technical_basis: >-
+      Retiring counts issue slots whose instructions completed. A spin loop that rereads a locally cached flag
+      hits in L1 and predicts its branch well, so it retires steadily while making no progress. Scalar code
+      that should be vectorized also scores high. Pair the percentage with a unit of application work, such as
+      requests or elements per second, and look at which function holds the slots. Loops that use a pause hint
+      show up differently, so the pattern depends on the lock. Source: Yasin, ISPASS 2014.
+    status: "approved"
+
+  # Chapter 12: Hardware Security, Virtualization, and Emerging Memory Tiers
+
+  - id: sec-negligible-for-whom
+    chapter: "12-security-virtualization-emerging-tiers"
+    subsection: "Memory tagging and confidential VMs"
+    leaf_id: ["12.1", "12.2"]
+    tier: 2
+    mandatory: false
+    stance: >-
+      "Negligible overhead" is a claim about somebody else's workload. For tagged memory and confidential
+      VMs, quote the worst relevant case beside the average, and test your I/O path before you commit.
+    technical_basis: >-
+      On the Phoronix memory suite, one study measured average overheads of 7.29 percent for AMD SEV-SNP
+      on an EPYC 9654P and 4.06 percent for Intel TDX on a Xeon Platinum 8570. The TDX guest lost up to
+      60 percent on an iperf TCP throughput test at full CPU load, where DMA goes through bounce
+      buffers. Another study ran Arm MTE in synchronous mode on the integer programs of SPEC CPU2006.
+      The geometric mean was 1.10x on AmpereOne and 1.56x on the Pixel 8 performance core, with one
+      program at 6.64x. Most jobs sit near the averages. Neither test machine supports any of these
+      features, so this chapter cites and does not measure. Before quoting a percentage, open the paper
+      and check its title, authors, DOI or arXiv ID, platform and workload. The figures here were
+      checked on 2026-12-30. Sources: Misono et al., SIGMETRICS 2025, doi:10.1145/3700418; Noh et al.,
+      arXiv:2601.11786.
+    status: "approved"
+
+  - id: sec-cxl-3-physics
+    chapter: "12-security-virtualization-emerging-tiers"
+    subsection: "CXL pooling outlook"
+    leaf_id: "12.3"
+    tier: 3
+    mandatory: false
+    stance: >-
+      Plan for CXL as a capacity tier for cold pages. No protocol revision makes memory behind a switch as
+      close as a DIMM, so do not design a shared rack-wide heap around CXL 3.0 slides.
+    technical_basis: >-
+      Four directly attached CXL 1.1 expanders averaged 214 to 394 ns and 18 to 52 GB/s, against roughly 100
+      ns for local server DRAM. Pooling through a switch adds more hops to every load. CXL 3.0 brings
+      multi-level fabrics and hardware-coherent sharing, which widen what can connect and leave the distance
+      in place. Pooling can still pay for stranded capacity, which is a cost argument. Revisit when measured
+      CXL 3.0 systems ship. Sources: Liu et al., arXiv:2409.14317; Li et al. (Pond), ASPLOS 2023.
+    status: "approved"
+
+  # Appendix A: Testbeds and Method
+
+  - id: prof-unfaulted-buffers
+    chapter: "A-testbeds-and-method"
+    subsection: "Benchmark hygiene: fault before you time"
+    leaf_id: "A.2"
+    tier: 3
+    mandatory: true
+    stance: >-
+      A bandwidth benchmark that skips prefaulting measures the kernel. Write to every page before starting
+      the clock, or do not publish the number.
+    technical_basis: >-
+      Model: writing a fresh 1 GiB array takes 262,144 minor faults at about 2 us each, or 0.52 s, against 18
+      ms to stream it at 60 GB/s. The error can also flatter you. Reading untouched anonymous memory maps
+      every page to one shared zero page (4 KiB, or 2 MiB with huge pages), so the loop rereads cached data
+      and reports an impossible bandwidth. Prefaulting with reads therefore fixes nothing. If first-touch cost is the
+      question, measure it separately and say so.
+    status: "approved"
+
+  - id: prof-unpinned-average
+    chapter: "A-testbeds-and-method"
+    subsection: "Pinning, spread, and the noise floor"
+    leaf_id: "A.2"
+    tier: 3
+    mandatory: false
+    stance: >-
+      An unpinned benchmark on a hybrid CPU times two different processors and reports their average, which
+      describes neither. Name the core type, and publish the median with its spread.
+    technical_basis: >-
+      P-cores and E-cores differ in cache size, clock and miss slots, so a migration mid-run changes the
+      machine under test. The distribution can have two peaks, and a mean falls between them. Pin the thread
+      on Linux. macOS offers no hard pinning on Apple Silicon, so request a quality-of-service class and check
+      which cluster ran. Report the median and interquartile range over at least 11 runs, and treat a
+      difference smaller than that spread as no difference. Sources: Appendix A methodology; Apple developer
+      documentation on quality of service.
+    status: "approved"

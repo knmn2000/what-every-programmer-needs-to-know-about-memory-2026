@@ -1,0 +1,747 @@
+% Primary bibliography for v2.0. Keys match `source_registry` in state/syllabus_v2.json.
+%
+% Every entry follows one status comment. Checked on 2026-12-30.
+%   READ        The document was opened, and the facts named in the comment were read in it.
+%   METADATA    Title, authors, venue or page title were confirmed, but the content was not read.
+%   UNVERIFIED  The document could not be opened. Treat every field as provisional.
+%
+% Before prose quotes a number from a METADATA or UNVERIFIED entry, open the document, find the number,
+% and change the status comment.
+
+% ---------------------------------------------------------------------------
+% Processor and platform manuals
+% ---------------------------------------------------------------------------
+
+% UNVERIFIED: intel.com returned 403. The order number comes from search results only.
+@manual{intel-sdm,
+  title        = {{Intel 64 and IA-32 Architectures Software Developer's Manual, Volumes 1--4}},
+  author       = {{Intel Corporation}},
+  organization = {Intel Corporation},
+  number       = {325462},
+  url          = {https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html},
+}
+
+% UNVERIFIED: intel.com returned 403. Confirm the order number and the current revision.
+@manual{intel-opt,
+  title        = {{Intel 64 and IA-32 Architectures Optimization Reference Manual}},
+  author       = {{Intel Corporation}},
+  organization = {Intel Corporation},
+  number       = {248966},
+  url          = {https://www.intel.com/content/www/us/en/developer/articles/technical/intel64-and-ia32-architectures-optimization.html},
+}
+
+% UNVERIFIED: intel.com returned 403. Confirm the document number and revision.
+@manual{intel-tdx,
+  title        = {{Intel Trust Domain Extensions Module Base Architecture Specification}},
+  author       = {{Intel Corporation}},
+  organization = {Intel Corporation},
+  url          = {https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html},
+}
+
+% UNVERIFIED: the AMD portal returned an empty page. Confirm the revision.
+@manual{amd-apm2,
+  title        = {{AMD64 Architecture Programmer's Manual, Volume 2: System Programming}},
+  author       = {{Advanced Micro Devices}},
+  organization = {Advanced Micro Devices},
+  number       = {24593},
+  url          = {https://docs.amd.com/v/u/en-US/24593_3.43},
+}
+
+% UNVERIFIED: the AMD portal returned an empty page. Confirm the revision and the PTE coalescing group size.
+@manual{amd-sog-zen4,
+  title        = {{Software Optimization Guide for the AMD Zen4 Microarchitecture}},
+  author       = {{Advanced Micro Devices}},
+  organization = {Advanced Micro Devices},
+  number       = {57647},
+  url          = {https://docs.amd.com/v/u/en-US/57647},
+}
+
+% UNVERIFIED: the AMD portal returned an empty page. Confirm the revision and the PTE coalescing group size.
+@manual{amd-sog-zen5,
+  title        = {{Software Optimization Guide for the AMD Zen5 Microarchitecture}},
+  author       = {{Advanced Micro Devices}},
+  organization = {Advanced Micro Devices},
+  number       = {58455},
+  url          = {https://docs.amd.com/v/u/en-US/58455},
+}
+
+% UNVERIFIED: the AMD portal returned an empty page. Each processor family has its own PPR, so name the one
+% that the text uses.
+@manual{amd-ppr,
+  title        = {{Processor Programming Reference (PPR)}},
+  author       = {{Advanced Micro Devices}},
+  organization = {Advanced Micro Devices},
+  url          = {https://docs.amd.com/},
+}
+
+% UNVERIFIED: the white paper could not be opened. Title and year come from the syllabus.
+@techreport{amd-sev-snp-2020,
+  title       = {{AMD SEV-SNP: Strengthening VM Isolation with Integrity Protection and More}},
+  author      = {{Advanced Micro Devices}},
+  institution = {Advanced Micro Devices},
+  type        = {White Paper},
+  year        = {2020},
+  url         = {https://www.amd.com/content/dam/amd/en/documents/epyc-business-docs/white-papers/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more.pdf},
+}
+
+% UNVERIFIED: developer.arm.com returned 403. Confirm the issue letter.
+@manual{arm-arm,
+  title        = {{Arm Architecture Reference Manual for A-profile Architecture}},
+  author       = {{Arm Limited}},
+  organization = {Arm Limited},
+  number       = {DDI 0487},
+  url          = {https://developer.arm.com/documentation/ddi0487/latest/},
+}
+
+% UNVERIFIED: the landing page opened, but the guide itself needs an Apple developer sign-in. No Apple
+% statement of the 64-byte L1d line was found. Benchmarks b3 and b6 must confirm it on Host A.
+@manual{apple-cpu-opt,
+  title        = {{Apple Silicon CPU Optimization Guide}},
+  author       = {{Apple Inc.}},
+  organization = {Apple Inc.},
+  url          = {https://developer.apple.com/documentation/apple-silicon/cpu-optimization-guide},
+}
+
+% METADATA: page title confirmed.
+@online{apple-metal,
+  title   = {Setting Resource Storage Modes},
+  author  = {{Apple Inc.}},
+  url     = {https://developer.apple.com/documentation/metal/setting-resource-storage-modes},
+  urldate = {2026-12-30},
+}
+
+% ---------------------------------------------------------------------------
+% Standards
+% ---------------------------------------------------------------------------
+
+% UNVERIFIED: jedec.org returned 403. Confirm the revision letter and date.
+@techreport{jesd79-5,
+  title       = {{DDR5 SDRAM}},
+  author      = {{JEDEC Solid State Technology Association}},
+  institution = {JEDEC},
+  type        = {Standard},
+  number      = {JESD79-5},
+  url         = {https://www.jedec.org/standards-documents/docs/jesd79-5d},
+}
+
+% UNVERIFIED: jedec.org returned 403. The year comes from a press release. HBM3E speeds need their own source.
+@techreport{jesd238,
+  title       = {{High Bandwidth Memory (HBM3) DRAM}},
+  author      = {{JEDEC Solid State Technology Association}},
+  institution = {JEDEC},
+  type        = {Standard},
+  number      = {JESD238},
+  year        = {2022},
+  url         = {https://www.jedec.org/standards-documents/docs/jesd238a},
+}
+
+% UNVERIFIED: jedec.org returned 403. The year comes from a press release.
+@techreport{jesd270-4,
+  title       = {{High Bandwidth Memory (HBM4) DRAM}},
+  author      = {{JEDEC Solid State Technology Association}},
+  institution = {JEDEC},
+  type        = {Standard},
+  number      = {JESD270-4},
+  year        = {2025},
+  url         = {https://www.jedec.org/standards-documents/docs/jesd270-4},
+}
+
+% UNVERIFIED: the download page opened and now offers revision 4.0. The specification was not opened. Name the
+% exact 3.x revision that the text uses.
+@techreport{cxl-spec,
+  title       = {{Compute Express Link Specification, Revision 3.x}},
+  author      = {{Compute Express Link Consortium}},
+  institution = {Compute Express Link Consortium},
+  url         = {https://computeexpresslink.org/cxl-specification/},
+}
+
+% METADATA: project page title confirmed.
+@manual{sysv-abi,
+  title        = {{System V Application Binary Interface: AMD64 Architecture Processor Supplement}},
+  author       = {{x86 psABI project}},
+  organization = {x86 psABI project},
+  url          = {https://gitlab.com/x86-psABIs/x86-64-ABI},
+}
+
+% METADATA: the PDF opened, and its number and date (12 April 2011) match. Read each cited section first.
+@techreport{c11-n1570,
+  title       = {{Programming Languages --- C}},
+  author      = {{ISO/IEC JTC1/SC22/WG14}},
+  institution = {ISO/IEC},
+  type        = {Committee Draft},
+  number      = {N1570},
+  year        = {2011},
+  month       = apr,
+  url         = {https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf},
+}
+
+% ---------------------------------------------------------------------------
+% Linux and tool documentation
+% ---------------------------------------------------------------------------
+
+% METADATA: page title confirmed.
+@online{linux-thp,
+  title   = {Transparent Hugepage Support},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/admin-guide/mm/transhuge.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{linux-mglru,
+  title   = {{Multi-Gen LRU}},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/admin-guide/mm/multigen_lru.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{linux-numa,
+  title   = {{NUMA} Memory Policy},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/admin-guide/mm/numa_memory_policy.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{linux-cgroup2,
+  title   = {Control Group v2},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/admin-guide/cgroup-v2.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{linux-psi,
+  title   = {{PSI}: Pressure Stall Information},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/accounting/psi.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{linux-process-addrs,
+  title   = {Process Addresses},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/mm/process_addrs.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{linux-pti,
+  title   = {Page Table Isolation ({PTI})},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/arch/x86/pti.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{linux-mte,
+  title   = {Memory Tagging Extension ({MTE}) in {AArch64} {Linux}},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/arch/arm64/memory-tagging-extension.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: both page titles confirmed. The second page is
+% https://docs.kernel.org/arch/x86/amd-memory-encryption.html
+@online{linux-coco,
+  title   = {{Intel Trust Domain Extensions (TDX)} and {AMD} Memory Encryption},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/arch/x86/tdx.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: mmap(2) page title confirmed. Open madvise(2), mbind(2), open(2), fork(2) and pread(2) before use.
+@online{man-pages,
+  title   = {{Linux} Programmer's Manual, Section 2: System Calls},
+  author  = {{Linux man-pages project}},
+  url     = {https://man7.org/linux/man-pages/man2/mmap.2.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: io_uring(7) page title confirmed. Open the section 2 pages before use.
+@online{man-iouring,
+  title   = {io\_uring(7): Asynchronous {I/O} Facility},
+  author  = {{liburing project}},
+  url     = {https://man7.org/linux/man-pages/man7/io_uring.7.html},
+  urldate = {2026-12-30},
+}
+
+% UNVERIFIED: the server returned the PDF, but its text could not be extracted. Year from the syllabus.
+@techreport{axboe-2019,
+  title       = {{Efficient IO with io\_uring}},
+  author      = {Axboe, Jens},
+  institution = {kernel.dk},
+  year        = {2019},
+  url         = {https://kernel.dk/io_uring.pdf},
+}
+
+% METADATA: perf-stat(1) and perf-c2c(1) page titles confirmed. Open perf-mem(1) before use.
+@online{perf-docs,
+  title   = {perf-stat(1), perf-mem(1) and perf-c2c(1)},
+  author  = {{Linux perf tools}},
+  url     = {https://man7.org/linux/man-pages/man1/perf-c2c.1.html},
+  urldate = {2026-12-30},
+}
+
+% UNVERIFIED: man7.org has no such page, and git.kernel.org blocked the request.
+@manual{pahole-man,
+  title        = {pahole(1)},
+  author       = {{dwarves project}},
+  organization = {dwarves project},
+  url          = {https://git.kernel.org/pub/scm/devel/pahole/pahole.git/plain/man-pages/pahole.1},
+}
+
+% READ: the file defines non_temporal_threshold and rep_movsb_threshold. Read from the GitHub mirror at its
+% current head, so pin a release tag before the text quotes a default.
+@online{glibc-cacheinfo,
+  title   = {sysdeps/x86/dl-cacheinfo.h: {x86} Cache Information and memcpy Thresholds},
+  author  = {{GNU C Library}},
+  url     = {https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/x86/dl-cacheinfo.h},
+  urldate = {2026-12-30},
+}
+
+% ---------------------------------------------------------------------------
+% Compilers, languages and libraries
+% ---------------------------------------------------------------------------
+
+% METADATA: page title confirmed.
+@online{llvm-pgo,
+  title   = {{Clang Compiler User's Manual}: Profile Guided Optimization},
+  author  = {{LLVM Project}},
+  url     = {https://clang.llvm.org/docs/UsersManual.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{llvm-vectorizers,
+  title   = {Auto-Vectorization in {LLVM}},
+  author  = {{LLVM Project}},
+  url     = {https://llvm.org/docs/Vectorizers.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{rust-reference,
+  title   = {{The Rust Reference}: Behavior Considered Undefined},
+  author  = {{The Rust Project}},
+  url     = {https://doc.rust-lang.org/reference/behavior-considered-undefined.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{go-gc-guide,
+  title   = {A Guide to the {Go} Garbage Collector},
+  author  = {{The Go Project}},
+  url     = {https://go.dev/doc/gc-guide},
+  urldate = {2026-12-30},
+}
+
+% METADATA: only the libc++ landing page was opened. Open both string headers before the text quotes an inline
+% capacity.
+@online{libcxx-docs,
+  title   = {{libc++} {C++} Standard Library},
+  author  = {{LLVM Project}},
+  url     = {https://libcxx.llvm.org/},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed.
+@online{abseil-swiss,
+  title   = {{Swiss Tables} Design Notes},
+  author  = {{Abseil}},
+  url     = {https://abseil.io/about/design/swisstables},
+  urldate = {2026-12-30},
+}
+
+% ---------------------------------------------------------------------------
+% GPU vendor documentation
+% ---------------------------------------------------------------------------
+
+% METADATA: Programming Guide page title confirmed. The Best Practices Guide is a separate document.
+@online{nvidia-cuda,
+  title   = {{CUDA} Programming Guide},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://docs.nvidia.com/cuda/cuda-programming-guide/index.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: both page titles confirmed. The second page is https://docs.nvidia.com/nsight-systems/
+@online{nvidia-nsight,
+  title   = {{Nsight Compute} and {Nsight Systems} Documentation},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://docs.nvidia.com/nsight-compute/},
+  urldate = {2026-12-30},
+}
+
+% METADATA: documentation landing page title confirmed. No single white paper was identified.
+@online{nvidia-cc,
+  title   = {{NVIDIA} Confidential Computing},
+  author  = {{NVIDIA Corporation}},
+  url     = {https://docs.nvidia.com/confidential-computing/index.html},
+  urldate = {2026-12-30},
+}
+
+% METADATA: page title confirmed. The page showed release 10.2.0.
+@online{amd-rocm,
+  title   = {{AMD ROCm} Documentation},
+  author  = {{Advanced Micro Devices}},
+  url     = {https://rocm.docs.amd.com/en/latest/},
+  urldate = {2026-12-30},
+}
+
+% ---------------------------------------------------------------------------
+% Books and long-form references
+% ---------------------------------------------------------------------------
+
+% METADATA: title, authors and year confirmed on the book's own site.
+@book{austin-2025,
+  title     = {How to Scale Your Model},
+  author    = {Austin, Jacob and Douglas, Sholto and Frostig, Roy and Levskaya, Anselm and Chen, Charlie and Vikram, Sharad and Lebron, Federico and Choy, Peter and Ramasesh, Vinay and Webson, Albert and Pope, Reiner},
+  year      = {2025},
+  publisher = {Google DeepMind},
+  url       = {https://jax-ml.github.io/scaling-book/},
+  urldate   = {2026-12-30},
+}
+
+% METADATA: arXiv record confirmed, release v2023.06.11a.
+@book{mckenney-perfbook,
+  title         = {Is Parallel Programming Hard, And, If So, What Can You Do About It?},
+  author        = {McKenney, Paul E.},
+  year          = {2023},
+  note          = {Release v2023.06.11a},
+  eprint        = {1701.00854},
+  archiveprefix = {arXiv},
+  url           = {https://arxiv.org/abs/1701.00854},
+}
+
+% UNVERIFIED: the author's repository confirms title and author. The second edition and its year are not
+% confirmed.
+@book{bakhvalov-2024,
+  title     = {Performance Analysis and Tuning on Modern {CPUs}},
+  author    = {Bakhvalov, Denis},
+  edition   = {2},
+  publisher = {Self-published},
+  year      = {2024},
+  url       = {https://github.com/dendibakh/perf-book},
+}
+
+% METADATA: title page opened, dated 21 November 2007. Historical reference only.
+@techreport{drepper-2007,
+  title       = {What Every Programmer Should Know About Memory},
+  author      = {Drepper, Ulrich},
+  institution = {Red Hat, Inc.},
+  year        = {2007},
+  month       = nov,
+  url         = {https://www.akkadia.org/drepper/cpumemory.pdf},
+}
+
+% METADATA: Crossref record confirmed. It omits the edition.
+@book{nagarajan-2020,
+  title     = {A Primer on Memory Consistency and Cache Coherence},
+  author    = {Nagarajan, Vijay and Sorin, Daniel J. and Hill, Mark D. and Wood, David A.},
+  edition   = {2},
+  series    = {Synthesis Lectures on Computer Architecture},
+  publisher = {Springer},
+  year      = {2020},
+  doi       = {10.1007/978-3-031-01764-3},
+}
+
+% ---------------------------------------------------------------------------
+% Papers: storage, tiers and accelerators
+% ---------------------------------------------------------------------------
+
+% METADATA: title page opened at cidrdb.org.
+@inproceedings{crotty-2022,
+  title     = {Are You Sure You Want to Use {MMAP} in Your Database Management System?},
+  author    = {Crotty, Andrew and Leis, Viktor and Pavlo, Andrew},
+  booktitle = {Conference on Innovative Data Systems Research (CIDR '22)},
+  year      = {2022},
+  month     = jan,
+  url       = {https://www.cidrdb.org/cidr2022/papers/p13-crotty.pdf},
+}
+
+% READ: version 1, Table 1. Four CXL 1.1 devices measured with Intel MLC, 214 to 394 ns and 18 to 52 GB/s.
+% The first author has a later paper on the subject: doi 10.1145/3676641.3715987, ASPLOS 2025.
+@article{liu-cxl-2024,
+  title         = {Dissecting {CXL} Memory Performance at Scale: Analysis, Modeling, and Optimization},
+  author        = {Liu, Jinshu and Hadian, Hamid and Xu, Hanchen and Berger, Daniel S. and Li, Huaicheng},
+  journal       = {arXiv preprint arXiv:2409.14317},
+  year          = {2024},
+  month         = sep,
+  eprint        = {2409.14317},
+  archiveprefix = {arXiv},
+  primaryclass  = {cs.OS},
+  url           = {https://arxiv.org/abs/2409.14317},
+}
+
+% METADATA: Crossref record confirmed.
+@inproceedings{li-pond-2023,
+  title     = {Pond: {CXL}-Based Memory Pooling Systems for Cloud Platforms},
+  author    = {Li, Huaicheng and Berger, Daniel S. and Hsu, Lisa and Ernst, Daniel and Zardoshti, Pantea and Novakovic, Stanko and Shah, Monish and Rajadnya, Samir and Lee, Scott and Agarwal, Ishwar and Hill, Mark D. and Fontoura, Marcus and Bianchini, Ricardo},
+  booktitle = {Proceedings of the 28th ACM International Conference on Architectural Support for Programming Languages and Operating Systems, Volume 2 (ASPLOS '23)},
+  pages     = {574--587},
+  publisher = {ACM},
+  year      = {2023},
+  doi       = {10.1145/3575693.3578835},
+}
+
+% READ: version 2, Table 3. Pointer-chase latency in cycles: HBM 566 on A100 and 656 on H800, L2 202.8 to 408 on
+% A100 and 264.5 to 502 on H800.
+@article{luo-hopper-2025,
+  title         = {Dissecting the {NVIDIA} {Hopper} Architecture through Microbenchmarking and Multiple Level Analysis},
+  author        = {Luo, Weile and Fan, Ruibo and Li, Zeyu and Du, Dayou and Liu, Hongyuan and Wang, Qiang and Chu, Xiaowen},
+  journal       = {arXiv preprint arXiv:2501.12084},
+  year          = {2025},
+  eprint        = {2501.12084},
+  archiveprefix = {arXiv},
+  url           = {https://arxiv.org/abs/2501.12084},
+}
+
+% ---------------------------------------------------------------------------
+% Papers: security and virtualization
+% ---------------------------------------------------------------------------
+
+% READ: Phoronix memory suite overhead 7.29% on SEV-SNP (EPYC 9654P) and 4.06% on TDX (Xeon Platinum 8570).
+% Presented at SIGMETRICS 2025, abstract doi 10.1145/3726854.3727280.
+@article{misono-2025,
+  title     = {Confidential {VMs} Explained: An Empirical Analysis of {AMD} {SEV-SNP} and {Intel} {TDX}},
+  author    = {Misono, Masanori and Stavrakakis, Dimitrios and Santos, Nuno and Bhatotia, Pramod},
+  journal   = {Proceedings of the ACM on Measurement and Analysis of Computing Systems},
+  volume    = {8},
+  number    = {3},
+  pages     = {36:1--36:42},
+  year      = {2024},
+  month     = dec,
+  publisher = {ACM},
+  doi       = {10.1145/3700418},
+}
+
+% READ: version 1. SPEC CPU2006 integer geometric mean, synchronous mode: 1.10x on AmpereOne and 1.56x on the
+% Pixel 8 performance core, with a worst case of 6.64x on 456.hmmer. The arXiv comment says USENIX Security 2026.
+@article{noh-mte-2026,
+  title         = {{ARM} {MTE} Performance in Practice (Extended Version)},
+  author        = {Noh, Taehyun and Wang, Yingchen and Garfinkel, Tal and Madhav, Mahesh and Moghimi, Daniel and Erez, Mattan and Narayan, Shravan},
+  journal       = {arXiv preprint arXiv:2601.11786},
+  year          = {2026},
+  month         = jan,
+  eprint        = {2601.11786},
+  archiveprefix = {arXiv},
+  url           = {https://arxiv.org/abs/2601.11786},
+}
+
+% METADATA: arXiv record confirmed.
+@article{serebryany-hwasan-2018,
+  title         = {Memory Tagging and How It Improves {C/C++} Memory Safety},
+  author        = {Serebryany, Kostya and Stepanov, Evgenii and Shlyapnikov, Aleksey and Tsyrklevich, Vlad and Vyukov, Dmitry},
+  journal       = {arXiv preprint arXiv:1802.09517},
+  year          = {2018},
+  eprint        = {1802.09517},
+  archiveprefix = {arXiv},
+  url           = {https://arxiv.org/abs/1802.09517},
+}
+
+% ---------------------------------------------------------------------------
+% Papers: processors, profiling and code layout
+% ---------------------------------------------------------------------------
+
+% READ: 15 to 30% of pipeline slots stall on the frontend, and instruction footprints grow by about 30% a year.
+@inproceedings{kanev-2015,
+  title     = {Profiling a Warehouse-Scale Computer},
+  author    = {Kanev, Svilen and Darago, Juan Pablo and Hazelwood, Kim and Ranganathan, Parthasarathy and Moseley, Tipp and Wei, Gu-Yeon and Brooks, David},
+  booktitle = {Proceedings of the 42nd Annual International Symposium on Computer Architecture (ISCA '15)},
+  pages     = {158--169},
+  publisher = {ACM},
+  year      = {2015},
+  doi       = {10.1145/2749469.2750392},
+}
+
+% READ: arXiv version. Speedup on data-center applications averages 5.4%, with a maximum of 8.0%. Compilers gain
+% up to 20.4%.
+@inproceedings{panchenko-bolt-2019,
+  title         = {{BOLT}: A Practical Binary Optimizer for Data Centers and Beyond},
+  author        = {Panchenko, Maksim and Auler, Rafael and Nell, Bill and Ottoni, Guilherme},
+  booktitle     = {2019 IEEE/ACM International Symposium on Code Generation and Optimization (CGO)},
+  pages         = {2--14},
+  publisher     = {IEEE},
+  year          = {2019},
+  doi           = {10.1109/CGO.2019.8661201},
+  eprint        = {1807.06735},
+  archiveprefix = {arXiv},
+}
+
+% METADATA: Crossref record confirmed.
+@inproceedings{yasin-2014,
+  title     = {A Top-Down Method for Performance Analysis and Counters Architecture},
+  author    = {Yasin, Ahmad},
+  booktitle = {2014 IEEE International Symposium on Performance Analysis of Systems and Software (ISPASS)},
+  pages     = {35--44},
+  publisher = {IEEE},
+  year      = {2014},
+  doi       = {10.1109/ISPASS.2014.6844459},
+}
+
+% METADATA: Crossref record confirmed.
+@article{williams-2009,
+  title     = {Roofline: An Insightful Visual Performance Model for Multicore Architectures},
+  author    = {Williams, Samuel and Waterman, Andrew and Patterson, David},
+  journal   = {Communications of the ACM},
+  volume    = {52},
+  number    = {4},
+  pages     = {65--76},
+  year      = {2009},
+  month     = apr,
+  doi       = {10.1145/1498765.1498785},
+}
+
+% METADATA: Crossref record confirmed.
+@article{little-1961,
+  title   = {A Proof for the Queuing Formula: {L = λW}},
+  author  = {Little, John D. C.},
+  journal = {Operations Research},
+  volume  = {9},
+  number  = {3},
+  pages   = {383--387},
+  year    = {1961},
+  doi     = {10.1287/opre.9.3.383},
+}
+
+% METADATA: Crossref record confirmed.
+@inproceedings{chou-mlp-2004,
+  title     = {Microarchitecture Optimizations for Exploiting Memory-Level Parallelism},
+  author    = {Chou, Yuan and Fahs, Brian and Abraham, Santosh},
+  booktitle = {Proceedings of the 31st Annual International Symposium on Computer Architecture (ISCA '04)},
+  pages     = {76--87},
+  publisher = {IEEE},
+  year      = {2004},
+  doi       = {10.1109/ISCA.2004.1310765},
+}
+
+% ---------------------------------------------------------------------------
+% Papers: memory models and language semantics
+% ---------------------------------------------------------------------------
+
+% METADATA: Crossref record confirmed.
+@article{sewell-tso-2010,
+  title   = {{x86-TSO}: A Rigorous and Usable Programmer's Model for x86 Multiprocessors},
+  author  = {Sewell, Peter and Sarkar, Susmit and Owens, Scott and {Zappa Nardelli}, Francesco and Myreen, Magnus O.},
+  journal = {Communications of the ACM},
+  volume  = {53},
+  number  = {7},
+  pages   = {89--97},
+  year    = {2010},
+  month   = jul,
+  doi     = {10.1145/1785414.1785443},
+}
+
+% METADATA: Crossref record confirmed.
+@article{pulte-arm-2018,
+  title   = {Simplifying {ARM} Concurrency: Multicopy-Atomic Axiomatic and Operational Models for {ARMv8}},
+  author  = {Pulte, Christopher and Flur, Shaked and Deacon, Will and French, Jon and Sarkar, Susmit and Sewell, Peter},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {2},
+  number  = {POPL},
+  pages   = {1--29},
+  year    = {2018},
+  doi     = {10.1145/3158107},
+}
+
+% METADATA: Crossref record confirmed.
+@article{memarian-2019,
+  title   = {Exploring {C} Semantics and Pointer Provenance},
+  author  = {Memarian, Kayvan and Gomes, Victor B. F. and Davis, Brooks and Kell, Stephen and Richardson, Alexander and Watson, Robert N. M. and Sewell, Peter},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {3},
+  number  = {POPL},
+  pages   = {1--32},
+  year    = {2019},
+  doi     = {10.1145/3290380},
+}
+
+% METADATA: Crossref record confirmed.
+@article{jung-stacked-2020,
+  title   = {Stacked Borrows: An Aliasing Model for {Rust}},
+  author  = {Jung, Ralf and Dang, Hoang-Hai and Kang, Jeehoon and Dreyer, Derek},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {4},
+  number  = {POPL},
+  pages   = {1--32},
+  year    = {2020},
+  doi     = {10.1145/3371109},
+}
+
+% ---------------------------------------------------------------------------
+% Papers: algorithms and data structures
+% ---------------------------------------------------------------------------
+
+% METADATA: Crossref record confirmed.
+@inproceedings{lam-1991,
+  title     = {The Cache Performance and Optimizations of Blocked Algorithms},
+  author    = {Lam, Monica D. and Rothberg, Edward E. and Wolf, Michael E.},
+  booktitle = {Proceedings of the Fourth International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS IV)},
+  pages     = {63--74},
+  publisher = {ACM},
+  year      = {1991},
+  doi       = {10.1145/106972.106981},
+}
+
+% METADATA: Crossref record confirmed.
+@article{goto-2008,
+  title   = {Anatomy of High-Performance Matrix Multiplication},
+  author  = {Goto, Kazushige and {van de Geijn}, Robert A.},
+  journal = {ACM Transactions on Mathematical Software},
+  volume  = {34},
+  number  = {3},
+  pages   = {1--25},
+  year    = {2008},
+  month   = may,
+  doi     = {10.1145/1356052.1356053},
+}
+
+% METADATA: Crossref record confirmed.
+@article{blis-2015,
+  title   = {{BLIS}: A Framework for Rapidly Instantiating {BLAS} Functionality},
+  author  = {{Van Zee}, Field G. and {van de Geijn}, Robert A.},
+  journal = {ACM Transactions on Mathematical Software},
+  volume  = {41},
+  number  = {3},
+  pages   = {1--33},
+  year    = {2015},
+  month   = jun,
+  doi     = {10.1145/2764454},
+}
+
+% METADATA: Crossref record confirmed. This is a two-page paper, so check that it holds the detail the text needs.
+@inproceedings{lee-mcring-2009,
+  title     = {A Lock-Free, Cache-Efficient Shared Ring Buffer for Multi-Core Architectures},
+  author    = {Lee, Patrick P. C. and Bu, Tian and Chandranmenon, Girish},
+  booktitle = {Proceedings of the 5th ACM/IEEE Symposium on Architectures for Networking and Communications Systems (ANCS '09)},
+  pages     = {78--79},
+  publisher = {ACM},
+  year      = {2009},
+  doi       = {10.1145/1882486.1882508},
+}
+
+% METADATA: Crossref record confirmed.
+@inproceedings{giacomoni-ff-2008,
+  title     = {{FastForward} for Efficient Pipeline Parallelism: A Cache-Optimized Concurrent Lock-Free Queue},
+  author    = {Giacomoni, John and Moseley, Tipp and Vachharajani, Manish},
+  booktitle = {Proceedings of the 13th ACM SIGPLAN Symposium on Principles and Practice of Parallel Programming (PPoPP '08)},
+  pages     = {43--52},
+  publisher = {ACM},
+  year      = {2008},
+  doi       = {10.1145/1345206.1345215},
+}
+
+% METADATA: Crossref record confirmed.
+@article{bayer-1972,
+  title   = {Organization and Maintenance of Large Ordered Indexes},
+  author  = {Bayer, Rudolf and McCreight, Edward M.},
+  journal = {Acta Informatica},
+  volume  = {1},
+  number  = {3},
+  pages   = {173--189},
+  year    = {1972},
+  doi     = {10.1007/BF00288683},
+}

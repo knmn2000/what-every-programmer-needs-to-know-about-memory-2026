@@ -1,0 +1,871 @@
+{
+  "schema_version": 1,
+  "purpose": "Values, names and hardware that every chapter must reuse. This file wins over the manuscript when they disagree.",
+  "number_kinds": {
+    "model": "Arithmetic from reference_models",
+    "measured": "From artifacts/<host>/<bench-id>.summary.csv",
+    "published": "Quoted with a citation"
+  },
+  "running_address": {
+    "virtual": "0x7F1234606A9C",
+    "physical": "0x123456A9C",
+    "rule": "The book has one running virtual address. Use it in both 4 KiB and 16 KiB examples.",
+    "reason": "The low 14 bits of a virtual and a physical address must match under 16 KiB pages. Both addresses end in 0x2A9C, so the pair maps at either page size. The v1.0 virtual address had 16 KiB offset 0x1A9C and is retired.",
+    "access": "4-byte load, bytes 28 to 31 of the line",
+    "line_base": "0x123456A80",
+    "page_4k": {
+      "page_offset": "0xA9C",
+      "virtual_page_number": "0x7F1234606",
+      "physical_frame": "0x123456",
+      "table_indices": {"pml4": 254, "pdpt": 72, "pd": 419, "pt": 6}
+    },
+    "page_16k": {
+      "page_offset": "0x2A9C",
+      "virtual_page_number": "0x1FC48D181",
+      "physical_frame": "0x048D15",
+      "table_indices": {"level_0": 0, "level_1": 2033, "level_2": 282, "level_3": 385},
+      "address_bits": "48. Level 0 is bit 47 alone, so a 47-bit address space starts its walk at level 1.",
+      "verification": "(0x7F1234606A9C >> 25) & 0x7FF is 282. The Gate 1 revision request printed 562 for level 2, which is a typing error. tools/test_gates.py recomputes every index."
+    },
+    "cache_64_sets": {
+      "applies_to": ["32 KiB, 8-way", "48 KiB, 12-way"],
+      "offset": 28,
+      "set": 42,
+      "tag": "0x123456",
+      "index_bits": "6-11"
+    },
+    "cache_256_sets": {
+      "applies_to": ["128 KiB, 8-way", "192 KiB, 12-way"],
+      "offset": 28,
+      "set": 170,
+      "tag": "0x048D15",
+      "index_bits": "6-13",
+      "relation": "170 = 2 x 64 + 42. Bits 12 and 13 add the two high index bits."
+    }
+  },
+  "vipt": {
+    "rule": "sets x line size <= page size",
+    "geometries": [
+      {"page": "4 KiB", "capacity": "32 KiB", "ways": 8, "line_bytes": 64, "sets": 64, "index_bits": "6-11"},
+      {"page": "4 KiB", "capacity": "48 KiB", "ways": 12, "line_bytes": 64, "sets": 64, "index_bits": "6-11"},
+      {"page": "16 KiB", "capacity": "128 KiB", "ways": 8, "line_bytes": 64, "sets": 256, "index_bits": "6-13"},
+      {"page": "16 KiB", "capacity": "192 KiB", "ways": 12, "line_bytes": 64, "sets": 256, "index_bits": "6-13"}
+    ],
+    "conflict_strides": [
+      {"sets": 64, "ways": 8, "stride": "4 KiB", "sets_used": 1, "lines_to_overflow": 9},
+      {"sets": 64, "ways": 12, "stride": "4 KiB", "sets_used": 1, "lines_to_overflow": 13},
+      {"sets": 256, "ways": 8, "stride": "4 KiB", "sets_used": 4, "lines_to_overflow": 33},
+      {"sets": 256, "ways": 8, "stride": "16 KiB", "sets_used": 1, "lines_to_overflow": 9}
+    ],
+    "apple_silicon": {
+      "l1d_line_bytes": 64,
+      "l1d_sets": 256,
+      "coherence_granule_bytes": 128,
+      "granule_source": "sysctl hw.cachelinesize",
+      "rule": "Index the L1d with 64-byte lines. Pad shared data to 128 bytes, the unit in which L2 and the fabric keep lines coherent.",
+      "confirm": "Set by the author at Gate 1. On host_a, b3 tests the 64-byte L1d line and b6 tests the 128-byte granule. hw.cachelinesize cannot show the L1d line."
+    }
+  },
+  "reference_models": {
+    "cpu": {
+      "clock_ghz": 4,
+      "line_bytes": 64,
+      "issue_slots_per_cycle": 4,
+      "l1d": ["32 KiB, 8-way", "48 KiB, 12-way"],
+      "l2": "2 MiB private",
+      "l3": "32 MiB shared, non-inclusive",
+      "load_to_use_cycles": {"l1": "4-5", "l2": "14-17", "l3": "45-80", "dram": 300},
+      "dram_ns": 75,
+      "dram_gb_per_s": 60,
+      "derived": {
+        "slots_lost_per_dram_load": 1200,
+        "lines_in_flight_at_full_bandwidth": 70,
+        "dependent_chain_gb_per_s": 0.85,
+        "modified_handoff_cycles": "80-280",
+        "shootdown_us_64_cores": 31.5
+      }
+    },
+    "tlb": {
+      "l1_data_entries": 64,
+      "l1_code_entries": 128,
+      "second_level_entries": 2048,
+      "reach_l1_data": {"4 KiB": "256 KiB", "16 KiB": "1 MiB", "2 MiB": "128 MiB"},
+      "reach_second_level": {"4 KiB": "8 MiB", "16 KiB": "32 MiB", "64 KiB": "128 MiB, only if the core merges entries", "2 MiB": "4 GiB"}
+    },
+    "dram": {
+      "row_hit_ns": 14,
+      "row_conflict_ns": 42,
+      "ddr5_banks": 32,
+      "ddr5_bank_groups": 8,
+      "subchannel_bits": 32,
+      "subchannel_row": "4 KiB"
+    },
+    "numa_server": {
+      "sockets": 2,
+      "channels_per_socket": 12,
+      "gb_per_s_per_socket": 460.8,
+      "link_gb_per_s_each_way": 200,
+      "derived": {"256 GiB scan, split": "0.30 s", "256 GiB scan, one node": "0.69 s"}
+    },
+    "storage": {"reads_per_s": 900000, "read_bytes": 4096, "latency_us": 100, "derived": {"reads_in_flight": 90}},
+    "gpu": {
+      "compute_units": 100,
+      "clock_ghz": 1.5,
+      "lanes_per_warp": 32,
+      "sector_bytes": 32,
+      "register_file": "256 KiB per unit",
+      "scratchpad": "128 KiB per unit, 32 banks",
+      "l2": "48 MiB",
+      "hbm": "80 GiB",
+      "latency_cycles": {"scratchpad": 30, "l2": 200, "hbm": 400, "host": 1500},
+      "scratchpad_tb_per_s": 19,
+      "l2_tb_per_s": 6,
+      "hbm_tb_per_s": 3,
+      "ops_16bit_per_s": "600 trillion",
+      "ridge_ops_per_byte": 200,
+      "pcie_gb_per_s_each_way": 64,
+      "derived": {"bytes_in_flight": 800000, "warp_loads_per_unit": 63},
+      "caution": "Published pointer-chase latencies are higher: 656 cycles for HBM and 265 to 502 for L2 on an H800 (Hopper), 566 and 203 to 408 on an A100 (Ampere) (Luo et al., arXiv:2501.12084, Table 3). Present 400 and 200 as model values."
+    }
+  },
+  "published_values": {
+    "cxl_1_1_expanders": {
+      "latency_ns": [214, 394],
+      "bandwidth_gb_per_s": [18, 52],
+      "source": "liu-cxl-2024",
+      "locator": "arXiv:2409.14317v1, Table 1",
+      "conditions": "Averages from Intel Memory Latency Checker on four directly attached CXL 1.1 expanders. Local DRAM on the same platforms is listed in the same table.",
+      "replaces": "v1.0 printed 180 to 350 ns, a range the paper does not contain."
+    }
+  },
+  "testbeds": {
+    "host_a": {
+      "manuscript_name": "Host A",
+      "cpu": "Apple M3 Pro, ARM64",
+      "gpu": "Integrated, unified memory",
+      "memory": "LPDDR5",
+      "base_page": "16 KiB",
+      "l1d_line": "64 B, to confirm with b3",
+      "coherence_granule": "128 B in L2 and the fabric, from sysctl hw.cachelinesize",
+      "os": "macOS",
+      "access": "Linked macOS host karan.mannan",
+      "status": "available, not yet probed",
+      "to_probe": [
+        "L1d and L2 capacity and associativity",
+        "L1d line size through b3, and hw.cachelinesize for the coherence granule",
+        "system-level cache size (public sources disagree)",
+        "core counts per cluster"
+      ],
+      "cannot_show": ["hard thread pinning", "page-size control", "perf, io_uring and mTHP", "MTE", "NUMA and CXL"]
+    },
+    "host_b": {
+      "manuscript_name": "Host B",
+      "cpu": "Intel Core i7-14700K, 8 P-cores and 12 E-cores",
+      "gpu": "NVIDIA RTX 5070 Ti, GDDR7",
+      "memory": "DDR5, dual channel",
+      "base_page": "4 KiB, with mTHP and THP",
+      "coherence_granule": "64 B, with adjacent-line prefetch",
+      "os": "Native Linux required. WSL2 lacks the load-sampling events",
+      "access": "Offline Windows and Linux host knmn, reached through the turnkey harness",
+      "status": "offline, harness not yet sent",
+      "to_probe": [
+        "PCIe generation and lane width of the slot",
+        "NVMe model",
+        "L3 inclusion policy",
+        "kernel version and mTHP support"
+      ],
+      "cannot_show": ["NUMA and CXL", "SEV-SNP and TDX", "AMD MOESI behavior", "HBM (its memory is GDDR7)"]
+    },
+    "host_dev": {
+      "manuscript_name": null,
+      "cpu": "Intel Core i5-8300H, 4 cores",
+      "memory": "16 GB",
+      "base_page": "4 KiB",
+      "os": "Linux 6.8",
+      "access": "Local host knmn2000",
+      "status": "build and smoke tests only",
+      "rule": "Never publish a number from this host.",
+      "cannot_show": ["perf as a normal user (perf_event_paranoid is 4)", "NVMe", "non-inclusive L3"]
+    }
+  },
+  "code_artifacts": [
+    {
+      "name": "struct quote",
+      "v1_location": ["08-what-programmers-can-do.typ:80"],
+      "stages": ["quote (40 bytes, 23 used)", "compact (24 bytes)"],
+      "used_in": ["10.2", "11.3"],
+      "note": "pahole reads quote in Chapter 11."
+    },
+    {
+      "name": "struct compact",
+      "v1_location": ["08-what-programmers-can-do.typ:96"],
+      "stages": ["compact, with a static assertion on its size"],
+      "used_in": ["10.2", "11.3"]
+    },
+    {
+      "name": "record",
+      "v1_location": ["08-what-programmers-can-do.typ:31"],
+      "stages": ["record (128 bytes)", "hot (16 bytes) and cold (112 bytes)"],
+      "used_in": ["10.2"]
+    },
+    {
+      "name": "struct hot",
+      "v1_location": ["08-what-programmers-can-do.typ:120"],
+      "stages": ["hot (16 bytes, four per line)"],
+      "used_in": ["5.4", "10.2"],
+      "note": "Chapter 5 uses the same split for code blocks."
+    },
+    {
+      "name": "struct cold",
+      "v1_location": ["08-what-programmers-can-do.typ:125"],
+      "stages": ["cold (112 bytes)"],
+      "used_in": ["5.4", "10.2"]
+    },
+    {
+      "name": "struct packed",
+      "v1_location": ["05-multicore-coherence-ordering-numa.typ:117"],
+      "stages": ["packed (counters at offsets 0 and 8)", "padded with _Alignas(64)", "padded with _Alignas(128)"],
+      "used_in": ["6.2", "11.2"],
+      "note": "perf c2c reads packed in Chapter 11."
+    },
+    {
+      "name": "struct padded",
+      "v1_location": ["05-multicore-coherence-ordering-numa.typ:122"],
+      "stages": ["_Alignas(64) in v1.0", "_Alignas(128), from opinion mc-pad-to-128"],
+      "used_in": ["6.2", "10.6"],
+      "note": "The name also belongs to the matrix row type in blocked. Write struct padded for this one and padded row for the other."
+    },
+    {
+      "name": "struct edge",
+      "v1_location": ["08-what-programmers-can-do.typ:320"],
+      "stages": ["edge (8 bytes) allocated from an arena by reserve_edge"],
+      "used_in": ["9.3", "9.4", "10.3"]
+    },
+    {
+      "name": "columns",
+      "v1_location": ["08-what-programmers-can-do.typ:358"],
+      "stages": ["Stage 0 of Case 1"],
+      "used_in": ["3.3", "9.1", "10.5"],
+      "note": "v1.0 already declares its parameters restrict. Chapter 9 shows the kernel with and without it."
+    },
+    {
+      "name": "rows",
+      "v1_location": ["08-what-programmers-can-do.typ:367"],
+      "stages": ["Stage 1 of Case 1"],
+      "used_in": ["9.1", "10.5"]
+    },
+    {
+      "name": "blocked",
+      "v1_location": ["08-what-programmers-can-do.typ:438"],
+      "stages": [
+        "Stage 2: tile of 32, plain rows",
+        "Stage 3: rows padded by 32 doubles",
+        "Stage 4: packed panels and a SIMD micro-kernel"
+      ],
+      "used_in": ["3.3", "10.5"]
+    },
+    {
+      "name": "gather",
+      "v1_location": ["08-what-programmers-can-do.typ:472"],
+      "stages": ["Indexed load with a prefetch distance", "Batched lookups in Case 3", "Subject of the perf captures"],
+      "used_in": ["3.6", "10.7", "11.1", "11.2"]
+    },
+    {
+      "name": "prepare",
+      "v1_location": ["08-what-programmers-can-do.typ:510"],
+      "stages": ["Reuses one index buffer across calls"],
+      "used_in": ["10.3"]
+    },
+    {
+      "name": "struct slot",
+      "v1_location": ["08-what-programmers-can-do.typ:627"],
+      "stages": ["One aligned counter per worker"],
+      "used_in": ["6.2"]
+    },
+    {
+      "name": "struct slot_msg",
+      "v1_location": ["08-what-programmers-can-do.typ:647"],
+      "stages": ["One message slot guarded by a flag", "An array of slots behind two cursors"],
+      "used_in": ["6.4", "10.6"]
+    },
+    {
+      "name": "offer",
+      "v1_location": ["08-what-programmers-can-do.typ:652"],
+      "stages": ["One-slot publish", "Ring push", "Ring push with a cached consumer cursor", "Batched publish"],
+      "used_in": ["6.4", "10.6"]
+    },
+    {
+      "name": "take",
+      "v1_location": ["08-what-programmers-can-do.typ:664"],
+      "stages": ["One-slot receive", "Ring pop", "Ring pop with a cached producer cursor"],
+      "used_in": ["6.4", "10.6"]
+    }
+  ],
+  "completion": {
+    "status_values": ["not_started", "drafting", "in_review", "complete"],
+    "rule": "Update a leaf after it passes its gates. clean_room_verified becomes true only after the new text is checked against the retired Wikipedia entries.",
+    "v1_baseline": {"01": 1724, "02": 1289, "03": 2480, "04": 2236, "05": 2588, "06": 1970, "07": 2010, "08": 7043, "09": 2006},
+    "chapters": [
+      {
+        "id": "1",
+        "title": "Introduction",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 2400,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "1.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "1.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "1.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "2",
+        "title": "Main Memory",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 2500,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "2.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "2.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "2.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "3",
+        "title": "CPU Caches",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 6000,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "3.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "3.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "3.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "3.4": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "3.5": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "3.6": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "4",
+        "title": "Virtual Memory",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 4300,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "4.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "4.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "4.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "4.4": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "4.5": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "5",
+        "title": "Instruction Caches, Frontend Stalls, and Code Layout",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 3800,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "5.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "5.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "5.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "5.4": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "6",
+        "title": "Multicore Coherence, Memory Ordering, and NUMA",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 5200,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "6.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "6.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "6.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "6.4": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "6.5": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "7",
+        "title": "The Operating System and Storage Boundary",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 4700,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "7.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "7.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "7.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "7.4": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "7.5": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "8",
+        "title": "GPU and Accelerator Memory",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 4200,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "8.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "8.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "8.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "8.4": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "9",
+        "title": "Compiler Aliasing, Auto-Vectorization, and Language Memory Layouts",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 3900,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "9.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "9.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "9.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "9.4": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "10",
+        "title": "What Programmers Can Do",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 8650,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "10.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "10.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "10.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "10.4": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "10.5": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "10.6": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "10.7": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "10.8": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "11",
+        "title": "Memory Performance Tools",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 3200,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "11.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "11.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "11.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "12",
+        "title": "Hardware Security, Virtualization, and Emerging Memory Tiers",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 2750,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "12.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "12.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "12.3": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "A",
+        "title": "Testbeds and Method",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 1600,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "A.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          },
+          "A.2": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      },
+      {
+        "id": "B",
+        "title": "Cross-Vendor Events and Tools",
+        "status": "not_started",
+        "prose_words": 0,
+        "target_words": 800,
+        "figures": 0,
+        "benchmarks_linked": [],
+        "clean_room_verified": false,
+        "leaves": {
+          "B.1": {
+            "status": "not_started",
+            "prose_words": 0,
+            "figures": [],
+            "benchmarks_linked": [],
+            "clean_room_verified": false
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,525 @@
+# Pacing tiers for every leaf in Chapters 2 to 9, scored by what depends on it later.
+# IDs, titles, tiers and target_words match state/syllabus_v2.json. Change both files together.
+
+schema_version: 1
+scope: "Chapters 2-9"
+
+tiers:
+  1: {name: "Load-bearing pillar", expansion_band: [2.0, 3.0], structure: four_beat}
+  2: {name: "Supporting foundation", expansion_band: [1.3, 1.5], structure: four_beat}
+  3: {name: "Reference mechanics", expansion_band: [null, 1.0], structure: direct}
+
+rules:
+  - "target_expansion_factor is target_words divided by the words of the v1.0 sections it replaces. It is null for new material."
+  - "The bands guide pacing. A factor above its band needs a band_note, either new scope or the 800-word leaf floor."
+  - "A budget is a ceiling. A leaf that finishes early stays short."
+
+tier_totals:
+  1: {leaves: 18, v1_words: 5130, target_words: 18750, expansion_of_revised_leaves: 2.63}
+  2: {leaves: 15, v1_words: 6291, target_words: 13450, expansion_of_revised_leaves: 2.01}
+  3: {leaves: 3, v1_words: 1047, target_words: 2400, expansion_of_revised_leaves: 2.29}
+
+subsections:
+  # Chapter 2
+  - id: "2.1"
+    title: "SRAM, DRAM, and the destructive read"
+    tier: 3
+    v1_words: 281
+    target_words: 800
+    target_expansion_factor: 2.85
+    band_status: above
+    band_note: "800-word leaf floor. Aim for v1.0 length and stop there"
+    four_beat: false
+    downstream_consumers:
+      - {id: "2.2", needs: "why an open row must be restored before it closes"}
+      - {id: "10.1", needs: "why bandwidth and not capacity is the budget"}
+      - {id: "12.3", needs: "what stacking changes and what it cannot"}
+  - id: "2.2"
+    title: "Banks, bank groups, and row-buffer timing"
+    tier: 2
+    v1_words: 410
+    target_words: 900
+    target_expansion_factor: 2.2
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "8.3", needs: "why sustained bandwidth sits under the pin rate"}
+      - {id: "10.1", needs: "the bandwidth used in every budget"}
+      - {id: "10.5", needs: "the DRAM ceiling on unblocked stages"}
+      - {id: "11.1", needs: "telling bandwidth-bound from latency-bound"}
+  - id: "2.3"
+    title: "Refresh, sub-channels, and error correction"
+    tier: 2
+    v1_words: 497
+    target_words: 800
+    target_expansion_factor: 1.61
+    band_status: above
+    band_note: "800-word leaf floor"
+    four_beat: true
+    downstream_consumers:
+      - {id: "11.1", needs: "ruling out refresh as a cause of long stalls"}
+      - {id: "12.1", needs: "what ECC checks and what tags check"}
+  # Chapter 3
+  - id: "3.1"
+    title: "Locality, the cache hierarchy, and hybrid cores"
+    tier: 2
+    v1_words: 599
+    target_words: 900
+    target_expansion_factor: 1.5
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.1", needs: "which level a budget targets"}
+      - {id: "10.5", needs: "tile size per level"}
+      - {id: "10.7", needs: "where each table size falls out of cache"}
+      - {id: "11.2", needs: "reading the data-source column"}
+      - {id: "A.1", needs: "the geometry that is probed"}
+  - id: "3.2"
+    title: "From an address to a set"
+    tier: 3
+    v1_words: 294
+    target_words: 800
+    target_expansion_factor: 2.72
+    band_status: above
+    band_note: "800-word leaf floor. Aim for v1.0 length and stop there"
+    four_beat: false
+    downstream_consumers:
+      - {id: "3.3", needs: "the index bits"}
+      - {id: "10.5", needs: "rows per set in a tile"}
+      - {id: "11.2", needs: "line address and offset in c2c output"}
+  - id: "3.3"
+    title: "VIPT index bits and power-of-two strides"
+    tier: 1
+    pillar: "VIPT index bits and power-of-two strides"
+    v1_words: 219
+    target_words: 1100
+    target_expansion_factor: 5.02
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "4.4", needs: "the same limit from the translation side"}
+      - {id: "8.2", needs: "bank conflicts as a second case"}
+      - {id: "10.5", needs: "the padded stage"}
+      - {id: "10.8", needs: "the spare column in the transpose"}
+      - {id: "11.2", needs: "recognizing conflict misses"}
+  - id: "3.4"
+    title: "Writes: ownership reads, write-back, and streaming"
+    tier: 1
+    pillar: "Ownership reads, write-back and store buffers"
+    v1_words: 330
+    target_words: 1150
+    target_expansion_factor: 3.48
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "6.2", needs: "why a store needs ownership"}
+      - {id: "6.3", needs: "why stores wait in a buffer"}
+      - {id: "10.1", needs: "choosing a streaming copy"}
+      - {id: "10.5", needs: "traffic for the output matrix"}
+      - {id: "10.6", needs: "cost of publishing a cursor"}
+      - {id: "11.1", needs: "bandwidth higher than the bytes the source reads"}
+  - id: "3.5"
+    title: "A non-inclusive L3 and the causes of a miss"
+    tier: 1
+    pillar: "Non-inclusive L3 and coherence directories"
+    v1_words: 335
+    target_words: 800
+    target_expansion_factor: 2.39
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "6.1", needs: "why a directory exists"}
+      - {id: "10.5", needs: "the L3 share one thread can plan for"}
+      - {id: "10.6", needs: "where the cursor line lives"}
+      - {id: "11.2", needs: "separating L3 hits from modified hits"}
+  - id: "3.6"
+    title: "Overlapping misses: one law for every queue"
+    tier: 1
+    pillar: "Miss slots, reorder window and Little's Law"
+    v1_words: 565
+    target_words: 1250
+    target_expansion_factor: 2.21
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "7.3", needs: "queue depth for a drive"}
+      - {id: "8.1", needs: "warps in flight"}
+      - {id: "10.5", needs: "why packed panels stream"}
+      - {id: "10.7", needs: "batched lookups"}
+      - {id: "10.8", needs: "transfers in flight"}
+      - {id: "11.1", needs: "latency-bound against bandwidth-bound"}
+  # Chapter 4
+  - id: "4.1"
+    title: "A private address space"
+    tier: 3
+    v1_words: 472
+    target_words: 800
+    target_expansion_factor: 1.69
+    band_status: above
+    band_note: "800-word leaf floor. Aim for v1.0 length and stop there"
+    four_beat: false
+    downstream_consumers:
+      - {id: "4.2", needs: "what a mapping is"}
+      - {id: "7.1", needs: "frames supplied on demand"}
+      - {id: "10.4", needs: "paying for frames early"}
+  - id: "4.2"
+    title: "Page tables and the cost of a walk"
+    tier: 2
+    v1_words: 505
+    target_words: 850
+    target_expansion_factor: 1.68
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "4.3", needs: "the walk that a TLB hit avoids"}
+      - {id: "5.3", needs: "the walk behind an instruction-TLB miss"}
+      - {id: "10.4", needs: "the case for larger pages"}
+      - {id: "11.2", needs: "walk cycles in a profile"}
+      - {id: "12.2", needs: "extra checks on a filled translation"}
+  - id: "4.3"
+    title: "TLB reach, 16 KiB pages, and huge pages in between"
+    tier: 2
+    v1_words: 668
+    target_words: 1050
+    target_expansion_factor: 1.57
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "5.3", needs: "reach arithmetic, applied to pages of code"}
+      - {id: "10.4", needs: "choosing a page size"}
+      - {id: "10.5", needs: "TLB misses in the column walk"}
+      - {id: "10.7", needs: "large tables with random access"}
+      - {id: "11.2", needs: "TLB columns in the report"}
+      - {id: "12.2", needs: "reach under encryption"}
+  - id: "4.4"
+    title: "Translating while the cache looks up"
+    tier: 1
+    pillar: "VIPT index bits and power-of-two strides"
+    v1_words: 173
+    target_words: 800
+    target_expansion_factor: 4.62
+    band_status: above
+    band_note: "800-word leaf floor"
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.5", needs: "why L1 has the geometry the tile assumes"}
+      - {id: "12.1", needs: "PCID and split page tables"}
+  - id: "4.5"
+    title: "TLB shootdowns and device translation"
+    tier: 1
+    pillar: "Page-cache eviction, page-table locks and TLB shootdowns"
+    v1_words: 304
+    target_words: 800
+    target_expansion_factor: 2.63
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "7.2", needs: "the cost of each eviction"}
+      - {id: "8.4", needs: "pinned pages and device mappings"}
+      - {id: "10.4", needs: "when to unmap"}
+      - {id: "12.2", needs: "device access to guest memory"}
+  # Chapter 5
+  - id: "5.1"
+    title: "L1i, the decoded-op cache, and fetch bandwidth"
+    tier: 1
+    pillar: "Frontend supply: L1i, op cache, BTB"
+    v1_words: 0
+    target_words: 1050
+    target_expansion_factor: null
+    band_status: new
+    four_beat: true
+    downstream_consumers:
+      - {id: "5.4", needs: "what layout must protect"}
+      - {id: "10.5", needs: "how far to unroll the micro-kernel"}
+      - {id: "11.1", needs: "the frontend branch"}
+  - id: "5.2"
+    title: "Branch targets and the BTB"
+    tier: 1
+    pillar: "Frontend supply: L1i, op cache, BTB"
+    v1_words: 0
+    target_words: 850
+    target_expansion_factor: null
+    band_status: new
+    four_beat: true
+    downstream_consumers:
+      - {id: "5.4", needs: "why fall-through matters"}
+      - {id: "10.7", needs: "branch-free group probes"}
+      - {id: "11.1", needs: "frontend latency and resteers"}
+  - id: "5.3"
+    title: "Instruction translation, huge-page text, and shared-library calls"
+    tier: 2
+    v1_words: 0
+    target_words: 800
+    target_expansion_factor: null
+    band_status: new
+    four_beat: true
+    downstream_consumers:
+      - {id: "5.4", needs: "page-level layout of hot text"}
+      - {id: "10.4", needs: "huge pages for text as well as heap"}
+      - {id: "11.1", needs: "instruction-TLB share of frontend latency"}
+  - id: "5.4"
+    title: "Hot and cold code: PGO, LTO, and BOLT"
+    tier: 1
+    pillar: "Frontend supply: L1i, op cache, BTB"
+    v1_words: 0
+    target_words: 1100
+    target_expansion_factor: null
+    band_status: new
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.7", needs: "build settings for the lookup service"}
+      - {id: "11.1", needs: "the frontend-bound capture"}
+      - {id: "B.1", needs: "frontend events by vendor"}
+  # Chapter 6
+  - id: "6.1"
+    title: "Coherence states, directories, and modified-line handoffs"
+    tier: 1
+    pillar: "Non-inclusive L3 and coherence directories"
+    v1_words: 562
+    target_words: 1200
+    target_expansion_factor: 2.14
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "6.2", needs: "what each increment pays"}
+      - {id: "6.5", needs: "distance between nodes"}
+      - {id: "10.6", needs: "handoffs per message"}
+      - {id: "11.2", needs: "the modified-hit columns"}
+  - id: "6.2"
+    title: "False sharing and contended atomics"
+    tier: 1
+    pillar: "Ownership reads, write-back and store buffers"
+    v1_words: 526
+    target_words: 1300
+    target_expansion_factor: 2.47
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.1", needs: "per-thread results"}
+      - {id: "10.6", needs: "cursor placement"}
+      - {id: "11.2", needs: "the packed counters capture"}
+  - id: "6.3"
+    title: "Store buffers and memory ordering"
+    tier: 1
+    pillar: "Ownership reads, write-back and store buffers"
+    v1_words: 386
+    target_words: 1050
+    target_expansion_factor: 2.72
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "6.4", needs: "what acquire and release forbid"}
+      - {id: "7.3", needs: "ring indices shared with the kernel"}
+      - {id: "10.6", needs: "publishing order"}
+  - id: "6.4"
+    title: "C11 acquire and release, down to the instructions"
+    tier: 1
+    pillar: "Ownership reads, write-back and store buffers"
+    v1_words: 357
+    target_words: 800
+    target_expansion_factor: 2.24
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "7.3", needs: "ring index updates"}
+      - {id: "9.1", needs: "the compiler as a second source of reordering"}
+      - {id: "10.6", needs: "push and pop"}
+  - id: "6.5"
+    title: "NUMA placement and CXL tiers"
+    tier: 2
+    v1_words: 641
+    target_words: 850
+    target_expansion_factor: 1.33
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.4", needs: "which thread touches first"}
+      - {id: "11.2", needs: "remote-node loads"}
+      - {id: "12.3", needs: "latency class of each tier"}
+  # Chapter 7
+  - id: "7.1"
+    title: "Folios, faults, and the first pass over memory"
+    tier: 2
+    v1_words: 381
+    target_words: 800
+    target_expansion_factor: 2.1
+    band_status: above
+    band_note: "800-word leaf floor"
+    four_beat: true
+    downstream_consumers:
+      - {id: "7.2", needs: "faults on file pages"}
+      - {id: "10.4", needs: "first request after a deployment"}
+      - {id: "A.2", needs: "writing every page before timing"}
+  - id: "7.2"
+    title: "The page cache and the collapse of mapped files"
+    tier: 1
+    pillar: "Page-cache eviction, page-table locks and TLB shootdowns"
+    v1_words: 608
+    target_words: 1200
+    target_expansion_factor: 1.97
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "7.4", needs: "what eviction must find"}
+      - {id: "10.4", needs: "mapped files or explicit reads"}
+      - {id: "11.2", needs: "stalls that appear as ordinary loads"}
+  - id: "7.3"
+    title: "Direct I/O, io_uring, and registered buffers"
+    tier: 1
+    pillar: "Miss slots, reorder window and Little's Law"
+    v1_words: 276
+    target_words: 1050
+    target_expansion_factor: 3.8
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.4", needs: "when direct I/O pays"}
+      - {id: "10.8", needs: "overlap and pinning for a different device"}
+      - {id: "12.2", needs: "why bounce buffers hurt storage paths"}
+  - id: "7.4"
+    title: "Reclaim, multi-generational LRU, and medium-size folios"
+    tier: 2
+    v1_words: 368
+    target_words: 850
+    target_expansion_factor: 2.31
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.3", needs: "when freed memory returns to the system"}
+      - {id: "10.4", needs: "folio size against waste"}
+  - id: "7.5"
+    title: "Control groups and pressure stall information"
+    tier: 2
+    v1_words: 264
+    target_words: 800
+    target_expansion_factor: 3.03
+    band_status: above
+    band_note: "800-word leaf floor"
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.4", needs: "limits for a warm cache"}
+      - {id: "11.3", needs: "heap growth inside a limit"}
+  # Chapter 8
+  - id: "8.1"
+    title: "Warps, occupancy, and Little's Law again"
+    tier: 1
+    pillar: "Miss slots, reorder window and Little's Law"
+    v1_words: 489
+    target_words: 1000
+    target_expansion_factor: 2.04
+    band_status: within
+    four_beat: true
+    downstream_consumers:
+      - {id: "8.3", needs: "whether the slope can be reached"}
+      - {id: "10.8", needs: "occupancy after fusion"}
+      - {id: "11.3", needs: "the occupancy section"}
+  - id: "8.2"
+    title: "Sectors, coalescing, and scratchpad banks"
+    tier: 2
+    v1_words: 546
+    target_words: 1100
+    target_expansion_factor: 2.01
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.8", needs: "the scratchpad transpose"}
+      - {id: "11.3", needs: "sector efficiency"}
+  - id: "8.3"
+    title: "Rooflines and arithmetic intensity"
+    tier: 2
+    v1_words: 554
+    target_words: 1000
+    target_expansion_factor: 1.81
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.8", needs: "batching up to the ridge"}
+      - {id: "11.3", needs: "which roof limits the kernel"}
+  - id: "8.4"
+    title: "Host links, pinned transfers, and unified memory"
+    tier: 2
+    v1_words: 372
+    target_words: 1100
+    target_expansion_factor: 2.96
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.8", needs: "double-buffered transfers"}
+      - {id: "11.3", needs: "transfer time on the timeline"}
+      - {id: "12.2", needs: "the encrypted link"}
+  # Chapter 9
+  - id: "9.1"
+    title: "Pointers, provenance, and what the compiler may assume"
+    tier: 1
+    pillar: "Provenance, no-alias promises and vectorization"
+    v1_words: 0
+    target_words: 950
+    target_expansion_factor: null
+    band_status: new
+    four_beat: true
+    downstream_consumers:
+      - {id: "9.2", needs: "what the promise must rule out"}
+      - {id: "10.5", needs: "accumulating in registers"}
+      - {id: "10.6", needs: "why the ring takes no restrict"}
+  - id: "9.2"
+    title: "restrict, &mut, and the vectorizer"
+    tier: 1
+    pillar: "Provenance, no-alias promises and vectorization"
+    v1_words: 0
+    target_words: 1300
+    target_expansion_factor: null
+    band_status: new
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.1", needs: "when a tiled loop vectorizes"}
+      - {id: "10.5", needs: "the step to a hand-written micro-kernel"}
+      - {id: "10.7", needs: "vector group probes"}
+  - id: "9.3"
+    title: "Inline storage versus the heap"
+    tier: 2
+    v1_words: 186
+    target_words: 800
+    target_expansion_factor: 4.3
+    band_status: above
+    band_note: "800-word leaf floor"
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.2", needs: "what belongs in the hot part"}
+      - {id: "10.3", needs: "inline storage or an arena"}
+      - {id: "10.7", needs: "keys stored in the slot"}
+  - id: "9.4"
+    title: "Escape analysis and what a collector scans"
+    tier: 2
+    v1_words: 300
+    target_words: 850
+    target_expansion_factor: 2.83
+    band_status: above
+    band_note: "new scope"
+    four_beat: true
+    downstream_consumers:
+      - {id: "10.3", needs: "indices in place of pointers"}
+      - {id: "11.3", needs: "allocation profiles"}
+
+# Upstream leaves a reader needs before each case study and profiling section.
+reverse_index:
+  "10.1": {title: "Budgets, tiles, and streaming copies", needs: ["2.1", "2.2", "3.1", "3.4", "6.2", "9.2"]}
+  "10.2": {title: "Record layout: compact, split, and columnar", needs: ["9.3"]}
+  "10.3": {title: "Allocation, reuse, and arenas", needs: ["7.4", "9.3", "9.4"]}
+  "10.4": {title: "Choosing pages, files, and placement", needs: ["4.1", "4.2", "4.3", "4.5", "5.3", "6.5", "7.1", "7.2", "7.3", "7.4", "7.5"]}
+  "10.5": {title: "Case 1: a dense matrix product in five stages", needs: ["2.2", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "4.3", "4.4", "5.1", "9.1", "9.2"]}
+  "10.6": {title: "Case 2: from a mutex to a single-producer ring", needs: ["3.4", "3.5", "6.1", "6.2", "6.3", "6.4", "9.1"]}
+  "10.7": {title: "Case 3: a lookup from tree to flat table", needs: ["3.1", "3.6", "4.3", "5.2", "5.4", "9.2", "9.3"]}
+  "10.8": {title: "Case 4: a GPU pipeline that never waits twice", needs: ["3.3", "3.6", "7.3", "8.1", "8.2", "8.3", "8.4"]}
+  "11.1": {title: "Is it memory?", needs: ["2.2", "2.3", "3.4", "3.6", "5.1", "5.2", "5.3", "5.4"]}
+  "11.2": {title: "Which level, and which line?", needs: ["3.1", "3.2", "3.3", "3.5", "4.2", "4.3", "6.1", "6.2", "6.5", "7.2"]}
+  "11.3": {title: "Layout, heap, and GPU evidence", needs: ["7.5", "8.1", "8.2", "8.3", "8.4", "9.4"]}

@@ -86,13 +86,13 @@
 
   set text(
     font: "Libertinus Serif",
-    size: if is-paper { 9.8pt } else { 10.5pt },
+    size: if is-paper { 10.2pt } else { 10.5pt },
     fill: ink,
     lang: "en",
   )
 
   set par(
-    leading: if is-paper { 0.53em } else { 0.7em },
+    leading: if is-paper { 0.56em } else { 0.7em },
     spacing: if is-paper { 0.84em } else { 1.1em },
     first-line-indent: 0pt,
     justify: true,
@@ -264,7 +264,7 @@
   if source-manifests.len() > 0 {
     heading(level: 1, numbering: none)[Sources and Attributions]
     [
-      Prose and figures in this paper are licensed under CC BY-SA 4.0 (`LICENSE-TEXT`); code listings, scripts, and build tools are licensed under MIT (`LICENSE-CODE`). Each section draws on open-licensed human technical explanations alongside clean-room factual briefs recorded in `book/sources/*.yaml`. Adapted open-licensed works are credited below.
+      Prose and figures in this paper are licensed under CC BY-SA 4.0 (`LICENSE-TEXT`); code listings, scripts, and build tools are licensed under MIT (`LICENSE-CODE`). Adapted open-licensed works are credited below.
     ]
     for manifest in source-manifests {
       let adapted = manifest.sources.filter(s => s.mode == "adapt_prose")

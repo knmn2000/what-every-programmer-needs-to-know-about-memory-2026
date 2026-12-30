@@ -1,35 +1,130 @@
 # AGENTS.md
 
-Repository rules for authoring long-form technical monographs and textbooks that exceed a single context window while reading as one human systems author.
+Global rules for *What Every Programmer Needs to Know About Memory in 2026*, v2.0. The book is an empirical systems monograph of about 88 pages in two columns, built with Typst. Body text is 10.2pt with 0.56em leading, and prose stops at 54,000 words. This file holds invariants only. Procedures live in the skills.
 
-## Architecture boundary
+## Gates
 
-- **Domain-agnostic engine (`.agents/skills/textbook-*/SKILL.md`, `.agents/skills/avoid-ai-writing/`, `tools/*.py`)**: Reusable across any technical monograph or textbook (`30k–300k+` words). Keep `textbook-*` skills and `tools/*.py` free of subject-specific assumptions.
-- **Monograph instance (`book/`, `LICENSE-TEXT`, `LICENSE-CODE`)**: Holds all subject-specific prose, MetaPost/circuit/waveform vector schematics, outline contracts, harvested sources, and cross-section state. Currently houses *"What Every Programmer Needs to Know About Memory in 2026"* by Karan Mannan in classic two-column research-paper format.
-- **Build artifacts (`book/build/`)**: Gitignored binary/preview directory (`memory-2026.pdf`, `page-*.png`, `packets/*.md`). Keep rendered artifacts on disk for visual inspection; never commit `book/build/` to git.
+Work proceeds in three phases. Each one ends at a gate that only the human author can open.
 
-## Agent & orchestration invariants
+| Gate | Covers | Before approval |
+|---|---|---|
+| 1 | Audit, skills, visual system, linters, syllabus, opinions | No chapter prose changes |
+| 2 | CPU Caches chapter as a calibration slice | No other chapter changes |
+| 3 | Remaining chapters, benchmarks, appendices, index | No release |
 
-- **Zero custom agent definitions**: Never create `.agents/agents/` or add custom fields (`model`, `is_background`, `subagent_type`) to skill frontmatter. Every `.agents/skills/*/SKILL.md` frontmatter contains `name` and `description` only.
-- **Cross-context subagent dispatch**: Cross context boundaries (corpus map-digests, Clean-Room Factual Analyst, Voice & Reader Judge) exclusively via built-in subagents (`research`, `self`) or T3 `delegate_task` targeting an explicit high-reasoning model (e.g., `providerInstanceId: "antigravity"`, `model: "gemini-4-neon"`, `options: { "thought_level": "high" }`). Run at most 2 subagents concurrently.
+- Gate 1 is approved. Work now runs toward Gate 2, so `book/chapters/03-cpu-caches.typ` is the only chapter whose prose may change.
+- Stop at each gate and present the evidence. Passing linters does not open a gate.
+- An opinion may be used only when its `status` in `state/opinions.yaml` is `approved`.
+- Commit or push only when the human asks.
 
-## Authoritative monograph state
+## Continuity spine
 
-- [`book/outline.yaml`](book/outline.yaml): Single source of truth for paper metadata, layout format (`two-column-research-paper`), dual licenses (`CC BY-SA 4.0` prose/figures in `LICENSE-TEXT`; `MIT` code/scripts in `LICENSE-CODE`), editorial principles, section word budgets, 0-to-100 ramps, and `planned` / `drafted` status.
-- [`book/state/reader-baton.md`](book/state/reader-baton.md): Compact plain-prose Cross-Section Narrative Baton (<1,800 words) tracking earned reader mental model, active simplifications to unpack next, open forward promises, and paper voice/visual guardrails. Never turn this file into a dictionary glossary.
-- `book/sources/<section-slug>.yaml`: Per-section manifest separating verified open-licensed human explanations (`adapt_prose`, auto-credited in *Sources and Attributions* by `book/template.typ`) from isolated Two-Agent Clean-Room briefs (`facts_only`, stripped of all original phrasing, analogies, and quotes).
+`state/continuity_ledger.json` is authoritative. These values never change:
 
-## Skills (authoring & anti-AI-writing pipeline)
+- Virtual address `0x7F1234606A9C` maps to physical address `0x123456A9C`. It is the only running virtual address, for 4 KiB and 16 KiB pages alike.
+- With 64 sets and 64-byte lines: tag `0x123456`, set 42, line offset 28. With 256 sets: tag `0x048D15`, set 170.
+- 4 KiB walk: PML4 254, PDPT 72, PD 419, PT 6, offset `0xA9C`. 16 KiB walk: L0 0, L1 2033, L2 282, L3 385, offset `0x2A9C`.
+- Apple Silicon has 64-byte L1d lines and a 128-byte coherence granule in L2 and the fabric. Index with 64 and pad with 128.
+- Reference machine for estimates: 4 GHz, 75 ns DRAM, 60 GB/s sustained, 64-byte lines. The reference GPU has 3 TB/s of HBM.
 
-- **Bootstrap or restructure a monograph** -> [`.agents/skills/textbook-architect/SKILL.md`](.agents/skills/textbook-architect/SKILL.md): Map-digest oversized reference corpora into `book/state/digests/`, design progressive 0-to-100 section contracts in `book/outline.yaml`, initialize two-column `book/template.typ` and `book/state/reader-baton.md`, or establish Section 1 as the Voice Exemplar.
-- **Harvest and license-check section sources** -> [`.agents/skills/textbook-harvester/SKILL.md`](.agents/skills/textbook-harvester/SKILL.md): Gather open-licensed human explanations (`adapt_prose`), route All-Rights-Reserved or incompatible works through an isolated read-only Clean-Room Analyst subagent (`facts_only`), and populate `book/sources/<section-slug>.yaml`.
-- **Draft a continuous section and advance the baton** -> [`.agents/skills/textbook-chapter-author/SKILL.md`](.agents/skills/textbook-chapter-author/SKILL.md): Compile an O(1) Baton Packet, author `book/chapters/<section-slug>.typ` in continuous two-column research-paper style with MetaPost/circuit/waveform schematics, display equations, and thin-ruled tables, verify with `avoid-ai-writing`, and update `book/state/reader-baton.md`.
-- **Audit and strip AI writing patterns** -> [`.agents/skills/avoid-ai-writing/SKILL.md`](.agents/skills/avoid-ai-writing/SKILL.md): Authoritative pattern catalog (`references/patterns.md`) and deterministic Node detector (`scripts/detect.js`) eliminating AI vocabulary, bold/list-label habits, acknowledgment loops, hollow intensifiers, and mannered aphorisms.
-- **Critique voice and visually inspect pages** -> [`.agents/skills/textbook-voice-judge/SKILL.md`](.agents/skills/textbook-voice-judge/SKILL.md): Run a fresh-context high-reasoning Voice & Reader Judge against `avoid-ai-writing` and reference paper pacing, revise, and visually inspect `144 PPI` PNG renders at high resolution before marking a section `drafted`.
+The chapter order is fixed: 4 Virtual Memory, 5 Instruction Caches and Frontend, 11 Memory Performance Tools, 12 Security, Virtualization and Emerging Tiers. Files under `book/chapters/` that still carry v1.0 numbers are history.
 
-## Verification & baton CLI tools
+Carry these code artifacts forward into the assembly, case-study and profiling chapters:
 
-- **Validate licenses & clean-room manifests**: `python3 tools/validate_sources.py [--book-dir book] [--chapter <slug>]`
-- **Compile bounded O(1) Baton Packet**: `python3 tools/compile_chapter_baton.py <section-slug> [--book-dir book] [--out book/build/packets/<slug>-baton.md]`
-- **Run `avoid-ai-writing` (`detect.js`) & Typst paper linter**: `python3 tools/check_prose.py book/chapters/*.typ`
-- **Compile monograph PDF & `144 PPI` page previews**: `~/.local/bin/typst compile book/main.typ book/build/memory-2026.pdf && ~/.local/bin/typst compile --format png --ppi 144 book/main.typ book/build/page-{p}.png`
+- `struct quote` becomes `struct compact`, with the `hot` and `cold` split
+- `struct packed` becomes `struct padded`
+- The `struct edge` arena
+- `record`, `columns`, `rows`, `blocked`, `gather`, `prepare`
+- `offer` and `take`, which grow into the single-producer ring
+
+Extend an existing artifact before inventing a new one. `padded` also names a matrix row type inside `blocked`, so qualify it.
+
+## Sources and clean room
+
+- **No Wikipedia prose.** Do not adapt, paraphrase or translate it. `state/v1_wikipedia_audit.md` lists the v1.0 passages to rewrite.
+- Ground facts in primary sources: Intel, AMD, Arm, Apple and JEDEC documents, Linux kernel documentation and man-pages, and peer-reviewed papers.
+- Cite inline through BibTeX in `book/references.bib`. Its keys match `source_registry` in the syllabus. The comment above each entry gives its status. Only a `READ` entry may supply a number to prose. For `METADATA` and `UNVERIFIED`, open the document first, then change the status.
+- Factual briefs carry mechanisms and numbers only, with no source phrasing, analogies or figure layouts. Draft with the source closed.
+- Reference books that are All Rights Reserved never enter a drafting prompt.
+- Internal paths such as `book/sources/*.yaml` and `state/*` never appear in the manuscript.
+- `book/sources/*.yaml` is a v1.0 record. Do not add `adapt_prose` entries.
+
+## Evidence
+
+- Every number is one of three kinds, and the text says which: model arithmetic, measured on a named host, or published with a citation.
+- Measured numbers trace to a CSV in `artifacts/`. Missing data is `PENDING`. Never estimate it.
+- Host A is an Apple M3 Pro. Host B is an Intel i7-14700K with an RTX 5070 Ti. The development host is for smoke tests, and its numbers are never published.
+- Profiler output is verbatim. Mark every cut with `[...]`.
+- `KiB`, `MiB` and `GiB` are binary capacities. `KB`, `MB` and `GB` are decimal rates and device specifications.
+
+## Drafting
+
+- One leaf subsection of about 800 to 1,600 words per isolated agent context.
+- Tier 1 and Tier 2 leaves use the four-beat structure in `systems-author`.
+- Length comes from scope and evidence. No padding, flag catalogs, header dumps or full `main()` listings. Harnesses stay in `benchmarks/`.
+- No invented experiences, incidents or opinions.
+- One writer per chapter file and per state file at a time.
+
+## Agents and skills
+
+- Never create `.agents/agents/` or any custom agent definition.
+- Every `SKILL.md` has exactly two frontmatter fields, `name` and `description`.
+- Cross context boundaries with built-in subagents or T3 `delegate_task`. Run at most two at once, with at most one doing heavy disk work.
+- A delegated agent gets the leaf ID, the files to read, the files it may write, and its gate status.
+
+### Load the skill that fits the task
+
+| Task | Skill |
+|---|---|
+| Outline, budgets, tiers, mapping evidence to leaves, ledger | [`syllabus-architect`](.agents/skills/syllabus-architect/SKILL.md) |
+| Benchmarks, CSVs, Host B harness, profiler captures | [`bench-runner`](.agents/skills/bench-runner/SKILL.md) |
+| Schematics, bit fields, plots, code listings | [`neat-diagram`](.agents/skills/neat-diagram/SKILL.md) |
+| Writing or revising chapter prose | [`systems-author`](.agents/skills/systems-author/SKILL.md) |
+
+### Retired v1.0 skills
+
+These remain on disk as history. Do not load them for v2.0 work, even when their descriptions match. Where they conflict with this file, this file wins.
+
+| Retired | Use instead | Why |
+|---|---|---|
+| `textbook-architect` | `syllabus-architect` | Plans from `book/outline.yaml` |
+| `textbook-harvester` | Primary-source briefs under the rules above | Collects prose for adaptation |
+| `textbook-chapter-author` | `systems-author` | Drafts whole sections and rewards compression |
+| `textbook-voice-judge` | Review against `systems-author` | Judges against v1.0 rules |
+
+`avoid-ai-writing` stays available as an advisory detector through `tools/slop_linter.py --with-detect`. The `slop_linter.py` hard failures and the target voice in `systems-author` decide disagreements.
+
+## State
+
+| File | Role |
+|---|---|
+| `state/syllabus_v2.json` | Outline, budgets, evidence map |
+| `state/dependency_weights.yaml` | Pacing tiers and downstream consumers |
+| `state/continuity_ledger.json` | Running values, artifacts, completion |
+| `state/opinions.yaml` | Stances and approval status |
+| `state/v1_wikipedia_audit.md` | Passages that need a clean-room rewrite |
+| `book/references.bib` | Primary bibliography, with verification notes |
+| `book/outline.yaml`, `book/state/reader-baton.md` | Frozen v1.0 history |
+
+## Toolchain
+
+```bash
+python3 tools/slop_linter.py book/chapters/<chapter>.typ    # chatter, cadence, code width
+python3 tools/check_figure.py book/chapters/<chapter>.typ   # compile, size, palette, 300 DPI PNG
+python3 tools/test_gates.py                                 # linter, figure gate, cross-references
+~/.local/bin/typst compile book/main.typ book/build/memory-2026.pdf
+```
+
+Run `test_gates.py` after any change to `state/`, `book/references.bib` or either gate script.
+
+- `book/memfig.typ` is the only figure library for v2.0. No shadows, pastel fills, `scale(` or `\resizebox`.
+- `check_figure.py` reports ink that runs past the drawing's edge, but it cannot see two labels that collide. Open every rendered PNG.
+- Code listings stay within 46 characters per line.
+- `book/build/` is generated and ignored by git.
+- Keep `tools/*.py` free of subject-specific assumptions. Subject matter belongs in `book/`, `state/` and the skills.
+- **LaTeX portability.** The Master Directive names `memfig.sty`, `latexmk`, `biblatex` and `makeindex`. TeX Live is not installed here, so Typst is the build system. Keep citations in BibTeX and figure rules engine-neutral so a later port stays possible. The linters accept `.tex`, and `check_figure.py` runs static checks only on it.
+- `tools/check_prose.py`, `tools/validate_sources.py` and `tools/compile_chapter_baton.py` belong to the v1.0 pipeline. `slop_linter.py --with-detect` imports from `check_prose.py`, so do not delete it.
+
+## Licenses
+
+Prose and figures are CC BY-SA 4.0 (`LICENSE-TEXT`). Code, scripts and tools are MIT (`LICENSE-CODE`).
