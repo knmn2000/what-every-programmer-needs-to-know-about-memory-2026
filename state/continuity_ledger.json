@@ -796,78 +796,78 @@
       {
         "id": "12",
         "title": "Hardware Security, Virtualization, and Emerging Memory Tiers",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 2167,
         "target_words": 2750,
-        "figures": 0,
+        "figures": 5,
         "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "clean_room_verified": true,
         "leaves": {
           "12.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 790,
+            "figures": ["fig-tagged-pointer", "tab-tagging-costs"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "12.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 710,
+            "figures": ["fig-bounce-buffer", "tab-confidential-costs"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "12.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 667,
+            "figures": ["tab-tier-outlook"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       },
       {
         "id": "A",
         "title": "Testbeds and Method",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 770,
         "target_words": 1600,
-        "figures": 0,
-        "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "figures": 2,
+        "benchmarks_linked": ["b1-latency-staircase", "b2-mlp-chains", "b3-set-conflicts", "b4-copy-bandwidth", "b6-line-pingpong"],
+        "clean_room_verified": true,
         "leaves": {
           "A.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 230,
+            "figures": ["tab-testbeds"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "A.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "complete",
+            "prose_words": 540,
+            "figures": ["tab-noise-floor"],
+            "benchmarks_linked": ["b1-latency-staircase", "b2-mlp-chains", "b3-set-conflicts", "b4-copy-bandwidth", "b6-line-pingpong"],
+            "clean_room_verified": true
           }
         }
       },
       {
         "id": "B",
         "title": "Cross-Vendor Events and Tools",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 325,
         "target_words": 800,
-        "figures": 0,
+        "figures": 2,
         "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "clean_room_verified": true,
         "leaves": {
           "B.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 325,
+            "figures": ["tab-pmu-map", "tab-gpu-tool-map"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       }

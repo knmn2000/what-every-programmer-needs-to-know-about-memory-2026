@@ -23,6 +23,8 @@
 #let mp-pastel-purple = rgb("#dcc8eb")
 #let mp-red = rgb("#c41e1e")
 
+#let appendix-mode = state("appendix-mode", false)
+
 #let monograph(
   title: "",
   author: "",
@@ -180,11 +182,14 @@
     #it.body
   ]
 
-  // Per-section Figure N.M and Table N.M numbering & classic regular-serif captions.
+  // Per-section Figure N.M and Table N.M numbering (and A.M / B.M in appendices).
   set figure(
     numbering: n => {
       let sec = counter(heading).get().first()
-      if sec > 0 { str(sec) + "." + str(n) } else { str(n) }
+      if sec > 0 {
+        let prefix = if appendix-mode.get() { numbering("A", sec) } else { str(sec) }
+        prefix + "." + str(n)
+      } else { str(n) }
     },
   )
 

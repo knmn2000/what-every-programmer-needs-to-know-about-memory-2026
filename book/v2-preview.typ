@@ -1,4 +1,4 @@
-#import "template.typ": monograph
+#import "template.typ": monograph, appendix-mode
 
 // Edition 2.0 cumulative build wrapper — includes every completed v2.0 chapter end-to-end
 // while binding not-yet-migrated chapter labels to clean section metadata stubs until
@@ -16,7 +16,7 @@
   title: "What Every Programmer Needs to Know About Memory in 2026",
   author: "Karan Mannan",
   date: "December 2026",
-  version: "Version 2.0 (Phase 3 Progress — Chapters 1–9)",
+  version: "Version 2.0 (Phase 3 Progress — Chapters 1–9, 12 & Appendices A–B)",
   abstract: [
     Edition 2.0 empirical systems monograph covering modern memory hierarchies from DRAM physics and CPU caches through virtual memory, instruction frontends, multicore coherence, operating-system storage boundaries, GPUs, compiler aliasing, performance tooling, and hardware memory security. This cumulative preview stitches all completed v2.0 chapters end-to-end.
   ],
@@ -40,12 +40,6 @@
   #metadata([Section 11.1]) <sec-is-it-memory>
   #metadata([Section 11.2]) <sec-which-line>
   #metadata([Section 11.3]) <sec-layout-heap-gpu>
-  #metadata([Section 12.1]) <sec-tagging-isolation>
-  #metadata([Section 12.2]) <sec-confidential-memory>
-  #metadata([Section 12.3]) <sec-pooled-stacked>
-  #metadata([Appendix A.1]) <app-testbeds>
-  #metadata([Appendix A.2]) <app-method>
-  #metadata([Appendix B.1]) <app-pmu-map>
 ]
 
 #include "chapters/01-introduction.typ"
@@ -57,5 +51,13 @@
 #include "chapters/07-os-and-storage-boundary.typ"
 #include "chapters/08-gpu-and-accelerator-memory.typ"
 #include "chapters/09-compiler-aliasing-language-layouts.typ"
+#counter(heading).update(11)
+#include "chapters/12-security-virtualization-emerging-tiers.typ"
+
+#counter(heading).update(0)
+#appendix-mode.update(true)
+#set heading(numbering: "A.1")
+#include "chapters/A-testbeds-and-method.typ"
+#include "chapters/B-cross-vendor-tools.typ"
 
 #bibliography("references.bib", title: [References], style: "ieee")

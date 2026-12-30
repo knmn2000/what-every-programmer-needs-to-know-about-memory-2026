@@ -27,7 +27,10 @@ RAW_COLUMNS = ["run_id", "bench", "host", "core_type", "variant", "param",
 SUMMARY_COLUMNS = ["bench", "host", "core_type", "variant", "param", "param_value",
                    "metric", "unit", "n", "median", "q1", "q3"]
 CONFIG_COLUMNS = SUMMARY_COLUMNS[:8]
-UNITS = {"ns", "GB/s", "GHz", "count"}
+UNITS = {
+    "ns", "GB/s", "GHz", "count",
+    "Mops/s", "GFLOP/s", "ms", "Mmsg/s", "ns/msg", "Mlookups/s", "ns/lookup",
+}
 
 # Theoretical DRAM peak in GB/s at the vendor's rated memory speed:
 # 192-bit LPDDR5-6400 on the M3 Pro, two 64-bit channels of DDR5-5600 on the
