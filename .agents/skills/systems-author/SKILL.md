@@ -18,20 +18,53 @@ Write one leaf subsection as an experienced systems engineer explaining somethin
 5. The primary-source factual briefs for this leaf, and its keys in `book/references.bib`.
 6. The `artifacts/<host>/*.summary.csv` files for its benchmarks.
 7. The finished leaves of this chapter, in full. Note how each one opens, where its recommendation sits, and how it ends, so that this leaf does not repeat the same pattern.
-8. `references/ddia-craft-notes.md` in this skill.
+8. `book/chapters/09-compiler-aliasing-language-layouts.typ` (especially Sections `9.1` and `9.3`) as the in-repo voice benchmark, plus `references/ddia-craft-notes.md` in this skill.
 
-Leave other chapters closed. Only one agent writes to a given chapter file at a time.
+Leave other chapters closed beyond the voice benchmark. Only one agent writes to a given chapter file at a time.
 
-## 2. Let the argument set the shape
+## 2. Four DDIA / OSTEP rules for human systems writing
 
-No leaf has a required sequence of parts. Explain in the order the reader needs, then stop.
+Target working software engineers from new grads up to roughly 8 years of experience, in the mentor voice of Martin Kleppmann (*Designing Data-Intensive Applications*) and Remzi & Andrea Arpaci-Dusseau (*Operating Systems: Three Easy Pieces*). Keep 100% of verified technical precision by relocating secondary trivia rather than deleting it.
 
-- **Opening.** A failure or a surprising measurement is one strong opening. Others are an older design that once made sense, a concrete measurement, or the next step from the previous leaf. Do not open three leaves in a row the same way.
-- **Objections and questions.** Allow at most two explicit questions per chapter. Ask a question only when the text has just made a wrong answer look tempting and has not already answered it. State other objections directly as prose claims ("More sets are possible under 4 KiB pages, but then the system must handle duplicate mappings."). Treat any `skeptical_question` field in `state/syllabus_v2.json` as an objection to address, not a quiz line to copy, and never answer with a standalone `"Yes."` or `"No."` stunt.
-- **Consequences.** Put an operational consequence inside the paragraph that derives it. Never add a detached numbers-free recap paragraph that restates the previous paragraph in softer words.
-- **Recommendations.** Place each approved recommendation from `state/opinions.yaml` beside its evidence, along with the condition under which it stops holding. Do not save every verdict for the final paragraph, scold the reader, or close on a slogan.
-- **Cross-references.** Place a forward link only inside the sentence that raises that question, at most four per leaf. Never write a closing paragraph whose job is to recite future sections (`"This accounting/advice/verdict rests on..."`).
-- **Ending.** Stop at the last technical fact the leaf needs. Only the last leaf of a chapter may lead into the next chapter.
+### Rule 1: The `0 -> 40 -> 80` complexity ramp + the `#footnote[...]` valve
+
+- **Gear 1 (0 -> 40, Concrete Puzzle & Clean Base Model):** Open with a tangible code snippet, tiny experiment, object layout, or operational mystery, and explain the core mechanism cleanly with **zero** cross-vendor exceptions or spec edge cases.
+- **Gear 2 (40 -> 80, Modern Hardware/OS Twist & Evidence):** Introduce the main 2026 mechanism that breaks naive intuition, backed by our live Host A plot or one primary empirical result.
+- **Gear 3 (80 -> 100 -> `#footnote[...]` or Table):** Put die-width variants (`x4` vs. `x16`), internal kernel function paths (`kswapd_run() in mm/vmscan.c`, `FOLL_LONGTERM`), opt-in flags (`CUDA 13.0 enable_smem_spilling`), and protocol revision history (`MOESDIF rev 3.42`, `CDNA 1–3` vs. `CDNA 4` bank counts) into `#footnote[...]` or tables—never inside mid-sentence parentheticals during an explanation.
+
+### Rule 2: Phenomenon first, silent `@citation` at the end (kill lit-review name-dropping)
+
+Do not write like a PhD "Related Work" section reciting researcher names and server SKUs in the lead clause. Describe *what happens to the machine or program* first, place `@key` quietly at the end of the clause, and move benchmark harness SKUs to footnotes or captions. Never put `et al.` in body paragraphs (footnotes, captions, and tables only).
+
+```text
+[Calibration Diff A — Killing Academic Name-Dropping (Sec 7.2)]
+BAD (current v2-preview):
+  "In Crotty, Leis, and Pavlo's study on a 64-core AMD EPYC 7713 running Linux 5.11 with 100 GB of page cache over a 2 TB raw NVMe address space, 100 threads reading random 4 KiB blocks through mmap with MADV_RANDOM initially matched fio (O_DIRECT) at roughly 900,000 reads per second [56]."
+
+GOOD (DDIA voice):
+  "Memory-map a 2 TB file on a server with 100 GB of RAM and turn 100 threads loose reading random 4 KiB records. For the first 27 seconds, `mmap` looks effortless: it matches asynchronous direct NVMe I/O at roughly 900,000 reads per second with zero buffer-pool code. At second 27, the page cache fills. Throughput drops near zero for five seconds and recovers to only half the direct-I/O rate @crotty-2022.#footnote[Measured on a 64-core AMD EPYC 7713 running Linux 5.11 (`MADV_RANDOM` vs. `fio` `O_DIRECT`); across ten NVMe drives in software RAID 0, 20 mapped-reader threads trailed four asynchronous `fio` threads by roughly 20x @crotty-2022.]"
+
+[Calibration Diff B — Killing Spec-Jargon Cliffs (Sec 6.3)]
+BAD (current v2-preview):
+  "ARMv8 Other-multi-copy atomic: ARM64 permits independent load-load and store-store reorderings in addition to store-load bypass, unless constrained by dependencies, barriers, or acquire/release instructions [15], [45]. (Other-multi-copy atomicity still guarantees that once a write becomes visible to any other core, no two external cores can observe different orders for that write.)"
+
+GOOD (OSTEP/DDIA voice):
+  "ARM64 goes further: beyond buffering stores, an ARM64 core may let two independent loads, or two independent stores, complete out of program order @arm-arm @pulte-arm-2018. If a producer writes `msg.len = 64` and then `ready = 1` using plain variables, an x86-64 core drains those two writes in order, masking the bug. An ARM64 laptop or cloud server can make `ready = 1` visible before `msg.len = 64` lands, so the consumer sees the raised flag and reads an uninitialized length.#footnote[Formally, Armv8 specifies an *other-multi-copy atomic* memory model: a core can forward from its own store buffer early, whereas once a write becomes visible to any external core, all external cores observe it coherently @pulte-arm-2018.]"
+```
+
+### Rule 3: Break cookie-cutter 4-beat stamping
+
+Keep the underlying pedagogical flow (hook -> mechanism -> trade-off -> engineering rule), while removing the repetitive surface template:
+
+- **Vary leaf openings within every chapter:** Rotate across (a) a short code or struct puzzle (like `9.1` `add_column` or `9.3` `cache-line-size` vs. `cache-line-sizes`), (b) a tiny thought experiment (like two processes printing the same virtual address), (c) a production operational symptom (like two Kubernetes pods at 99% memory), and (d) a sharp measurement contrast. Never open two consecutive leaves with `"Doing X takes A, yet/whereas Y takes B"`.
+- **Cap literal rhetorical question marks:** At most **one** leaf per chapter may ask a literal `"Why not...?"` or `"If X, why...?"` question. In other leaves, fold the skeptical objection naturally into prose (*"Keeping every row open looks tempting until you count the silicon area of one sense amplifier per word line."* / *"A natural impulse is to turn on 2 MiB huge pages globally, and three production costs punish that choice."*). Treat any `skeptical_question` field in `state/syllabus_v2.json` as an objection to address, not a quiz line to copy, and never answer with a standalone `"Yes."` or `"No."` stunt.
+- **Drop `"is therefore"` verdict glue and cloned chapter closers:** State practitioner rules directly without robotic `"X is therefore a bug"` transitions (at most two `(is|was|are|were) therefore` per chapter). Never end a chapter with `"...the subject of Section X.1."` or `"...the subject of @sec-..."`—write a natural conceptual bridge specific to the next chapter's problem.
+- **Consequences and recommendations:** Put an operational consequence inside the paragraph that derives it. Never add a detached numbers-free recap paragraph. Place each approved recommendation from `state/opinions.yaml` beside its evidence, along with the condition under which it stops holding. Do not save every verdict for the final paragraph, scold the reader, or close on a slogan.
+- **Cross-references and endings:** Place a forward link only inside the sentence that raises that question, at most four per leaf. Never write a closing paragraph whose job is to recite future sections (`"This accounting/advice/verdict rests on..."`). Stop at the last technical fact the leaf needs; only the last leaf of a chapter may lead into the next chapter.
+
+### Rule 4: Monday-morning bridges for high-level language engineers
+
+Most 0–8 YoE readers write Python, Go, Rust, Java, TypeScript, or C# alongside C/C++. Once or twice per chapter (2–4 crisp sentences, zero fluff), connect the hardware mechanic to a failure they actually debug at work (for example, pointer-chasing Python lists / Java `ArrayList<Order>` vs. flat NumPy/Arrow/Rust `Vec`/Go slices, Redis `BGSAVE` or Python `multiprocessing` `fork()` copy-on-write RSS spikes, Kubernetes `memory.current` alerts on harmless file cache, or single-token LLM decode vs. prompt prefill).
 
 No approved opinion for this leaf means a plain technical conclusion. Never invent a stance, an incident, a team, a customer or a "we once saw".
 

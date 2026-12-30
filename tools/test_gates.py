@@ -221,6 +221,82 @@ class LinterTest(unittest.TestCase):
         clean_rep = slop_linter.lint(self.file, strict_ungrounded=False, with_detect=False, strict_style=True)
         self.assertEqual(clean_rep.findings, [])
 
+    def test_academic_ai_rules(self) -> None:
+        # 1. Parenthetical overload: >1 non-trivial aside or >12 words fails; acronyms, refs, and footnotes pass.
+        ok_parens = (
+            "The Translation Lookaside Buffer (TLB) caches recent mappings over PCI Express (PCIe) and Virtual "
+            "Memory Areas (VMAs) using 48 KiB / (12 \u00d7 64 B) sets (as on Host A) before a walk starts (@sec-page-walk)."
+            "#footnote[Secondary SKU exceptions, kernel paths, and long cross-vendor caveats live cleanly in footnotes "
+            "without cluttering the main explanation (even with extra parenthetical notes inside the footnote).]\n"
+        )
+        self.assertEqual(dict(self.lint(ok_parens).failures), {})
+
+        two_asides = (
+            "A walk reads four tables (skipping the root on 47-bit systems) before checking flags "
+            "(matching the write permission bit).\n"
+        )
+        self.assertEqual(self.lint(two_asides).failures["parenthetical-overload"], 1)
+
+        long_aside = (
+            "On-die correction fixes single cell flips inside the DRAM chip "
+            "(separate Error Check and Scrub commands can tally thresholded internal errors in mode registers, "
+            "but ordinary reads stay silent).\n"
+        )
+        self.assertEqual(self.lint(long_aside).failures["parenthetical-overload"], 1)
+
+        # 2. Author roll-call: et al. fails in body prose, passes in footnotes/captions; >1 researcher lead fails.
+        et_al_ok = (
+            "Throughput dropped near zero once the page cache filled @crotty-2022."
+            "#footnote[Crotty et al. measured this on a 64-core EPYC 7713 @crotty-2022.]\n"
+            "#figure(box[A], caption: [Data from Kumar et al. @kumar-latr-2018.])\n"
+        )
+        self.assertEqual(dict(self.lint(et_al_ok).failures), {})
+
+        et_al_bad = "In Noh et al.'s evaluation, synchronous tagging slowed integer programs.\n"
+        self.assertEqual(self.lint(et_al_bad).failures["author-rollcall"], 1)
+
+        two_leads = (
+            "Morgan, Painter, and Stewart timed cache transfers across sockets.\n\n"
+            "Guo, Shriver, and Liu measured paging overheads under contention.\n"
+        )
+        self.assertEqual(self.lint(two_leads).failures["author-rollcall"], 2)
+
+        # 3. Template-stamp checks: "the subject of", >2 "is therefore", >1 "Why ...?", consecutive contrast openers.
+        subject_bad = "Instruction fetch stalls are the subject of @sec-instruction-supply.\n"
+        self.assertEqual(self.lint(subject_bad).failures["template-stamp"], 1)
+
+        therefore_bad = (
+            "The first rule is therefore clear.\n\n"
+            "The second limit was therefore binding.\n\n"
+            "Large pages are therefore costly on sparse heaps.\n"
+        )
+        self.assertEqual(self.lint(therefore_bad).failures["template-stamp"], 3)
+
+        why_bad = (
+            "Why not build one large L1 that absorbs a 1.5 MiB working set? Larger arrays have longer wires.\n\n"
+            "If huge pages help, why not enable them everywhere? Clearing takes time.\n"
+        )
+        self.assertEqual(self.lint(why_bad).failures["template-stamp"], 2)
+
+        consec_bad = (
+            "== First leaf\n\n"
+            "A local load takes 1 ns, whereas a DRAM load takes 100 ns.\n\n"
+            "== Second leaf\n\n"
+            "A cold walk costs 375 ns, while a TLB hit returns in 1 cycle.\n"
+        )
+        self.assertEqual(self.lint(consec_bad).failures["template-stamp"], 1)
+
+        # 4. Chapter 3 forward-jargon check triggers only on 03-cpu-caches.typ.
+        ch3 = self.file.parent / "03-cpu-caches.typ"
+        ch3.write_text("A virtually indexed cache avoids synonyms with page coloring.\n", encoding="utf-8")
+        ch3_rep = slop_linter.lint(ch3, strict_ungrounded=False, with_detect=False)
+        self.assertEqual(ch3_rep.failures["forward-jargon"], 3)
+
+        ch4 = self.file.parent / "04-virtual-memory.typ"
+        ch4.write_text("A virtually indexed cache avoids synonyms with page coloring.\n", encoding="utf-8")
+        ch4_rep = slop_linter.lint(ch4, strict_ungrounded=False, with_detect=False)
+        self.assertEqual(ch4_rep.failures["forward-jargon"], 0)
+
     def test_exit_status(self) -> None:
         for text, expected in ((UNEVEN, 0), (EVEN, 1)):
             self.file.write_text(text + "\n", encoding="utf-8")

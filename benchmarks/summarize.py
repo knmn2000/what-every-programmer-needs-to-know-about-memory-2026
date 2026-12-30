@@ -28,7 +28,7 @@ SUMMARY_COLUMNS = ["bench", "host", "core_type", "variant", "param", "param_valu
                    "metric", "unit", "n", "median", "q1", "q3"]
 CONFIG_COLUMNS = SUMMARY_COLUMNS[:8]
 UNITS = {
-    "ns", "GB/s", "GHz", "count",
+    "ns", "us", "GB/s", "GHz", "count",
     "Mops/s", "GFLOP/s", "ms", "Mmsg/s", "ns/msg", "Mlookups/s", "ns/lookup",
 }
 

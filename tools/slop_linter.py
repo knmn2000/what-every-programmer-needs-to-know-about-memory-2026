@@ -11,6 +11,15 @@ Rules that fail the run:
   code-width     a line over 46 characters in a code block
   monotony       a paragraph of 4 or more sentences whose sentence lengths have a population
                  standard deviation under 4.5 words
+  parenthetical-overload
+                 >1 non-trivial parenthetical aside in a body paragraph, or any prose parenthetical >12 words
+  author-rollcall
+                 `et al.` in body prose, or >1 researcher-lead study roll-call per chapter
+  template-stamp `the subject of Section/@`, >2 "(is|was|are|were) therefore" per chapter,
+                 >1 literal "Why ...?" / "If ..., why ...?" question per chapter, or consecutive
+                 leaves opening with the same numeric-contrast template
+  forward-jargon premature virtual-memory aliasing jargon (`virtually indexed`, `VIPT`, `page coloring`,
+                 `synonym`) in `03-cpu-caches.typ` before Chapter 4 defines virtual pages
   detector       avoid-ai-writing findings, only with --with-detect
 
 Rule that warns, and fails with --strict-ungrounded:
@@ -101,6 +110,45 @@ EMPTY_FRAME_RE = re.compile(
 TYPST_SEC_REF_RE = re.compile(r"(?<!\\)@(sec-[\w:.-]*\w)")
 LATEX_SEC_REF_RE = re.compile(r"\\(?:auto|c|C|eq|page|name)?ref\*?\{(sec:[^}]+)\}")
 STYLE_RULES = {"repeated-closer", "roadmap-wall", "self-answer-qa", "cadence-filler"}
+
+MAX_PAREN_WORDS = 12
+PURE_REF_PAREN_RE = re.compile(
+    r"^(?:(?:see|cf\.?|in)\s+)?"
+    r"(?:(?:REF|LINK|(?:Sections?|Chapters?|Figures?|Tables?|Listings?|Appendix|Appendices|Equations?)\s+[\dA-Z][\w.-]*)"
+    r"(?:\s*(?:,|;|and|or|&)\s*(?:(?:see|cf\.?|in)\s+)?)*)+$",
+    re.I,
+)
+SHORT_ENUM_PAREN_RE = re.compile(r"^[a-z0-9]{1,2}$", re.I)
+ACRONYM_TOKEN_RE = re.compile(
+    r"^(?:CODE|MATH|REF|LINK|[A-Z][A-Z0-9./_-]*|(?=[A-Za-z0-9./_-]*[A-Z][A-Za-z0-9./_-]*[A-Z])[A-Za-z0-9./_-]+"
+    r"|[a-z][A-Z][A-Za-z0-9./_-]*|[A-Z]-cores?|[A-Za-z0-9]+-[0-9]+"
+    r"|\d[\d.,%-]*|[\u00d7+\-*/]|KiB|MiB|GiB|TiB|KB|MB|GB|TB|B|ns|us|\u00b5s|\u03bcs|ms|s|Hz|MHz|GHz|GB/s|TB/s|MB/s"
+    r"|bits?|bytes?|percent|cycles?|ways?|sets?|lines?|entries|cores?|each|or|and|to|per|of)$"
+)
+NON_ACRONYM_CONNECTORS = {
+    "or", "and", "to", "per", "of", "each", "bit", "bits", "byte", "bytes", "percent",
+    "cycle", "cycles", "way", "ways", "set", "sets", "line", "lines", "entries", "core", "cores",
+    "\u00d7", "+", "-", "*", "/",
+}
+
+ET_AL_RE = re.compile(r"\bet\s+al\.", re.I)
+RESEARCHER_LEAD_RE = re.compile(
+    r"\b([A-Z][a-z]+)(?:,\s+[A-Z][a-z]+)*,?\s+and\s+([A-Z][a-z]+)"
+    r"(?:\s+(?:measured|timed|reported|evaluated|studied|found)|['\u2019]s\s+(?:study|evaluation|paper|benchmark|measurements?))\b"
+)
+NON_AUTHOR_PROPER_NOUNS = {
+    "Linux", "Windows", "Apple", "Intel", "Arm", "Nvidia", "Google", "Facebook", "Meta", "Microsoft",
+    "Clang", "Python", "Rust", "Java", "Redis", "Oracle", "Postgres", "Unix", "Solaris", "Android",
+}
+
+SUBJECT_OF_RE = re.compile(r"\bthe\s+subject\s+of\s+(?:Section\b|REF\b)", re.I)
+IS_THEREFORE_RE = re.compile(r"\b(?:is|was|are|were)\s+therefore\b", re.I)
+WHY_QUESTION_RE = re.compile(
+    r"(?:\b(?:Why not|Why would|Why does|Why do|Why must)\b.*\?|\bIf\b.+,\s*why\b.*\?)",
+    re.I,
+)
+NUMERIC_CONTRAST_OPENER_RE = re.compile(r"\b(?:takes?|costs?|needs?|moves?)\b.+\b(?:yet|whereas|while)\b", re.I)
+CH3_FORWARD_JARGON_RE = re.compile(r"\b(?:virtually\s+indexed|VIPT|page\s+coloring|synonyms?)\b", re.I)
 
 
 # ---------------------------------------------------------------------------
@@ -655,6 +703,183 @@ def rule_cadence_filler(doc: Doc) -> list[Finding]:
     return found
 
 
+def extract_parentheticals(text: str) -> list[tuple[int, str]]:
+    """Return top-level prose parentheticals as (start_offset, inner_text), skipping function calls like f(x)."""
+    found: list[tuple[int, str]] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] == "(" and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] in "_`")):
+            depth, j = 1, i + 1
+            while j < n and depth > 0:
+                if text[j] == "(":
+                    depth += 1
+                elif text[j] == ")":
+                    depth -= 1
+                j += 1
+            if depth == 0:
+                found.append((i, text[i + 1 : j - 1]))
+                i = j
+                continue
+        i += 1
+    return found
+
+
+def is_exempt_parenthetical(inner: str) -> bool:
+    """True for pure cross-references, short enumerators, or 1-4 word acronym/unit definitions."""
+    s = inner.strip()
+    if not s or PURE_REF_PAREN_RE.match(s) or SHORT_ENUM_PAREN_RE.match(s):
+        return True
+    if any(ch in s for ch in (",", ";", ":")):
+        return False
+    tokens = [tok.strip("\"'") for tok in s.split() if tok.strip("\"'")]
+    if not (1 <= len(tokens) <= 4):
+        return False
+    if not all(ACRONYM_TOKEN_RE.match(tok) for tok in tokens):
+        return False
+    return any(tok not in NON_ACRONYM_CONNECTORS for tok in tokens)
+
+
+def rule_parenthetical_overload(doc: Doc) -> list[Finding]:
+    found: list[Finding] = []
+    for u in doc.units:
+        if u.kind not in ("para", "item"):
+            continue
+        non_trivial: list[tuple[int, str, int]] = []
+        for pos, inner in extract_parentheticals(u.text):
+            nwords = count_words(inner)
+            if nwords > MAX_PAREN_WORDS:
+                found.append(
+                    Finding(
+                        "parenthetical-overload",
+                        u.line_at(pos),
+                        f'parenthetical aside has {nwords} words (limit {MAX_PAREN_WORDS}): "({clip(inner, 48)})"; move secondary detail to #footnote[...]',
+                    )
+                )
+                non_trivial.append((pos, inner, nwords))
+            elif not is_exempt_parenthetical(inner):
+                non_trivial.append((pos, inner, nwords))
+        if len(non_trivial) > 1:
+            pos, inner, _ = non_trivial[1]
+            found.append(
+                Finding(
+                    "parenthetical-overload",
+                    u.line_at(pos),
+                    f'{len(non_trivial)} non-trivial parenthetical asides in one paragraph (limit 1); relocate "({clip(inner, 42)})" to #footnote[...] or prose',
+                )
+            )
+    return found
+
+
+def rule_author_rollcall(doc: Doc) -> list[Finding]:
+    found: list[Finding] = []
+    leads: list[tuple[Unit, int, str]] = []
+    for u in doc.units:
+        if u.kind not in ("para", "item"):
+            continue
+        for m in ET_AL_RE.finditer(u.text):
+            found.append(
+                Finding(
+                    "author-rollcall",
+                    u.line_at(m.start()),
+                    '"et al." in body prose; lead with the phenomenon and place @citation silently at the end (or move study names to #footnote[...])',
+                )
+            )
+        for m in RESEARCHER_LEAD_RE.finditer(u.text):
+            first, last = m.group(1), m.group(2)
+            if first in NON_AUTHOR_PROPER_NOUNS and last in NON_AUTHOR_PROPER_NOUNS:
+                continue
+            leads.append((u, m.start(), m.group(0)))
+    if len(leads) > 1:
+        for u, pos, snippet in leads:
+            found.append(
+                Finding(
+                    "author-rollcall",
+                    u.line_at(pos),
+                    f'repeated researcher-lead phrasing "{clip(snippet)}" ({len(leads)} in chapter, limit 1); lead with the phenomenon and cite silently',
+                )
+            )
+    return found
+
+
+def rule_template_stamp(doc: Doc) -> list[Finding]:
+    found: list[Finding] = []
+    therefore_hits: list[tuple[Unit, int, str]] = []
+    why_hits: list[tuple[Unit, int, str]] = []
+
+    for u in doc.units:
+        if u.kind not in ("para", "item"):
+            continue
+        for m in SUBJECT_OF_RE.finditer(u.text):
+            found.append(
+                Finding(
+                    "template-stamp",
+                    u.line_at(m.start()),
+                    f'cloned closing phrase "{m.group(0)}"; write a natural conceptual bridge to the next chapter',
+                )
+            )
+        for m in IS_THEREFORE_RE.finditer(u.text):
+            therefore_hits.append((u, m.start(), m.group(0)))
+        for sent in split_sentences(u.text):
+            if WHY_QUESTION_RE.search(sent):
+                pos = u.text.find(sent)
+                why_hits.append((u, max(0, pos), sent))
+
+    if len(therefore_hits) > 2:
+        for u, pos, phrase in therefore_hits:
+            found.append(
+                Finding(
+                    "template-stamp",
+                    u.line_at(pos),
+                    f'"{phrase}" verdict glue used {len(therefore_hits)} times in chapter (limit 2); state the rule directly',
+                )
+            )
+    if len(why_hits) > 1:
+        for u, pos, sent in why_hits:
+            found.append(
+                Finding(
+                    "template-stamp",
+                    u.line_at(pos),
+                    f'{len(why_hits)} literal "why" question(s) in chapter (limit 1): "{clip(sent, 50)}"',
+                )
+            )
+
+    # Check consecutive level-2 leaves opening with the same numeric-contrast template.
+    leaf_openers: list[tuple[Unit, str]] = []
+    expect_opener = False
+    for u in doc.units:
+        if u.kind == "heading":
+            expect_opener = u.level == 2
+        elif u.kind == "para" and expect_opener:
+            sents = split_sentences(u.text)
+            if sents:
+                leaf_openers.append((u, sents[0]))
+            expect_opener = False
+    for (prev_u, prev_s), (cur_u, cur_s) in zip(leaf_openers, leaf_openers[1:]):
+        if NUMERIC_CONTRAST_OPENER_RE.search(prev_s) and NUMERIC_CONTRAST_OPENER_RE.search(cur_s):
+            found.append(
+                Finding(
+                    "template-stamp",
+                    cur_u.line,
+                    f'consecutive leaf opens with the same numeric-contrast template as line {prev_u.line}; vary the opening',
+                )
+            )
+    return found
+
+
+def rule_forward_jargon(doc: Doc) -> list[Finding]:
+    if doc.path.name != "03-cpu-caches.typ":
+        return []
+    return [
+        Finding(
+            "forward-jargon",
+            u.line_at(m.start()),
+            f'"{m.group(0)}" appears in Chapter 3 before Chapter 4 defines virtual pages; defer virtual-aliasing details to @sec-parallel-translation',
+        )
+        for u in doc.units
+        for m in CH3_FORWARD_JARGON_RE.finditer(u.text)
+    ]
+
+
 RULES: list[Callable[[Doc], list[Finding]]] = [
     rule_chatter,
     rule_exclamation,
@@ -664,6 +889,10 @@ RULES: list[Callable[[Doc], list[Finding]]] = [
     rule_leaked_path,
     rule_code_width,
     rule_monotony,
+    rule_parenthetical_overload,
+    rule_author_rollcall,
+    rule_template_stamp,
+    rule_forward_jargon,
     rule_ungrounded,
     rule_repeated_closer,
     rule_roadmap_wall,

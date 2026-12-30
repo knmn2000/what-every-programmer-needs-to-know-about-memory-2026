@@ -3022,7 +3022,7 @@
       "note": "macOS offers no page-size control, so host_a contributes one page size",
       "used_by": ["4.3", "7.1"],
       "plots": ["plt-translation"],
-      "status": {"host_a": "PENDING", "host_b": "PENDING"},
+      "status": {"host_a": "COMPLETE", "host_b": "RETIRED"},
       "results": ["artifacts/host_a/b5-translation.summary.csv", "artifacts/host_b/b5-translation.summary.csv"]
     },
     {
