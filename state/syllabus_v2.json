@@ -2,7 +2,7 @@
   "schema_version": 2,
   "title": "What Every Programmer Needs to Know About Memory in 2026",
   "edition": "2.0",
-  "gate": "gate_1_approved",
+  "gate": "gate_2_approved",
   "build": {
     "engine": "Typst 0.15.1",
     "entry": "book/main.typ",
@@ -53,7 +53,7 @@
     {
       "id": "host-b-access",
       "question": "3 plots, 2 stage tables and 12 profiler captures, plus one panel of every dual-host plot, need host_b under native Linux. When can it be available?",
-      "decision": "Run b1 to b4 on host_a first and ship a self-contained host_b runner at the same time. Both panels are needed before Gate 2 closes."
+      "decision": "Host B (Windows + WSL2 only, no native Linux) retired as a required live testbed at Gate 2 approval. Host A (Apple M3 Pro) is the primary live hardware testbed; x86-64, Linux kernel, and discrete GPU measurements use verified published primary sources while benchmarks/ stays portable for readers."
     }
   ],
   "conventions": {
@@ -89,7 +89,7 @@
           "skeptical_question": "Why not build all of main memory from the fast kind?",
           "benchmarks": [],
           "figures": [],
-          "primary_sources": ["drepper-2007", "bakhvalov-2024"],
+          "primary_sources": ["drepper-2007", "bakhvalov-2024", "chang-dram-2016"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["1.0", "1.1"],
@@ -196,7 +196,7 @@
               "restyles_v1": ["fig-memory-cells"]
             }
           ],
-          "primary_sources": ["jesd79-5", "drepper-2007"],
+          "primary_sources": ["jesd79-5", "drepper-2007", "chang-dram-2016", "ibm-power7-edram"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["2.0", "2.1"],
@@ -243,7 +243,7 @@
               "restyles_v1": ["fig-dram-timing"]
             }
           ],
-          "primary_sources": ["jesd79-5", "intel-opt"],
+          "primary_sources": ["jesd79-5", "micron-ddr5-core", "intel-opt", "bakhvalov-2024"],
           "opinions": ["mem-pin-rate"],
           "v1_source_mapping": {
             "sections": ["2.2", "2.2.1", "2.2.2"],
@@ -280,7 +280,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["jesd79-5", "amd-ppr", "bakhvalov-2024"],
+          "primary_sources": ["jesd79-5", "micron-ddr5-core", "amd-ppr", "bakhvalov-2024"],
           "opinions": ["mem-on-die-ecc", "mem-refresh-folklore"],
           "v1_source_mapping": {
             "sections": ["2.3", "2.4"],
@@ -690,7 +690,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["intel-sdm", "amd-apm2", "arm-arm"],
+          "primary_sources": ["intel-sdm", "amd-apm2", "arm-arm", "linux-pti"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["4.2", "4.2.1", "4.2.2", "4.2.3"],
@@ -745,7 +745,7 @@
               "shows": "Asking for a page size with madvise, and reading back what the kernel gave"
             }
           ],
-          "primary_sources": ["intel-opt", "arm-arm", "linux-thp", "amd-sog-zen4"],
+          "primary_sources": ["intel-opt", "arm-arm", "linux-thp", "amd-sog-zen4", "amd-sog-zen5", "solomon-pte-2023", "bakhvalov-2024"],
           "opinions": ["vm-thp-always", "vm-mthp-is-fault-batching"],
           "v1_source_mapping": {
             "sections": ["4.3", "4.3.1", "4.3.2", "4.3.3", "4.3.4"],
@@ -783,7 +783,7 @@
               "restyles_v1": ["fig-parallel-lookup"]
             }
           ],
-          "primary_sources": ["intel-sdm", "amd-apm2", "arm-arm"],
+          "primary_sources": ["intel-sdm", "amd-apm2", "arm-arm", "linux-pti"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["4.4", "4.4.1", "4.4.2"],
@@ -820,7 +820,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["intel-sdm", "amd-apm2", "arm-arm", "linux-process-addrs"],
+          "primary_sources": ["intel-sdm", "amd-apm2", "arm-arm", "linux-process-addrs", "kumar-latr-2018", "linux-invlpgb-v14", "linux-dma-api", "amd-iommu-spec"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["4.4.3", "4.4.4"],
@@ -1016,7 +1016,7 @@
               "shows": "The lookup hot path before and after the cold block moves out"
             }
           ],
-          "primary_sources": ["llvm-pgo", "panchenko-bolt-2019", "yasin-2014", "bakhvalov-2024"],
+          "primary_sources": ["llvm-pgo", "llvm-thinlto", "panchenko-bolt-2019", "yasin-2014", "bakhvalov-2024"],
           "opinions": ["fe-profile-before-inlining"],
           "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
           "verify_before_use": ["Published BOLT speedups, quoted from the paper with their baselines"]
@@ -3225,6 +3225,24 @@
     },
     {"id": "jesd79-5", "type": "standard", "title": "DDR5 SDRAM", "locator": "JEDEC JESD79-5"},
     {
+      "id": "micron-ddr5-core",
+      "type": "manual",
+      "title": "DDR5 SDRAM Product Core Data Sheet",
+      "locator": "Micron CCM005-1684161373-23, Rev. D"
+    },
+    {
+      "id": "chang-dram-2016",
+      "type": "paper",
+      "title": "Understanding Latency Variation in Modern DRAM Chips",
+      "locator": "Chang et al., SIGMETRICS 2016"
+    },
+    {
+      "id": "ibm-power7-edram",
+      "type": "paper",
+      "title": "Power a Smarter Planet with POWER7",
+      "locator": "Sheehy, IBM 2010, slides 17-18"
+    },
+    {
       "id": "jesd238",
       "type": "standard",
       "title": "High Bandwidth Memory (HBM3, including the HBM3E speeds)",
@@ -3532,6 +3550,42 @@
       "type": "source",
       "title": "glibc x86 cache information and memcpy thresholds",
       "locator": "sysdeps/x86/dl-cacheinfo.h"
+    },
+    {
+      "id": "amd-iommu-spec",
+      "type": "manual",
+      "title": "AMD I/O Virtualization Technology (IOMMU) Specification",
+      "locator": "Pub. 48882, Rev. 3.11"
+    },
+    {
+      "id": "linux-dma-api",
+      "type": "kernel-doc",
+      "title": "Dynamic DMA Mapping Guide",
+      "locator": "Documentation/core-api/dma-api-howto.rst"
+    },
+    {
+      "id": "llvm-thinlto",
+      "type": "manual",
+      "title": "ThinLTO",
+      "locator": "LLVM Clang docs"
+    },
+    {
+      "id": "kumar-latr-2018",
+      "type": "paper",
+      "title": "LATR: Lazy Translation Coherence",
+      "locator": "Kumar et al., ASPLOS 2018"
+    },
+    {
+      "id": "solomon-pte-2023",
+      "type": "paper",
+      "title": "An Empirical Evaluation of PTE Coalescing",
+      "locator": "Solomon, Zhou, Cox, MEMSYS 2023"
+    },
+    {
+      "id": "linux-invlpgb-v14",
+      "type": "source",
+      "title": "x86/mm: support AMD INVLPGB broadcast TLB invalidation (v14 cover letter)",
+      "locator": "van Riel, LKML Feb 2025; Linux 6.15"
     }
   ],
   "v1_figures_replaced": [

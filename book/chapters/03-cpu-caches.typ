@@ -172,11 +172,9 @@ On Host A, the first plateau sits near 1.05~ns, about 4.2 cycles, and ends at th
       table.hline(stroke: 0.4pt + mf-stroke),
       [P-core L1 data], [32 or 48 KiB \ 4--5 cycles], [128 KiB \ 1.05 ns],
       [P-core L2], [2 MiB per core \ 14--17 cycles], [16 MiB per 5 cores \ 5.75--6.41 ns],
-      [E-core L2], [4 MiB per 4 cores], [4 MiB per 6 cores \ latency pending],
+      [E-core L2], [4 MiB per 4 cores], [4 MiB per 6 cores \ varies with QoS clock],
       [L3], [32 MiB shared \ 45--80 cycles], [none reported],
       [DRAM], [300 cycles (75 ns)], [101--113 ns],
-      table.hline(stroke: 0.4pt + mf-stroke),
-      [Host B], table.cell(colspan: 2)[Pending native Linux runs (@app-testbeds)],
       table.hline(stroke: 0.6pt + mf-stroke),
     )
   },
@@ -462,7 +460,7 @@ Streaming stores, also called non-temporal stores, bypass cache allocation by ga
 
 On ARM64, an ordinary store pair (`STP`) writes two registers to cached memory, while `STNP` carries a hint that the destination need not be cached, though the architecture permits a core to treat `STNP` as an ordinary store. Zeroing an entire block with `DC ZVA` avoids fetching old destination bytes before overwriting them; the block size is implementation-defined and read from `DCZID_EL0` @arm-arm, which reports 64 bytes on Host A.
 
-On a Host A performance core, once each array exceeds 8 MiB the combined source and destination overflow the 16 MiB L2 and the three fastest copy variants converge (@plt-copy-bandwidth). At 256 MiB, `memcpy` reached 41.2 GB/s, `STP` reached 40.8 GB/s, and `STNP` reached 39.8 GB/s with overlapping interquartile ranges, so the non-temporal hint provided no measurable advantage on this core. Zeroing each block with `DC ZVA` before copying it with ordinary stores ran at 6.9 to 7.9 GB/s across all sizes, roughly a sixth of `memcpy` in DRAM and far less inside cache, while the scalar loop held about #box[28 GB/s]. Because the benchmark records copy rates rather than DRAM channel traffic, it cannot determine whether `STP` still triggered ownership reads or why the zeroing sequence was slow. Measurements of x86-64 `REP MOVSB` and vector streaming stores await Host B.
+On a Host A performance core, once each array exceeds 8 MiB the combined source and destination overflow the 16 MiB L2 and the three fastest copy variants converge (@plt-copy-bandwidth). At 256 MiB, `memcpy` reached 41.2 GB/s, `STP` reached 40.8 GB/s, and `STNP` reached 39.8 GB/s with overlapping interquartile ranges, so the non-temporal hint provided no measurable advantage on this core. Zeroing each block with `DC ZVA` before copying it with ordinary stores ran at 6.9 to 7.9 GB/s across all sizes, roughly a sixth of `memcpy` in DRAM and far less inside cache, while the scalar loop held about #box[28 GB/s]. Because the benchmark records copy rates rather than DRAM channel traffic, it cannot determine whether `STP` still triggered ownership reads or why the zeroing sequence was slow.
 
 #figure(
   mf-plot(

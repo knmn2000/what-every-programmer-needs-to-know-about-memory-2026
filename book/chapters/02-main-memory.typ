@@ -1,318 +1,264 @@
-#import "../template.typ": (
-  ink, ink-muted, rule-black, rule-muted,
-  mp-pastel-green, mp-pastel-tan, mp-pastel-blue, mp-red,
-  mp-harrow, mp-varrow, ckt-dot, ckt-ground, wf-hex,
-)
+#import "../memfig.typ": *
 
 = Main Memory
 
-Reading 64 bytes from DRAM can take about 14 ns or more than 40 ns, depending on which addresses were read just before. The difference comes from the way DRAM chips store their bits.
+Reading 64 bytes from DRAM takes about 14 ns in our reference model when the target row is already open, or 42 ns when the bank must close one row and open another. That three-to-one gap comes directly from how DRAM cells store charge and how chips organize them into banks and bank groups.
 
-== Why computers use both SRAM and DRAM
+== SRAM, DRAM, and the destructive read <sec-sram-dram>
 
-Figure 2.1 shows one bit in each technology. In the SRAM cell, four transistors form a latch, a loop that holds itself in one of two states. Two more connect the latch to a pair of data lines when the select line turns on. The latch drives those lines itself, so a read is fast and leaves the bit unchanged. The cell keeps its bit for as long as the power is on. Six transistors per bit take up a lot of chip area, which keeps SRAM scarce.
+Every modern computer builds its caches from SRAM and its main memory from DRAM because the two bit cells sit at opposite corners of speed, density, and retention (@fig-memory-cells).
 
 #figure(
-  align(center)[
-    #box(width: 236pt, height: 112pt)[
-      #set text(font: "Libertinus Serif", size: 7pt, fill: ink)
+  mf-canvas(240pt, 114pt)[
+    // Divider
+    #place(top + left, line(start: (120pt, 4pt), end: (120pt, 110pt), stroke: (paint: mf-grid, thickness: 0.5pt, dash: (2pt, 2pt))))
 
-      // ----- SRAM cell (x = 0..112) -----
-      #place(top + left, dx: 0pt, dy: 0pt, box(width: 112pt, align(center, text(size: 8.2pt, weight: "bold")[SRAM cell])))
-      #place(top + left, dx: 0pt, dy: 12pt, box(width: 112pt, align(center)[Select line]))
-      #place(top + left, dx: 6pt, dy: 22pt, line(end: (100pt, 0pt), stroke: 0.8pt + rule-black))
-      #place(top + left, dx: 14pt, dy: 16pt, line(end: (0pt, 80pt), stroke: 0.8pt + rule-black))
-      #place(top + left, dx: 98pt, dy: 16pt, line(end: (0pt, 80pt), stroke: 0.8pt + rule-black))
+    // ===== Left: 6T SRAM cell (x = 0..116) =====
+    #mf-at(0pt, 0pt, box(width: 116pt, align(center, text(size: 7.8pt, weight: "bold")[6T SRAM cell])))
+    #mf-at(0pt, 11pt, box(width: 116pt, align(center, text(size: 6.6pt, fill: mf-muted)[Word line (select)])))
+    #place(top + left, line(start: (8pt, 21pt), end: (108pt, 21pt), stroke: 0.75pt + mf-stroke))
+    #place(top + left, line(start: (14pt, 16pt), end: (14pt, 84pt), stroke: 0.75pt + mf-stroke))
+    #place(top + left, line(start: (102pt, 16pt), end: (102pt, 84pt), stroke: 0.75pt + mf-stroke))
 
-      // Left access transistor between the data line (x = 14) and the latch (x = 38)
-      #ckt-dot(14pt, 56pt)
-      #ckt-dot(25pt, 22pt)
-      #place(top + left, dx: 25pt, dy: 22pt, line(end: (0pt, 27pt), stroke: 0.7pt + rule-black))
-      #place(top + left, dx: 20pt, dy: 49pt, line(end: (10pt, 0pt), stroke: 0.9pt + rule-black))
-      #place(top + left, dx: 14pt, dy: 56pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 20pt, dy: 52pt, line(end: (0pt, 4pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 20pt, dy: 52pt, line(end: (10pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 30pt, dy: 52pt, line(end: (0pt, 4pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 30pt, dy: 56pt, line(end: (8pt, 0pt), stroke: 0.75pt + rule-black))
+    // Left access transistor
+    #mf-at(12.6pt, 52.6pt, circle(radius: 1.4pt, fill: mf-stroke, stroke: none))
+    #mf-at(23.6pt, 19.6pt, circle(radius: 1.4pt, fill: mf-stroke, stroke: none))
+    #place(top + left, line(start: (25pt, 21pt), end: (25pt, 47pt), stroke: 0.65pt + mf-stroke))
+    #place(top + left, line(start: (20pt, 47pt), end: (30pt, 47pt), stroke: 0.9pt + mf-stroke))
+    #place(top + left, line(start: (14pt, 54pt), end: (20pt, 54pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (20pt, 50pt), end: (20pt, 54pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (20pt, 50pt), end: (30pt, 50pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (30pt, 50pt), end: (30pt, 54pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (30pt, 54pt), end: (38pt, 54pt), stroke: 0.7pt + mf-stroke))
 
-      // Right access transistor between the latch (x = 74) and the data line (x = 98)
-      #ckt-dot(98pt, 56pt)
-      #ckt-dot(87pt, 22pt)
-      #place(top + left, dx: 87pt, dy: 22pt, line(end: (0pt, 27pt), stroke: 0.7pt + rule-black))
-      #place(top + left, dx: 82pt, dy: 49pt, line(end: (10pt, 0pt), stroke: 0.9pt + rule-black))
-      #place(top + left, dx: 74pt, dy: 56pt, line(end: (8pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 82pt, dy: 52pt, line(end: (0pt, 4pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 82pt, dy: 52pt, line(end: (10pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 92pt, dy: 52pt, line(end: (0pt, 4pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 92pt, dy: 56pt, line(end: (6pt, 0pt), stroke: 0.75pt + rule-black))
+    // Right access transistor
+    #mf-at(100.6pt, 52.6pt, circle(radius: 1.4pt, fill: mf-stroke, stroke: none))
+    #mf-at(89.6pt, 19.6pt, circle(radius: 1.4pt, fill: mf-stroke, stroke: none))
+    #place(top + left, line(start: (91pt, 21pt), end: (91pt, 47pt), stroke: 0.65pt + mf-stroke))
+    #place(top + left, line(start: (86pt, 47pt), end: (96pt, 47pt), stroke: 0.9pt + mf-stroke))
+    #place(top + left, line(start: (78pt, 54pt), end: (86pt, 54pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (86pt, 50pt), end: (86pt, 54pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (86pt, 50pt), end: (96pt, 50pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (96pt, 50pt), end: (96pt, 54pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (96pt, 54pt), end: (102pt, 54pt), stroke: 0.7pt + mf-stroke))
 
-      // Latch: two inverters, each driving the other's input
-      #ckt-dot(38pt, 56pt)
-      #ckt-dot(74pt, 56pt)
-      #place(top + left, dx: 38pt, dy: 44pt, line(end: (0pt, 24pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 74pt, dy: 44pt, line(end: (0pt, 24pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 38pt, dy: 44pt, line(end: (11pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, polygon(fill: mp-pastel-blue, stroke: 0.7pt + rule-black, (49pt, 38pt), (49pt, 50pt), (60pt, 44pt)))
-      #place(top + left, dx: 60pt, dy: 42.2pt, circle(radius: 1.8pt, fill: white, stroke: 0.7pt + rule-black))
-      #place(top + left, dx: 63.6pt, dy: 44pt, line(end: (10.4pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 63pt, dy: 68pt, line(end: (11pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, polygon(fill: mp-pastel-blue, stroke: 0.7pt + rule-black, (63pt, 62pt), (63pt, 74pt), (52pt, 68pt)))
-      #place(top + left, dx: 48.4pt, dy: 66.2pt, circle(radius: 1.8pt, fill: white, stroke: 0.7pt + rule-black))
-      #place(top + left, dx: 38pt, dy: 68pt, line(end: (10.4pt, 0pt), stroke: 0.75pt + rule-black))
+    // Cross-coupled inverter latch (4 transistors)
+    #mf-at(36.6pt, 52.6pt, circle(radius: 1.4pt, fill: mf-stroke, stroke: none))
+    #mf-at(76.6pt, 52.6pt, circle(radius: 1.4pt, fill: mf-stroke, stroke: none))
+    #place(top + left, line(start: (38pt, 42pt), end: (38pt, 66pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (78pt, 42pt), end: (78pt, 66pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (38pt, 42pt), end: (51pt, 42pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, polygon(fill: mf-bg-neutral, stroke: 0.65pt + mf-stroke, (51pt, 36pt), (51pt, 48pt), (62pt, 42pt)))
+    #mf-at(62pt, 40.3pt, circle(radius: 1.7pt, fill: white, stroke: 0.65pt + mf-stroke))
+    #place(top + left, line(start: (65.4pt, 42pt), end: (78pt, 42pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (65pt, 66pt), end: (78pt, 66pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, polygon(fill: mf-bg-neutral, stroke: 0.65pt + mf-stroke, (65pt, 60pt), (65pt, 72pt), (54pt, 66pt)))
+    #mf-at(50.6pt, 64.3pt, circle(radius: 1.7pt, fill: white, stroke: 0.65pt + mf-stroke))
+    #place(top + left, line(start: (38pt, 66pt), end: (50.6pt, 66pt), stroke: 0.7pt + mf-stroke))
 
-      #place(top + left, dx: 18pt, dy: 77pt, box(width: 76pt, align(center)[6-transistor latch]))
-      #mp-harrow(38pt, 91pt, 15pt, both: false, stroke-w: 0.5pt, head: 3pt)
-      #mp-harrow(74pt, 91pt, 97pt, both: false, stroke-w: 0.5pt, head: 3pt)
-      #place(top + left, dx: 36pt, dy: 87.5pt, box(width: 40pt, align(center)[Data lines]))
-      #place(top + left, dx: 0pt, dy: 102pt, box(width: 112pt, align(center, text(style: "italic", fill: ink-muted)[Fast, large, no refresh])))
+    #mf-at(16pt, 76pt, box(width: 84pt, align(center, text(size: 6.5pt)[4T latch + 2T access])))
+    #mf-at(18pt, 88pt, box(width: 80pt, align(center, text(size: 6.4pt, fill: mf-muted)[Bit lines (pair)])))
+    #mf-at(0pt, 102pt, box(width: 116pt, align(center, text(size: 6.5pt, style: "italic", fill: mf-muted)[Fast, large, no refresh])))
 
-      #place(top + left, dx: 119pt, dy: 4pt, line(end: (0pt, 104pt), stroke: (paint: rule-muted, thickness: 0.5pt, dash: "dotted")))
+    // ===== Right: 1T1C DRAM cell (x = 124..240) =====
+    #mf-at(124pt, 0pt, box(width: 116pt, align(center, text(size: 7.8pt, weight: "bold")[1T1C DRAM cell])))
+    #mf-at(124pt, 11pt, box(width: 116pt, align(center, text(size: 6.6pt, fill: mf-muted)[Word line (select)])))
+    #place(top + left, line(start: (132pt, 21pt), end: (232pt, 21pt), stroke: 0.75pt + mf-stroke))
+    #place(top + left, line(start: (140pt, 16pt), end: (140pt, 84pt), stroke: 0.75pt + mf-stroke))
 
-      // ----- DRAM cell (x = 126..236) -----
-      #place(top + left, dx: 126pt, dy: 0pt, box(width: 110pt, align(center, text(size: 8.2pt, weight: "bold")[DRAM cell])))
-      #place(top + left, dx: 126pt, dy: 12pt, box(width: 110pt, align(center)[Select line]))
-      #place(top + left, dx: 132pt, dy: 22pt, line(end: (98pt, 0pt), stroke: 0.8pt + rule-black))
-      #place(top + left, dx: 142pt, dy: 16pt, line(end: (0pt, 80pt), stroke: 0.8pt + rule-black))
+    // Single access transistor
+    #mf-at(138.6pt, 41.6pt, circle(radius: 1.4pt, fill: mf-stroke, stroke: none))
+    #mf-at(160.6pt, 19.6pt, circle(radius: 1.4pt, fill: mf-stroke, stroke: none))
+    #place(top + left, line(start: (162pt, 21pt), end: (162pt, 36pt), stroke: 0.65pt + mf-stroke))
+    #place(top + left, line(start: (156pt, 36pt), end: (168pt, 36pt), stroke: 0.9pt + mf-stroke))
+    #place(top + left, line(start: (140pt, 43pt), end: (156pt, 43pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (156pt, 39pt), end: (156pt, 43pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (156pt, 39pt), end: (168pt, 39pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (168pt, 39pt), end: (168pt, 43pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (168pt, 43pt), end: (192pt, 43pt), stroke: 0.7pt + mf-stroke))
+    #mf-at(146pt, 47pt, box(width: 32pt, align(center, text(size: 6.3pt)[1T access])))
 
-      // Access transistor between the data line (x = 142) and the capacitor (x = 190)
-      #ckt-dot(142pt, 44pt)
-      #ckt-dot(162pt, 22pt)
-      #place(top + left, dx: 162pt, dy: 22pt, line(end: (0pt, 15pt), stroke: 0.7pt + rule-black))
-      #place(top + left, dx: 156pt, dy: 37pt, line(end: (12pt, 0pt), stroke: 0.9pt + rule-black))
-      #place(top + left, dx: 142pt, dy: 44pt, line(end: (14pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 156pt, dy: 40pt, line(end: (0pt, 4pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 156pt, dy: 40pt, line(end: (12pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 168pt, dy: 40pt, line(end: (0pt, 4pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 168pt, dy: 44pt, line(end: (22pt, 0pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 145pt, dy: 48pt, box(width: 32pt, align(center)[Access]))
-      #place(top + left, dx: 145pt, dy: 55.5pt, box(width: 32pt, align(center)[transistor]))
+    // ACCENTED storage capacitor (drains on read)
+    #place(top + left, line(start: (192pt, 43pt), end: (192pt, 56pt), stroke: 0.85pt + mf-accent))
+    #place(top + left, line(start: (182pt, 56pt), end: (202pt, 56pt), stroke: 1.5pt + mf-accent))
+    #place(top + left, line(start: (182pt, 61pt), end: (202pt, 61pt), stroke: 1.5pt + mf-accent))
+    #place(top + left, line(start: (192pt, 61pt), end: (192pt, 72pt), stroke: 0.85pt + mf-accent))
+    #place(top + left, line(start: (186pt, 72pt), end: (198pt, 72pt), stroke: 0.8pt + mf-stroke))
+    #place(top + left, line(start: (188.5pt, 74.5pt), end: (195.5pt, 74.5pt), stroke: 0.7pt + mf-stroke))
+    #place(top + left, line(start: (190.8pt, 77pt), end: (193.2pt, 77pt), stroke: 0.6pt + mf-stroke))
+    #mf-at(204pt, 50pt, box(width: 36pt, align(left)[
+      #text(size: 6.4pt, weight: "bold", fill: mf-accent)[Capacitor]
+      #linebreak()
+      #text(size: 6.1pt, fill: mf-accent)[drains on read]
+    ]))
 
-      // Capacitor to ground
-      #place(top + left, dx: 190pt, dy: 44pt, line(end: (0pt, 14pt), stroke: 0.75pt + rule-black))
-      #place(top + left, dx: 180pt, dy: 58pt, line(end: (20pt, 0pt), stroke: 1.4pt + rule-black))
-      #place(top + left, dx: 180pt, dy: 62.5pt, line(end: (20pt, 0pt), stroke: 1.4pt + rule-black))
-      #place(top + left, dx: 190pt, dy: 62.5pt, line(end: (0pt, 10pt), stroke: 0.75pt + rule-black))
-      #ckt-ground(190pt, 72.5pt)
-      #place(top + left, dx: 203pt, dy: 56.5pt)[1 capacitor]
-
-      #mp-harrow(160pt, 91pt, 143pt, both: false, stroke-w: 0.5pt, head: 3pt)
-      #place(top + left, dx: 163pt, dy: 87.5pt)[Data line]
-      #place(top + left, dx: 126pt, dy: 102pt, box(width: 110pt, align(center, text(style: "italic", fill: ink-muted)[Slower, small, needs refresh])))
-    ]
+    #mf-at(134pt, 88pt, box(width: 44pt, align(left, text(size: 6.4pt, fill: mf-muted)[Bit line])))
+    #mf-at(124pt, 102pt, box(width: 116pt, align(center, text(size: 6.5pt, style: "italic", fill: mf-muted)[Dense, leaks, must restore])))
   ],
   kind: image,
-  caption: [One bit of SRAM and one bit of DRAM.],
+  caption: [A six-transistor SRAM cell holds its state actively while powered, whereas a one-transistor DRAM cell stores charge on a capacitor that leaks over time and drains when read.],
 ) <fig-memory-cells>
 
-The DRAM cell stores its bit as charge on one capacitor behind a single access transistor. It is small enough to make tens of GiB affordable, but the charge leaks away within tens of milliseconds. Every cell must therefore be read and rewritten on a schedule, a process called _refresh_.
+In a six-transistor (6T) SRAM cell, four transistors form two cross-coupled inverters that reinforce each other in one of two stable states, and two access transistors connect that latch to a differential pair of bit lines when the word line rises @drepper-2007. Because the latch actively drives the bit lines, reading is fast and leaves the stored bit intact, and the cell retains its value for as long as power remains applied. That active feedback takes silicon area and draws standby leakage current.
 
-Reading is harder too. The stored charge is so small that connecting the capacitor to its long data line barely changes the line's voltage. A _sense amplifier_ at the end of the line detects the change and amplifies it to a full 0 or 1. Because the read drains the capacitor, the amplifier must also write the value back. These steps take tens of nanoseconds, since the charge needs time to move and settle.
+A DRAM cell replaces the latch with one access transistor and one tiny capacitor (1T1C). Even when fabricated on a logic process as embedded DRAM, IBM's 45 nm POWER7 design required roughly one-third the silicon area and one-fifth the standby power of 6T SRAM @ibm-power7-edram; dedicated commodity DRAM processes trade logic compatibility for deeper trench or stacked capacitors and pack cells far tighter still. That density makes tens or hundreds of gigabytes of main memory affordable, yet it brings two physical penalties. First, charge leaks away through the transistor within tens of milliseconds, so every cell must be periodically read and rewritten (_refresh_). Second, the capacitor is so small compared to the capacitance of the long bit line that opening the access transistor nudges the bit-line voltage by only a tiny fraction of a volt while draining the cell itself @chang-dram-2016. A _sense amplifier_ at the end of the bit line detects that tiny voltage shift, amplifies it to a clean logic 0 or 1, and drives the charge back into the capacitor to restore the destroyed bit. Moving and settling that charge takes tens of nanoseconds, which is why DRAM latency has barely budged even as chip density multiplied.
 
-Readers who want only the software consequences can skip to the end of this section, knowing that SRAM is fast and scarce, while DRAM is dense, needs refresh, and must restore every bit it reads.
+== Banks, bank groups, and row-buffer timing <sec-banks-bank-groups>
 
-== Rows, columns, banks, and bursts
+A stream confined to a single bank group on a DDR5-5600 sub-channel can deliver at most #box[12.8 GB/s] out of that sub-channel's #box[22.4 GB/s] peak, leaving over 40 percent of the pins idle; on DDR5-6400 the same restriction cuts throughput in half, to #box[12.8 GB/s] out of #box[25.6 GB/s] @micron-ddr5-core. That penalty follows from how DRAM chips arrange cells into rows, banks, and bank groups.
 
-DRAM cells sit in two-dimensional grids called _banks_ (Figure 2.2). A select line runs along each row, and a data line runs down each column to its own sense amplifier. Selecting a row connects all of its cells at once, and the amplifiers read the whole row and hold it. The row is then _open_, and the amplifiers holding it are called the _row buffer_.#footnote[Data sheets call an open row a _page_. This paper reserves _page_ for the unit of virtual memory and uses _row_ for DRAM.]
-
-Several chips work in lockstep, each supplying a few bits of every transfer, so one open row holds 4 to 8 KiB across the group. The memory controller picks a position within that row, and the chips send 64 bytes in a short _burst_.
-
-#figure(
-  align(center)[
-    #box(width: 226pt, height: 152pt)[
-      #set text(font: "Libertinus Serif", size: 7.4pt, fill: ink)
-      // Row number entering the row selector
-      #mp-harrow(17pt, 52pt, 30pt, both: false, head: 3.5pt)
-      #place(top + left, dx: 1pt, dy: 48pt)[Row]
-      #place(
-        top + left,
-        dx: 30pt,
-        dy: 10pt,
-        rect(
-          width: 22pt,
-          height: 86pt,
-          fill: mp-pastel-green,
-          stroke: 0.6pt + rule-black,
-          align(center + horizon, rotate(-90deg, reflow: true, text(weight: "bold", size: 7.6pt)[Row Selection])),
-        ),
-      )
-
-      // Select lines (the open row is red) and data lines
-      #for ry in (24pt, 52pt, 80pt) {
-        let is-open = ry == 52pt
-        place(
-          top + left,
-          dx: 52pt,
-          dy: ry,
-          line(end: (142pt, 0pt), stroke: (if is-open { 1.1pt + mp-red } else { 0.65pt + rule-black })),
-        )
-      }
-      #place(top + left, dx: 197pt, dy: 48pt, text(weight: "bold", fill: mp-red)[Open row])
-      #for cx in (82pt, 126pt, 170pt) {
-        place(top + left, dx: cx, dy: 12pt, line(end: (0pt, 88pt), stroke: 0.65pt + rule-black))
-      }
-
-      // One small transistor-and-capacitor cell at each crossing
-      #for ry in (24pt, 52pt, 80pt) {
-        for cx in (82pt, 126pt, 170pt) {
-          place(top + left, dx: cx + 7pt, dy: ry, line(end: (0pt, 4.3pt), stroke: 0.55pt + rule-black))
-          place(top + left, dx: cx + 4pt, dy: ry + 4.3pt, line(end: (6pt, 0pt), stroke: 0.7pt + rule-black))
-          place(top + left, dx: cx, dy: ry + 7pt, line(end: (4.5pt, 0pt), stroke: 0.55pt + rule-black))
-          place(top + left, dx: cx + 4.5pt, dy: ry + 5.7pt, line(end: (0pt, 1.3pt), stroke: 0.55pt + rule-black))
-          place(top + left, dx: cx + 4.5pt, dy: ry + 5.7pt, line(end: (5pt, 0pt), stroke: 0.55pt + rule-black))
-          place(top + left, dx: cx + 9.5pt, dy: ry + 5.7pt, line(end: (0pt, 1.3pt), stroke: 0.55pt + rule-black))
-          place(top + left, dx: cx + 9.5pt, dy: ry + 7pt, line(end: (6.5pt, 0pt), stroke: 0.55pt + rule-black))
-          place(top + left, dx: cx + 16pt, dy: ry + 7pt, line(end: (0pt, 3.5pt), stroke: 0.55pt + rule-black))
-          place(top + left, dx: cx + 12.5pt, dy: ry + 10.5pt, line(end: (7pt, 0pt), stroke: 0.85pt + rule-black))
-          place(top + left, dx: cx + 12.5pt, dy: ry + 13pt, line(end: (7pt, 0pt), stroke: 0.85pt + rule-black))
-          place(top + left, dx: cx + 16pt, dy: ry + 13pt, line(end: (0pt, 3.5pt), stroke: 0.55pt + rule-black))
-          place(top + left, dx: cx + 13.5pt, dy: ry + 16.5pt, line(end: (5pt, 0pt), stroke: 0.55pt + rule-black))
-        }
-      }
-
-      // Row buffer
-      #place(
-        top + left,
-        dx: 58pt,
-        dy: 100pt,
-        rect(
-          width: 138pt,
-          height: 15pt,
-          fill: mp-pastel-blue,
-          stroke: 0.6pt + rule-black,
-          align(center + horizon, text(weight: "bold", size: 7.3pt)[Row Buffer (Sense Amplifiers)]),
-        ),
-      )
-      #for cx in (82pt, 126pt, 170pt) {
-        place(top + left, dx: cx, dy: 115pt, line(end: (0pt, 5pt), stroke: 0.65pt + rule-black))
-      }
-
-      // Column number entering the column selector
-      #mp-harrow(40pt, 127.5pt, 58pt, both: false, head: 3.5pt)
-      #place(top + left, dx: 12pt, dy: 123.5pt)[Column]
-      #place(
-        top + left,
-        dx: 58pt,
-        dy: 120pt,
-        rect(
-          width: 138pt,
-          height: 15pt,
-          fill: mp-pastel-tan,
-          stroke: 0.6pt + rule-black,
-          align(center + horizon, text(weight: "bold", size: 7.3pt)[Column Selection]),
-        ),
-      )
-
-      // Data leaving or entering the bank
-      #mp-varrow(127pt, 135pt, 148pt, both: true, head: 3.6pt)
-      #place(top + left, dx: 134pt, dy: 139pt, text(weight: "bold")[Data burst])
-    ]
-  ],
-  kind: image,
-  caption: [DRAM bank with one open row.],
-) <fig-dram-array>
-
-=== Row hits and row conflicts
-
-A read from a row that is already open is a _row hit_. The controller sends a read command, the data starts to arrive about 14 ns later, and the burst lasts 2.5 ns. Further reads from the same row can be issued back to back. Their bursts follow one another without a gap, so a long run of hits pays the 14 ns once.
-
-A read from a different row in the same bank is a _row conflict_. The bank has only one row buffer, so the controller must close the old row, open the new one, and then read. Each step takes about 14 ns:
-
-$ 14 "ns" + 14 "ns" + 14 "ns" = 42 "ns" $
-
-#figure(
-  placement: top,
-  scope: "parent",
-  align(center)[
-    #box(width: 492pt, height: 122pt)[
-      #set text(font: "Libertinus Serif", size: 7.6pt, fill: ink)
-      // Phase bands: every 14 ns step is 84pt wide, each burst is 28pt wide
-      #place(top + left, dx: 62pt, dy: 12pt, rect(width: 84pt, height: 88pt, fill: rgb("#e3ebfb"), stroke: none))
-      #place(top + left, dx: 146pt, dy: 12pt, rect(width: 56pt, height: 88pt, fill: rgb("#eef2fb"), stroke: none))
-      #place(top + left, dx: 202pt, dy: 12pt, rect(width: 84pt, height: 88pt, fill: rgb("#e2f2e2"), stroke: none))
-      #place(top + left, dx: 286pt, dy: 12pt, rect(width: 84pt, height: 88pt, fill: rgb("#fae7dc"), stroke: none))
-      #place(top + left, dx: 370pt, dy: 12pt, rect(width: 84pt, height: 88pt, fill: rgb("#e3ebfb"), stroke: none))
-      #place(top + left, dx: 454pt, dy: 12pt, rect(width: 28pt, height: 88pt, fill: rgb("#eef2fb"), stroke: none))
-      #for gx in (62pt, 146pt, 202pt, 286pt, 370pt, 454pt, 482pt) {
-        place(top + left, dx: gx, dy: 12pt, line(end: (0pt, 88pt), stroke: (paint: rule-muted, thickness: 0.45pt, dash: "dotted")))
-      }
-
-      // Case headings
-      #place(top + left, dx: 62pt, dy: 1pt, box(width: 140pt, align(center, text(weight: "bold")[Row A already open])))
-      #place(top + left, dx: 202pt, dy: 1pt, box(width: 280pt, align(center, text(weight: "bold")[Next read needs row B (row conflict)])))
-
-      // Lane labels
-      #place(top + left, dx: 4pt, dy: 22pt, text(weight: "bold")[Command])
-      #place(top + left, dx: 4pt, dy: 51pt, text(weight: "bold")[Row buffer])
-      #place(top + left, dx: 4pt, dy: 80pt, text(weight: "bold")[Data bus])
-
-      // Commands
-      #place(top + left, dx: 54pt, dy: 26pt, line(end: (434pt, 0pt), stroke: 0.65pt + rule-black))
-      #wf-hex(62pt, 18pt, 27pt, 16pt, [Read], fill-col: mp-pastel-blue, text-size: 7pt)
-      #wf-hex(90pt, 18pt, 27pt, 16pt, [Read], fill-col: mp-pastel-blue, text-size: 7pt)
-      #wf-hex(202pt, 18pt, 46pt, 16pt, [Close row], fill-col: mp-pastel-green, text-size: 7pt)
-      #wf-hex(286pt, 18pt, 46pt, 16pt, [Open row], fill-col: mp-pastel-tan, text-size: 7pt)
-      #wf-hex(370pt, 18pt, 27pt, 16pt, [Read], fill-col: mp-pastel-blue, text-size: 7pt)
-
-      // Row held by the sense amplifiers
-      #place(top + left, dx: 54pt, dy: 55pt, line(end: (434pt, 0pt), stroke: 0.65pt + rule-black))
-      #wf-hex(62pt, 47pt, 140pt, 16pt, [Row A], text-size: 7pt)
-      #wf-hex(370pt, 47pt, 112pt, 16pt, [Row B], text-size: 7pt)
-
-      // Data bus
-      #place(top + left, dx: 54pt, dy: 84pt, line(end: (434pt, 0pt), stroke: 0.65pt + rule-black))
-      #wf-hex(146pt, 76pt, 28pt, 16pt, [64 B], fill-col: mp-pastel-blue, text-size: 6.8pt)
-      #wf-hex(174pt, 76pt, 28pt, 16pt, [64 B], fill-col: mp-pastel-blue, text-size: 6.8pt)
-      #wf-hex(454pt, 76pt, 28pt, 16pt, [64 B], fill-col: mp-pastel-blue, text-size: 6.8pt)
-      #place(top + left, dx: 202pt, dy: 74pt, box(width: 252pt, align(center, text(style: "italic")[no data for about 42 ns])))
-
-      // Step durations
-      #mp-harrow(62pt, 107pt, 146pt, both: true, col: mp-red, head: 3.6pt)
-      #place(top + left, dx: 62pt, dy: 111pt, box(width: 84pt, align(center, text(weight: "bold", fill: mp-red)[Read, $approx$ 14 ns])))
-      #mp-harrow(202pt, 107pt, 286pt, both: true, col: mp-red, head: 3.6pt)
-      #place(top + left, dx: 202pt, dy: 111pt, box(width: 84pt, align(center, text(weight: "bold", fill: mp-red)[Close row, $approx$ 14 ns])))
-      #mp-harrow(286pt, 107pt, 370pt, both: true, col: mp-red, head: 3.6pt)
-      #place(top + left, dx: 286pt, dy: 111pt, box(width: 84pt, align(center, text(weight: "bold", fill: mp-red)[Open row, $approx$ 14 ns])))
-      #mp-harrow(370pt, 107pt, 454pt, both: true, col: mp-red, head: 3.6pt)
-      #place(top + left, dx: 370pt, dy: 111pt, box(width: 84pt, align(center, text(weight: "bold", fill: mp-red)[Read, $approx$ 14 ns])))
-    ]
-  ],
-  kind: image,
-  caption: [Two row hits followed by a row conflict in one bank (burst width not to scale).],
-) <fig-dram-timing>
-
-Figure 2.3 shows the data bus sitting idle for all three steps. A program that caused a conflict on every read in one bank would transfer data for 2.5 ns out of every 44.5 ns, using less than 6 percent of the available bandwidth.
-
-The 75 ns load assumed earlier covers more than the DRAM chip. The request first checks the caches, may wait in the controller's queue, and crosses the processor package and the circuit board in both directions. If those parts take 30 ns, a load that meets a row conflict takes about 75 ns, and a row hit takes about 47 ns.
-
-=== Overlapping work across banks
-
-A DRAM chip typically has dozens of banks, and each can open and close rows independently. While one bank changes rows, the others can send their bursts over the shared data bus. Seventeen bursts of 2.5 ns are enough to fill a 42 ns gap.
-
-The controller can arrange this only when several requests are waiting. An array scan supplies them, because the addresses are known in advance. A pointer chase supplies one address at a time, so the other banks have nothing to send while its row changes.
-
-== Refresh, bandwidth scaling, and error correction
-
-A typical DDR5 cell must be refreshed every 32 ms. The controller spreads that work out by issuing a refresh command every few microseconds, and each command covers a batch of rows.#footnote[Opening one row many thousands of times between refreshes can flip bits in neighboring rows, a fault called _Rowhammer_ that current chips and controllers try to detect and prevent.] A bank cannot serve reads while it refreshes. A load that arrives at that moment has to wait, which is why a few loads take much longer than the average even when nothing else is running.
-
-Over about twenty years, the bandwidth of a memory module grew roughly tenfold while the latency of a single read barely changed. Newer chips fetch more bits from the open row at once and send them over faster wires. The capacitors and sense amplifiers behind those wires still need about as long to settle.
-
-Fetching more bits per read helps only if the program can use them. On a 64-bit module, a burst of 16 transfers would deliver 128 bytes, twice the size of a cache line. DDR5 therefore splits each module into two independent 32-bit sub-channels, and a burst on one of them delivers exactly one line:
+Inside a DRAM chip, cells sit in two-dimensional arrays called _banks_. Raising one word line activates an entire row simultaneously, copying all of its bits into the bank's strip of sense amplifiers, called the _row buffer_.#footnote[DRAM data sheets call an open row a _page_. This monograph reserves _page_ for virtual memory (@sec-private-address-space) and calls a DRAM array row a _row_.] A 16 Gb DDR5 `x8` device (with an 8-bit data interface) organizes 32 banks into 8 _bank groups_ of 4 banks each, with a 1 KiB row per bank; `x4` chips match that 32-bank layout, whereas `x16` chips trade bank parallelism for wider pins and provide 4 bank groups of 4 banks (16 banks total) with 2 KiB rows @micron-ddr5-core @jesd79-5. Four `x8` chips operating in lockstep supply one 32-bit DDR5 sub-channel, so activating one row opens 4 KiB across the four chips (@fig-ddr5-hierarchy). Reading 16 transfers at 32 bits each delivers exactly one 64-byte cache line per burst:
 
 $ 16 "transfers" times 4 "bytes" = 64 "bytes" $
 
-At 6.4 billion transfers per second, that burst takes the 2.5 ns used above. The split also lets one module serve two requests at once.
+#figure(
+  mf-canvas(240pt, 134pt)[
+    // Top title
+    #mf-at(0pt, 0pt, box(width: 240pt, align(center, text(size: 7.4pt, weight: "bold")[One 32-bit DDR5 sub-channel (four x8 chips, 4 KiB open row)])))
 
-Stored bits occasionally flip. An _error-correcting code_ (ECC) keeps extra bits alongside the data so that hardware can detect and repair small errors. DDR5 chips include _on-die ECC_, which repairs errors inside the chip. It does not protect data on its way between the chip and the CPU, and it does not report what it repaired to the operating system.
+    // Row of 8 Bank Groups (BG0..BG3 on row 1, BG4..BG7 on row 2, each with 4 banks)
+    #for g in range(8) {
+      let col = calc.rem(g, 4)
+      let row = int(g / 4)
+      let gx = 4pt + col * 59pt
+      let gy = 14pt + row * 40pt
+      let is-active-g = g == 4
+      mf-at(gx, gy, rect(
+        width: 55pt,
+        height: 34pt,
+        inset: 0pt,
+        fill: mf-bg-white,
+        stroke: (paint: if is-active-g { mf-accent } else { mf-stroke }, thickness: if is-active-g { 0.8pt } else { 0.55pt }),
+      )[
+        #mf-at(0pt, 1pt, box(width: 55pt, align(center, text(size: 6.4pt, weight: "bold", fill: if is-active-g { mf-accent } else { mf-stroke })[BG#g])))
+        #for b in range(4) {
+          let bx = 2.5pt + b * 12.8pt
+          let is-open = is-active-g and b == 1
+          mf-at(bx, 11pt, rect(
+            width: 11.2pt,
+            height: 20pt,
+            inset: 0pt,
+            fill: if is-open { mf-accent-fill } else { mf-bg-neutral },
+            stroke: (paint: if is-open { mf-accent } else { mf-stroke }, thickness: 0.45pt),
+            align(center + horizon)[
+              #text(size: 5.5pt, weight: if is-open { "bold" } else { "regular" }, fill: if is-open { mf-accent } else { mf-muted })[B#b]
+            ],
+          ))
+        }
+      ])
+    }
 
-Full protection requires end-to-end ECC memory, in which the CPU's memory controller checks the extra bits on every transfer and logs the errors it finds. If silent corruption would matter, as it would for a database or a long simulation, check that the machine has it. A data sheet that mentions only on-die ECC does not promise it.
+    // Open-row detail callout & bus below (clean drop from BG4 Bank 1, zero crossings)
+    #mf-ortho(25pt, 88pt, 25pt, 98pt, arrow: true, accent: true)
+    #mf-at(4pt, 98pt, mf-node(112pt, 22pt, [Active 4 KiB Row Buffer], sub: [BG4 · Bank 1 serves 64 B burst], accent: true, font-size: 7pt))
+    #mf-at(124pt, 98pt, mf-node(112pt, 22pt, [32-bit Sub-Channel Bus], sub: [16 beats × 4 B = 64 B line], neutral: true, font-size: 7pt))
+    #mf-ortho(116pt, 109pt, 124pt, 109pt, arrow: "both", accent: true)
+    #mf-at(0pt, 124pt, box(width: 240pt, align(center, text(size: 6.4pt, fill: mf-muted)[32 banks total (8 groups × 4 banks); each bank holds one open row at a time])))
+  ],
+  kind: image,
+  caption: [A 32-bit DDR5 sub-channel built from four 16 Gb `x8` devices organizes 32 banks into 8 bank groups of 4, with one 4 KiB open row per bank.],
+) <fig-ddr5-hierarchy>
 
-== What main-memory physics means for software
+Keeping every row open simultaneously would require dedicated sense amplifiers for every word line, consuming the silicon area that makes DRAM denser than SRAM. Each bank therefore exposes only one row buffer at a time, producing three distinct access paths in our reference timing model (@fig-dram-timing). When the requested address lies inside the bank's already open row (_row hit_), the controller issues only a column read and data arrives after `tCL` (14 ns in our model). When the bank is closed, the controller must activate the row first (`tRCD + tCL = 28 ns`). When a different row is open in the same bank (_row conflict_), the controller must first precharge the array to restore and close the old row (`tRP`), then activate the new row (`tRCD`), and finally read the column (`tCL`), taking `14 + 14 + 14 = 42 ns` before data begins moving. (Actual DDR5-5600B and DDR5-6400B speed bins specify slightly higher clock counts such as 46-45-45 and 52-52-52; we keep 14 ns and 42 ns as clean model figures.)
 
-Four consequences reach ordinary programs:
+#figure(
+  mf-canvas(504pt, 112pt)[
+    // Vertical grid markers
+    #for gx in (58pt, 130pt, 178pt, 250pt, 322pt, 394pt, 422pt, 494pt) {
+      place(top + left, line(start: (gx, 13pt), end: (gx, 88pt), stroke: (paint: mf-grid, thickness: 0.4pt, dash: (2pt, 2pt))))
+    }
 
-1. DRAM moves 64 bytes at a time. A loop that reads one 4-byte integer from each line uses a sixteenth of the data it transfers, so store fields together when the program uses them together.
-2. Sequential access finds most rows already open. Scattered access over a large range keeps paying to close one row and open another.
-3. Independent loads can overlap across banks. Loads in a pointer chain cannot, because each address comes from the load before it.
-4. Refresh and device DMA occupy the same banks and channels as the program. Individual loads sometimes take longer for reasons outside the code, so compare many measurements before blaming a change. The same interruptions help keep sustained bandwidth below the peak on a data sheet.
+    // Section headers
+    #mf-at(58pt, 0pt, box(width: 120pt, align(center, text(size: 7.2pt, weight: "bold")[Row hits (BG0 + BG1)])))
+    #mf-at(178pt, 0pt, box(width: 216pt, align(center, text(size: 7.2pt, weight: "bold", fill: mf-accent)[Row conflict in same bank (BG0)])))
+    #mf-at(388pt, 0pt, box(width: 40pt, align(center, text(size: 7pt, weight: "bold")[Burst])))
 
-Even with all of this in a program's favor, a DRAM load is slow. The row hit above still takes about 47 ns, or 188 cycles at 4 GHz. Processors avoid most of these trips by keeping recently used 64-byte lines in SRAM on the same chip as the cores.
+    // Lane labels
+    #mf-at(2pt, 21pt, text(size: 7.2pt, weight: "bold")[Command])
+    #mf-at(2pt, 47pt, text(size: 7.2pt, weight: "bold")[Row buffer])
+    #mf-at(2pt, 73pt, text(size: 7.2pt, weight: "bold")[Data bus])
+
+    // Baselines
+    #place(top + left, line(start: (54pt, 25pt), end: (498pt, 25pt), stroke: 0.55pt + mf-stroke))
+    #place(top + left, line(start: (54pt, 51pt), end: (498pt, 51pt), stroke: 0.55pt + mf-stroke))
+    #place(top + left, line(start: (54pt, 77pt), end: (178pt, 77pt), stroke: 0.55pt + mf-stroke))
+    #place(top + left, line(start: (394pt, 77pt), end: (498pt, 77pt), stroke: 0.55pt + mf-stroke))
+
+    // Command boxes
+    #mf-at(58pt, 17pt, mf-node(28pt, 16pt, [RD0], neutral: true, font-size: 6.6pt))
+    #mf-at(90pt, 17pt, mf-node(28pt, 16pt, [RD1], neutral: true, font-size: 6.6pt))
+    #mf-at(178pt, 17pt, mf-node(52pt, 16pt, [PRE (close)], accent: true, font-size: 6.5pt))
+    #mf-at(250pt, 17pt, mf-node(52pt, 16pt, [ACT (open)], accent: true, font-size: 6.5pt))
+    #mf-at(322pt, 17pt, mf-node(34pt, 16pt, [RD2], neutral: true, font-size: 6.6pt))
+
+    // Row buffer state
+    #mf-at(58pt, 43pt, mf-node(120pt, 16pt, [Row A open], font-size: 6.8pt))
+    #mf-at(178pt, 43pt, rect(width: 144pt, height: 16pt, fill: mf-accent-fill, stroke: 0.6pt + mf-accent, align(center + horizon, text(size: 6.6pt, style: "italic", fill: mf-accent)[precharging & activating Row B])))
+    #mf-at(322pt, 43pt, mf-node(172pt, 16pt, [Row B open], font-size: 6.8pt))
+
+    // Data bus
+    #mf-at(130pt, 69pt, mf-node(24pt, 16pt, [64 B], neutral: true, font-size: 6.4pt))
+    #mf-at(154pt, 69pt, mf-node(24pt, 16pt, [64 B], neutral: true, font-size: 6.4pt))
+    #mf-at(178pt, 69pt, rect(width: 216pt, height: 16pt, fill: mf-bg-white, stroke: (paint: mf-accent, thickness: 0.45pt, dash: (2pt, 2pt)), align(center + horizon, text(size: 6.6pt, style: "italic", fill: mf-accent)[data bus idle ~42 ns if no other bank serves])))
+    #mf-at(394pt, 69pt, mf-node(28pt, 16pt, [64 B], neutral: true, font-size: 6.4pt))
+
+    // Bottom duration markers
+    #mf-ortho(58pt, 94pt, 130pt, 94pt, arrow: "both")
+    #mf-at(58pt, 98pt, box(width: 72pt, align(center, text(size: 6.5pt)[tCL ≈ 14 ns])))
+    #mf-ortho(178pt, 94pt, 250pt, 94pt, arrow: "both", accent: true)
+    #mf-at(178pt, 98pt, box(width: 72pt, align(center, text(size: 6.5pt, weight: "bold", fill: mf-accent)[tRP ≈ 14 ns])))
+    #mf-ortho(250pt, 94pt, 322pt, 94pt, arrow: "both", accent: true)
+    #mf-at(250pt, 98pt, box(width: 72pt, align(center, text(size: 6.5pt, weight: "bold", fill: mf-accent)[tRCD ≈ 14 ns])))
+    #mf-ortho(322pt, 94pt, 394pt, 94pt, arrow: "both")
+    #mf-at(322pt, 98pt, box(width: 72pt, align(center, text(size: 6.5pt)[tCL ≈ 14 ns])))
+  ],
+  kind: image,
+  scope: "parent",
+  placement: top,
+  caption: [Reference DRAM command timeline showing back-to-back row hits across bank groups followed by a 42 ns row conflict in one bank (burst widths not to scale).],
+) <fig-dram-timing>
+
+Even when rows stay open, back-to-back reads inside one bank group face an internal column-to-column limit. In DDR5, successive reads targeting _different_ bank groups can issue every `tCCD_S = 8` clock cycles: 2.86 ns on DDR5-5600 (2,800 MHz clock) or 2.5 ns on DDR5-6400 (3,200 MHz clock), sustaining #box[22.4 GB/s] and #box[25.6 GB/s] per 32-bit sub-channel (and twice that across both sub-channels of a module) @micron-ddr5-core. Reads targeting the _same_ bank group, even different banks within that group, must wait `tCCD_L = max(8 clocks, 5 ns)`, which equals 14 clocks on DDR5-5600 and 16 clocks on DDR5-6400. Issuing 64 bytes every 5 ns caps a single bank group at #box[12.8 GB/s] regardless of whether the module is rated 5,600 or 6,400 million transfers per second.
+
+Memory controllers avoid trapping sequential streams inside one bank group by hashing physical address bits across channels, sub-channels, bank groups, and banks, turning contiguous array scans into parallel bursts across dozens of open banks @bakhvalov-2024 @intel-opt. The number printed on a DDR5 module is therefore an interleaved read-only burst ceiling that only well-distributed traffic with open rows can reach; real workloads also pay for write-to-read bus turnarounds, row conflicts, and refresh. Plan from measured sustained bandwidth, treat the printed rate as an upper ceiling, and spend software effort on contiguous access while leaving bank-group selection to the controller's address hash.
+
+Note also how our 75 ns reference load latency connects to DRAM's 14 ns and 42 ns timings. A full load from a CPU core first misses L1, L2, and L3, queues in the memory controller, traverses the package and circuit board in both directions, and returns to the core. If cache misses, queuing, and interconnect transit add 33 ns in our model, a DRAM row hit completes in 47 ns and a row conflict completes in 75 ns.
+
+== Refresh, sub-channels, and error correction <sec-refresh-ecc>
+
+An all-bank refresh blocks a 16 Gb DDR5 rank for 295 ns, yet a latency spike visible in an application trace often lasts 40 µs, more than 135 times longer. Blaming DRAM refresh for microsecond-scale latency spikes mistakes a sub-microsecond hardware pause for an operating-system stall.
+
+Because DRAM capacitors leak, DDR5 cells require periodic refresh within a 32 ms window at normal operating temperatures (0 to 85°C), halving to 16 ms above 85°C @micron-ddr5-core @jesd79-5. Rather than freezing memory for milliseconds at once, the controller issues short refresh commands at regular intervals. All-bank refresh (`REFab`) fires every 3.9 µs on average and blocks all 32 banks of a 16 Gb rank for `tRFC1 = 295 ns`, occupying about 7.6 percent of rank time (`410 ns`, or 10.5 percent, on 24 Gb and 32 Gb dies). Fine-granularity same-bank refresh (`REFsb`) fires more frequently (every 487.5 ns at normal temperature), yet blocks only one bank per group (8 of 32 banks) for `tRFCsb = 130 ns` (190 ns on 24/32 Gb dies), leaving the remaining 24 banks free to serve loads (@tab-refresh).#footnote[Repeatedly activating one row hundreds of thousands of times between refreshes can disturb charge in adjacent rows, a failure mode called _Rowhammer_ that modern DDR5 devices mitigate with refresh-management tracking.]
+
+#figure(
+  {
+    set text(size: 8.4pt)
+    set par(justify: false, leading: 0.42em)
+    table(
+      columns: (auto, auto, auto, auto),
+      align: (left, right, right, right),
+      stroke: none,
+      inset: (x: 3.5pt, y: 3pt),
+      table.hline(stroke: 0.6pt + mf-stroke),
+      table.header([Mode (16 Gb `x8`)], [Interval], [Blocked], [Banks]),
+      table.hline(stroke: 0.4pt + mf-stroke),
+      [`REFab`, 0–85°C], [3.9 µs], [295 ns], [32 / 32],
+      [`REFab`, >85–95°C], [1.95 µs], [295 ns], [32 / 32],
+      [`REFsb`, 0–85°C], [487.5 ns], [130 ns], [8 / 32],
+      [`REFsb`, >85–95°C], [243.75 ns], [130 ns], [8 / 32],
+      table.hline(stroke: 0.6pt + mf-stroke),
+    )
+  },
+  kind: table,
+  caption: [Published DDR5 refresh parameters for a 16 Gb `x8` device @micron-ddr5-core. On 24 Gb and 32 Gb dies, `tRFC1` increases to 410 ns and `tRFCsb` to 190 ns.],
+) <tab-refresh>
+
+Although controllers can postpone and group several refreshes, a single refresh pauses memory for well under a microsecond and is a real bandwidth tax rather than a plausible cause of multi-microsecond tail spikes. When an application trace shows 20 to 100 µs stalls, check page faults, kernel memory reclaim, and thread scheduling before blaming DRAM refresh.
+
+Splitting each DDR5 module into two independent 32-bit sub-channels solves a granularity mismatch as well as improving concurrency. On an older 64-bit channel, doubling the burst length to 16 transfers to sustain high transfer rates would move 128 bytes per read, fetching twice as much data as a 64-byte cache line. Two 32-bit sub-channels let each 16-beat burst deliver one exact 64-byte line while allowing one module to serve two independent requests concurrently.
+
+Stored bits also flip occasionally from radiation or weak cells, so DRAM designs use error-correcting codes (ECC) to detect and repair corrupted words. Every DDR5 chip includes _on-die ECC_, adding 8 internal parity bits for every 128 data bits inside the silicon array @micron-ddr5-core. If every DDR5 chip already repairs bit flips internally, why do servers still buy ECC modules? On-die ECC protects the manufacturer's die yield rather than the complete data path. On an ordinary read, the chip repairs a single flipped bit internally before driving the pins, leaving the memory bus, connector, and controller completely uncovered, and it sends no per-read error signal back to the CPU or operating system (separate Error Check and Scrub commands can tally thresholded internal errors in mode registers, but ordinary reads stay silent).
+
+End-to-end protection requires _side-band ECC_ modules paired with a controller and platform that check and report errors. Side-band ECC widens each 32-bit sub-channel with extra check wires (such as 36- or 40-bit sub-channels @amd-ppr) so the processor's memory controller verifies every transfer arriving over the board, corrects single-bit errors or wider chip faults depending on the controller's code, halts on uncorrectable corruption, and reports error counts to the operating system (such as Linux Error Detection and Correction). If silent corruption would cost you money or corrupt durable state, buy side-band ECC modules on a platform that logs their errors; consumer DDR5 marketing that mentions only on-die ECC does not provide end-to-end protection.
+
+Main-memory physics leaves software only a narrow set of levers: touch contiguous addresses so rows stay open and full 64-byte lines do useful work, and expose independent requests so the controller can overlap bursts across banks and sub-channels. Even when software gets every one of those right, a DRAM row hit still takes roughly 47 ns, nearly 190 cycles on a 4 GHz core. Processors avoid paying that trip on every load by keeping recently used cache lines in on-chip SRAM, the subject of @sec-cache-hierarchy.

@@ -640,7 +640,7 @@ class StateTest(unittest.TestCase):
         body = syllabus["page_model"]["body_type"]
         figure = check_figure.Figure("a", 1, "#figure(rect())", False, "schematic")
         wrapper = check_figure.wrap(figure, "", "/x.typ")
-        self.assertEqual(syllabus["gate"], "gate_1_approved")
+        self.assertEqual(syllabus["gate"], "gate_2_approved")
         self.assertEqual((body["size_pt"], body["leading_em"]), (10.2, 0.56))
         self.assertIn(f"size: {body['size_pt']}pt", wrapper)
         self.assertIn(f"leading: {body['leading_em']}em", wrapper)

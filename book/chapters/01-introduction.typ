@@ -1,175 +1,115 @@
-#import "../template.typ": (
-  ink-muted, mp-cpu, mp-cache, mp-ctrl, mp-ctrl-dark,
-  mp-block, mp-harrow, mp-varrow,
-)
+#import "../memfig.typ": *
 
 = Introduction
 
-High-level code treats memory as a flat array of bytes: ask for an address, get back a value, and move on to the next step. Early computers worked much like that, because reading from memory took roughly as long as doing arithmetic.
+Programming languages present main memory as a uniform array of bytes: supply an address, read back a value, and advance to the next instruction. Early computers matched that abstraction closely because fetching a word from memory took roughly as long as an arithmetic operation.
 
-Modern machines no longer work that way. Processors have gained faster clocks, wider arithmetic units, and dozens of cores, while the time required to fetch a single piece of data from main memory has barely changed. Hardware designers spend a large part of every chip hiding that gap with small on-chip caches and parallel memory paths, so small programs rarely notice it. Once a program works on large data sets, follows pointers across memory, or shares data across cores, the hiding stops working and waiting for memory dominates run time.
+Modern hardware breaks that symmetry. Processor execution width, clock speed, and core count have scaled far faster than the time required to pull one word out of main memory, so waiting on memory dominates run time whenever a program outgrows its on-chip caches, chases pointers across large structures, or shares writable data across cores.
 
-== Why memory became the bottleneck
+== Why memory became the bottleneck <sec-memory-bottleneck>
 
-Main memory is built from dynamic random-access memory (DRAM). Fetching one value from DRAM takes roughly 50 to 100 ns on commodity hardware; this paper uses 75 ns as its working figure, paired with a core running at 4 GHz. At that clock rate, 75 ns is 300 processor cycles. A core that can start four instructions per cycle lets up to 1,200 instruction slots pass during one uncached read.
+A single load that misses every on-chip cache and reaches main memory costs a 4 GHz core 300 processor cycles at our reference latency of 75 ns. On a core able to start four instructions per cycle, up to 1,200 instruction issue slots pass before that one value returns.
 
-If the core has independent work ready, it can execute other instructions while the read is in flight. If the next step depends on the value being fetched, such as following a pointer to the next element of a list, the core stalls until the data returns. Consider a loop that spends 50 ns computing and 75 ns waiting on memory for each item, or 125 ns in total. Doubling the speed of its arithmetic trims the total to 100 ns, so a processor twice as fast finishes only 20 percent sooner. This imbalance is called the _memory wall_.
+Main memory is built from dynamic random-access memory (DRAM), whose access latency has improved far more slowly than processor throughput or memory capacity. Over a multi-decade span of commodity double data rate (DDR) generations, chip capacity grew roughly 64 times and transfer rates grew roughly 16 times, while basic row activation and precharge timing barely moved: DDR3-1600J specified 12.5 ns where DDR4-2133P specified 14.06 ns @chang-dram-2016. Meanwhile, processors added wider vector pipelines and dozens of cores that all draw from the same off-chip channels @drepper-2007.
 
-Storage is slower still, yet software can hide most of its delay. A random read from a flash drive attached through Non-Volatile Memory Express (NVMe) takes tens of microseconds. Even an optimistic 10 µs is 40,000 cycles, which gives the operating system time to run another thread while the drive works. The system also keeps copies of recently used file blocks in main memory, called the _page cache_, and a read that finds its block there never waits for the drive.
+Whether those 1,200 issue slots sit idle depends on data dependencies. When later instructions do not depend on the missing value, an out-of-order core can execute independent work and start additional loads while the first load is in flight. When the next instruction needs the returned word to compute the next address, such as walking a linked list or probing a binary tree, the pipeline drains and stalls until DRAM responds. In our timing model, suppose a loop spends 50 ns on arithmetic and 75 ns waiting on memory per element, or 125 ns in total. Doubling arithmetic speed cuts that model total to 100 ns, so doubling compute throughput trims run time by only 20 percent.
 
-A 75 ns load is too short for that approach. Handling it in the kernel would usually take longer than the load itself, so the hardware has to do the work. Small caches on the processor chip keep copies of recently used data, and a load that finds its data there avoids DRAM. Several memory channels, each a separate path to its own DRAM chips, carry data at the same time. Direct memory access (DMA) lets drives and network cards read and write main memory while the cores do other work.
+Flash storage attached through Non-Volatile Memory Express (NVMe) is orders of magnitude slower, taking tens to a hundred microseconds per random read. Even a 10 µs read spans 40,000 cycles at 4 GHz, long enough for the operating system to suspend the waiting thread and schedule another, while keeping recently read file blocks in a main-memory page cache. A 75 ns DRAM read is far too brief for kernel intervention because saving and restoring thread state would cost more than the memory wait itself.
 
-Of these, only the caches shorten the wait for an individual load. Extra channels and DMA raise the amount of data the machine can move per second.
+Hardware therefore hides DRAM latency on its own. Small on-chip caches built from static random-access memory (SRAM) hold copies of recently accessed lines a few cycles from the execution units. Multiple memory channels widen aggregate transfer rates, and direct memory access (DMA) lets network cards and drives transfer data into DRAM without occupying CPU cores.
 
-== Capacity, bandwidth, and latency
+Building all of main memory out of SRAM would remove the hierarchy altogether, but each SRAM bit spends six transistors against one transistor and one capacitor in DRAM (@sec-sram-dram). Putting tens of gigabytes of six-transistor cells on a processor die or memory module would multiply chip area, standby leakage, and cost beyond what general-purpose machines can afford. Caches instead give fast access to programs that reuse a small working set or walk memory sequentially, while offering little relief to programs whose hot working set exceeds cache capacity or follows unpredictable pointers across gigabytes of DRAM.
 
-The fastest on-chip caches answer in a few processor cycles, but a main memory built the same way would cost far too much. Every memory design trades three quantities against one another. _Capacity_ is the number of bytes that fit in a given chip area and budget. _Latency_ is the time from issuing a request until its first byte arrives. _Bandwidth_ is the number of bytes delivered per second once data is flowing.
+== Capacity, bandwidth, and latency <sec-three-quantities>
 
-Caches are made of static random-access memory (SRAM), which spends six transistors on each bit. DRAM spends one transistor and one tiny capacitor. The smaller cell makes tens or hundreds of GiB of DRAM affordable, while a processor carries tens to a few hundred MiB of SRAM.#footnote[Memory and cache capacities in this paper use powers of two: $1 "MiB" = 2^20$ bytes and $1 "GiB" = 2^30$ bytes. Transfer rates and storage sizes use powers of ten: $1 "GB" = 10^9$ bytes.] DRAM is also slower to read, and its contents have to cross the circuit board to reach the processor.
+Reading 64 MiB from main memory takes 1.12 ms in our reference model when streamed sequentially, yet the exact same 64 MiB takes 78.6 ms when each load supplies the address of the next. Every memory subsystem trades three distinct quantities against one another, and diagnosing a slow program starts with identifying which one sets the ceiling @bakhvalov-2024.
 
-Machines therefore combine the two in a _memory hierarchy_. Closest to the arithmetic are the core's registers, followed by SRAM caches numbered L1, L2, and L3 by distance from the core, then DRAM, then flash storage. Each level holds more than the one before it and takes longer to answer.
+_Capacity_ is the volume of data a level can hold within its silicon area and cost budget. _Latency_ is the elapsed time from issuing a memory request until the data arrives at the consumer. _Bandwidth_ is the rate at which bytes move per second once transfers are underway. On-chip registers and L1, L2, and L3 SRAM caches sit closest to the core with small capacities and low latency; off-chip DRAM holds gigabytes at tens of nanoseconds; NVMe flash holds terabytes at tens of microseconds.
 
-Bandwidth is easier to add than latency is to remove. Widening a road from two lanes to sixteen lets eight times as many trucks arrive each hour, but one car on an empty road still needs its thirty minutes. Adding memory channels works the same way. The machine moves more bytes per second, and an isolated load still takes 75 ns.
+Adding parallel channels raises bandwidth far more easily than physics allows shrinking latency. Widening a memory bus from two channels to twelve multiplies the bytes delivered per second by six, yet a lone uncached load still has to cross the controller, pins, and DRAM sensing circuits before returning. On an Intel Core i7-1260P with dual-channel DDR4-2400, idle pointer-chase latency measured 12.5 ns inside a 10 MiB cache-resident buffer and climbed to 90 ns at 500 MB in DRAM @bakhvalov-2024.
 
-A loop's running time depends heavily on which of the two limits it. Suppose a program reads $2^20$ blocks of 64 bytes, or 64 MiB in total. A 64-byte block is called a _cache line_, and it is the unit in which data moves between DRAM and the caches. Assume that each load from DRAM takes 75 ns and that the memory can sustain 60 GB/s.
+To see the gap between latency and bandwidth on identical data, consider reading $2^20$ distinct 64-byte cache lines, or 64 MiB in total, on our reference CPU (75 ns DRAM latency, #box[60 GB/s] sustained bandwidth). Capacities and buffer sizes in this book use binary units ($1 "MiB" = 2^20$ bytes, $1 "GiB" = 2^30$ bytes), whereas transfer rates and device specifications use decimal units ($1 "MB" = 10^6$ bytes, $1 "GB" = 10^9$ bytes). Converting 64 MiB gives 67,108,864 bytes, or 67.1 MB.
 
-First, let the blocks be nodes of a linked list scattered through memory, each holding the address of the next. The core cannot request node $k + 1$ until node $k$ arrives, so the waits add up:
+First, arrange the $2^20$ lines as a randomized pointer chain so load $k + 1$ cannot issue until load $k$ completes. Only one 64-byte request is ever in flight, so the waits add end to end:
 
-$ T_"chase" = 2^20 times 75 "ns" approx 78.6 "ms" $
+$ T_"chase" = 2^20 times 75 "ns" = 78.6 "ms" $
 
-This loop receives about 0.85 GB/s, less than 2 percent of what the memory could deliver. Now put the same 64 MiB in one contiguous array. The hardware can predict the coming addresses and keep dozens of requests in flight, so bandwidth sets the time:
+Dividing 64 bytes by 75 ns yields #box[0.85 GB/s], barely 1.4 percent of the memory system's sustained #box[60 GB/s]. Now lay the same 64 MiB contiguously in an array so the core and hardware prefetcher keep many independent reads active at once. Sustained bandwidth governs the duration:
 
-$ T_"stream" = (64 "MiB") / (60 "GB/s") approx 1.12 "ms" $
+$ T_"stream" = (67.1 "MB") / (60 "GB/s") = 1.12 "ms" $
 
-The array finishes about 70 times sooner. Both loops read the same number of bytes from the same DRAM, and each load has the same latency. They differ in how many requests overlap.
+The contiguous array finishes 70 times faster even though both loops read the exact same 64 MiB from the exact same DRAM at 75 ns per load. Little's Law ($L = lambda W$) explains the gap @little-1961. In steady state, sustaining #box[60 GB/s] across a 75 ns round trip requires #box[60 GB/s] $times$ 75 ns = 4,500 bytes, or roughly 70 cache lines of 64 bytes in flight simultaneously. Higher memory bandwidth therefore speeds up only loops that expose enough independent requests to keep that queue full; a serialized pointer chase gains almost nothing from wider channels (@sec-littles-law).
 
-The 60 GB/s here is a sustained rate. Data sheets advertise a higher peak, and this paper assumes that a streaming loop reaches 65 to 85 percent of it.
+Three tests separate those limits. If run time jumps abruptly as the working set crosses a cache or memory size boundary, capacity is the bottleneck. If launching more independent request streams raises throughput while total memory traffic sits far below the channel ceiling, latency dominates. If adding still more parallel streams leaves aggregate transfer rate flat and only stretches per-request wait time, the memory channels are saturated (@sec-is-it-memory).
 
-== Memory across today's machines
+== Three machines, and how to read their numbers <sec-three-machines>
 
-This paper refers to three machine layouts. They differ in where the DRAM sits and what a request crosses to reach it, which determines when data must be copied and which loads take a longer path.
-
-=== Multi-core CPUs and NUMA
-
-Figure 1.1 shows a server whose cores are divided into two groups. Each core has private L1 and L2 caches, and the cores in a group share an L3 cache. Each group also has its own DRAM, here fifth-generation double data rate memory (DDR5), and its own memory controller, the circuit that turns loads and stores into DRAM commands. A desktop processor usually has one such group and two memory channels. A server socket has eight to twelve channels.
+Memory hardware in 2026 clusters around three physical layouts (@fig-three-machines), differing in where DRAM sits and which interconnect sits between a compute engine and its bytes.
 
 #figure(
-  align(center)[
-    #box(width: 222pt, height: 112pt)[
-      // Node 0: cores and caches above their memory controller
-      #place(top + left, dx: 42pt, dy: 4pt, mp-block(62pt, 24pt, mp-cpu, [CPU Node 0], sub: [Cores · L1/L2/L3], font-size: 7.4pt))
-      #place(top + left, dx: 42pt, dy: 31pt, mp-block(62pt, 15pt, mp-ctrl, [Memory Ctrl], font-size: 7.2pt))
-      // Node 1
-      #place(top + left, dx: 124pt, dy: 4pt, mp-block(62pt, 24pt, mp-cpu, [CPU Node 1], sub: [Cores · L1/L2/L3], font-size: 7.4pt))
-      #place(top + left, dx: 124pt, dy: 31pt, mp-block(62pt, 15pt, mp-ctrl, [Memory Ctrl], font-size: 7.2pt))
+  mf-canvas(504pt, 152pt)[
+    // Panel dividers
+    #place(top + left, line(start: (168pt, 4pt), end: (168pt, 148pt), stroke: (paint: mf-grid, thickness: 0.5pt, dash: (2pt, 2pt))))
+    #place(top + left, line(start: (336pt, 4pt), end: (336pt, 148pt), stroke: (paint: mf-grid, thickness: 0.5pt, dash: (2pt, 2pt))))
 
-      // Link between nodes
-      #mp-harrow(104pt, 16pt, 124pt, both: true)
+    // === Panel (a): Two-Socket NUMA Server (x = 0..162) ===
+    #mf-at(0pt, 2pt, box(width: 162pt, align(center, text(size: 7.8pt, weight: "bold")[(a) Two-socket NUMA server])))
+    #mf-at(4pt, 18pt, mf-node(62pt, 26pt, [Socket 0], sub: [Cores · L1/L2/L3], font-size: 7.4pt))
+    #mf-at(96pt, 18pt, mf-node(62pt, 26pt, [Socket 1], sub: [Cores · L1/L2/L3], font-size: 7.4pt))
+    #mf-ortho(66pt, 31pt, 96pt, 31pt, arrow: "both", accent: true)
+    #mf-at(66pt, 15pt, box(width: 30pt, align(center, text(size: 6.2pt, weight: "bold", fill: mf-accent)[200 GB/s])))
+    #mf-at(4pt, 60pt, mf-node(62pt, 22pt, [Local DDR5], sub: [460.8 GB/s], neutral: true, font-size: 7.2pt))
+    #mf-at(96pt, 60pt, mf-node(62pt, 22pt, [Local DDR5], sub: [460.8 GB/s], neutral: true, font-size: 7.2pt))
+    #mf-ortho(35pt, 44pt, 35pt, 60pt, arrow: "both")
+    #mf-ortho(127pt, 44pt, 127pt, 60pt, arrow: "both")
+    #mf-at(20pt, 98pt, mf-node(122pt, 22pt, [PCIe I/O (NVMe · Network)], sub: [DMA into local/remote RAM], font-size: 7pt))
+    #mf-ortho(35pt, 82pt, 35pt, 98pt, arrow: "both")
+    #mf-ortho(127pt, 82pt, 127pt, 98pt, arrow: "both")
+    #mf-at(0pt, 126pt, box(width: 162pt, align(center, text(size: 6.5pt, fill: mf-muted)[Narrowest path: inter-socket link])))
 
-      // DRAM attached to each node
-      #mp-harrow(29pt, 38.5pt, 42pt, both: true)
-      #place(top + left, dx: 0pt, dy: 33pt, text(font: "Libertinus Serif", size: 8.2pt, weight: "bold")[DDR5])
-      #mp-harrow(186pt, 38.5pt, 199pt, both: true)
-      #place(top + left, dx: 201pt, dy: 33pt, text(font: "Libertinus Serif", size: 8.2pt, weight: "bold")[DDR5])
+    // === Panel (b): Unified-Memory Laptop (x = 174..330) ===
+    #mf-at(174pt, 2pt, box(width: 156pt, align(center, text(size: 7.8pt, weight: "bold")[(b) Unified-memory laptop])))
+    #mf-at(178pt, 18pt, mf-node(46pt, 24pt, [CPU], sub: [L1 · L2], font-size: 7.4pt))
+    #mf-at(229pt, 18pt, mf-node(46pt, 24pt, [GPU], sub: [SRAM], font-size: 7.4pt))
+    #mf-at(280pt, 18pt, mf-node(46pt, 24pt, [Neural], sub: [SRAM], font-size: 7.4pt))
+    #mf-at(178pt, 58pt, mf-node(148pt, 20pt, [Shared Fabric & Cache], neutral: true, font-size: 7.2pt))
+    #mf-ortho(201pt, 42pt, 201pt, 58pt, arrow: "both")
+    #mf-ortho(252pt, 42pt, 252pt, 58pt, arrow: "both")
+    #mf-ortho(303pt, 42pt, 303pt, 58pt, arrow: "both")
+    #mf-ortho(252pt, 78pt, 252pt, 96pt, arrow: "both", accent: true)
+    #mf-at(178pt, 96pt, mf-node(148pt, 24pt, [Shared LPDDR5 Pool], sub: [150 GB/s (Host A published)], accent: true, font-size: 7.2pt))
+    #mf-at(174pt, 126pt, box(width: 156pt, align(center, text(size: 6.5pt, fill: mf-muted)[No host copy; shared bandwidth])))
 
-      // Device links below both nodes
-      #mp-varrow(73pt, 46pt, 66pt, both: true)
-      #mp-varrow(155pt, 46pt, 66pt, both: true)
-      #place(top + left, dx: 56pt, dy: 66pt, mp-block(116pt, 22pt, mp-cache, [PCIe Device Links], sub: [Direct memory access (DMA)], font-size: 7.3pt))
-
-      // Drives and network cards
-      #mp-harrow(41pt, 77pt, 56pt, both: true)
-      #place(top + left, dx: 15pt, dy: 71.5pt, text(font: "Libertinus Serif", size: 8pt, weight: "bold")[NVMe])
-      #mp-harrow(172pt, 77pt, 187pt, both: true)
-      #place(top + left, dx: 190pt, dy: 71.5pt, text(font: "Libertinus Serif", size: 8pt, weight: "bold")[Network])
-
-      #place(top + left, dx: 31pt, dy: 97pt, box(width: 166pt, align(center, text(font: "Libertinus Serif", size: 7.3pt, style: "italic", fill: ink-muted)[NUMA: remote DRAM is reached over the node link])))
-    ]
+    // === Panel (c): Discrete GPU Server (x = 342..504) ===
+    #mf-at(342pt, 2pt, box(width: 162pt, align(center, text(size: 7.8pt, weight: "bold")[(c) Discrete GPU])))
+    #mf-at(346pt, 52pt, mf-node(48pt, 26pt, [Host CPU], sub: [L1 · L2 · L3], font-size: 7.1pt))
+    #mf-at(346pt, 94pt, mf-node(48pt, 24pt, [Host RAM], sub: [DDR5], neutral: true, font-size: 7.1pt))
+    #mf-ortho(370pt, 78pt, 370pt, 94pt, arrow: "both")
+    #mf-ortho(394pt, 66pt, 434pt, 66pt, arrow: "both", accent: true)
+    #mf-at(394pt, 45pt, box(width: 40pt, align(center)[
+      #text(size: 6.3pt, weight: "bold", fill: mf-accent)[PCIe 5.0]
+      #linebreak()
+      #text(size: 6.2pt, fill: mf-accent)[64 GB/s]
+    ]))
+    #mf-at(434pt, 18pt, mf-node(66pt, 24pt, [GPU Cores], sub: [Regs · SRAM], font-size: 7.2pt))
+    #mf-at(434pt, 56pt, mf-node(66pt, 20pt, [GPU L2], neutral: true, font-size: 7.2pt))
+    #mf-at(434pt, 94pt, mf-node(66pt, 24pt, [HBM Stacks], sub: [3 TB/s model], font-size: 7.2pt))
+    #mf-ortho(467pt, 42pt, 467pt, 56pt, arrow: "both")
+    #mf-ortho(467pt, 76pt, 467pt, 94pt, arrow: "both")
+    #mf-at(342pt, 126pt, box(width: 162pt, align(center, text(size: 6.5pt, fill: mf-muted)[Narrowest path: host-to-GPU link])))
   ],
   kind: image,
-  caption: [Two-node server with DRAM attached to each node.],
-) <fig-cpu-numa>
+  scope: "parent",
+  placement: top,
+  caption: [Three 2026 memory topologies, with the narrowest bottleneck link accented in each: (a) inter-socket link in a two-socket NUMA server, (b) shared LPDDR5 pool in a unified-memory laptop, and (c) PCIe host link feeding a discrete GPU.],
+) <fig-three-machines>
 
-Any core can load from any of this DRAM. When a core in node 0 reads DRAM attached to node 1, the request crosses the link between the nodes, which adds latency and uses the link's limited bandwidth. This arrangement is called _Non-Uniform Memory Access_ (NUMA), and each group of cores with its nearby DRAM is a _NUMA node_. A thread that moves from one node to the other can slow down with no change to its code or data.
+In a multi-socket server, each processor socket owns its own DDR5 memory controllers and local DRAM, while a coherent link connects the sockets @intel-opt. Any core can address all memory, yet a load crossing the inter-socket link incurs higher latency and contends on a narrower path (200 GB/s each way against 460.8 GB/s per local socket in our server model), an arrangement called Non-Uniform Memory Access (NUMA). A unified-memory laptop places CPU cores, GPU cores, and a neural accelerator behind one shared pool of soldered low-power DRAM (LPDDR5): passing a buffer between CPU and GPU requires zero copying, yet heavy traffic from one engine steals bandwidth from the other. A discrete GPU attaches its own High Bandwidth Memory (HBM) stacks delivering terabytes per second directly beside the compute units, separated from host DRAM by a much narrower Peripheral Component Interconnect Express (PCIe) link @nvidia-cuda. Copying a 16 GiB array (17.18 GB) across a #box[64 GB/s] host link takes 0.27 s in our model, whereas reading that array once at #box[3 TB/s] in HBM takes 5.7 ms, so moving data onto the card pays off only when the GPU reuses those bytes dozens of times.
 
-Drives and network cards attach through Peripheral Component Interconnect Express (PCIe) and use DMA to move data to and from the same DRAM.
+To keep reasoning reproducible without pretending one benchmark represents every computer, every quantitative claim in this book is labeled as one of three kinds:
 
-=== Unified-memory systems
+- _Model arithmetic_ uses fixed reference machines so calculations stay transparent across chapters: a 4 GHz CPU core with 64-byte cache lines, 75 ns DRAM latency, and #box[60 GB/s] sustained bandwidth; a two-socket server with #box[460.8 GB/s] per socket and #box[200 GB/s] inter-socket links; an NVMe drive at 900,000 reads/s and 100 µs; and a discrete GPU with 100 compute units sharing #box[3 TB/s] of HBM behind a #box[64 GB/s] host link.
+- _Measured on Host A_ reports live, reproducible CSV measurements from our Apple M3 Pro testbed (ARM64, macOS, 5 performance cores, 6 efficiency cores, 18 GiB LPDDR5 at a published #box[150 GB/s], 16 KiB base pages), using portable C11 harnesses detailed in @app-testbeds.
+- _Published with a citation_ quotes measurements or architectural parameters directly from hardware manuals, standards, or peer-reviewed studies, used throughout for x86-64 microarchitectures, Linux kernel subsystems, discrete GPUs, NUMA servers, Compute Express Link (CXL) expanders, and hardware memory security.
 
-Phones, tablets, and many laptops put CPU cores, GPU cores, and a neural accelerator on one chip, behind a shared cache and a single pool of DRAM (Figure 1.2). The DRAM is usually a low-power type soldered close to the processor.
-
-#figure(
-  align(center)[
-    #box(width: 218pt, height: 112pt)[
-      // Compute engines on one chip
-      #place(top + left, dx: 22pt, dy: 4pt, mp-block(52pt, 22pt, mp-cpu, [CPU Cores], sub: [L1 · L2], font-size: 7.3pt))
-      #place(top + left, dx: 83pt, dy: 4pt, mp-block(52pt, 22pt, mp-cpu, [GPU Cores], sub: [SRAM], font-size: 7.3pt))
-      #place(top + left, dx: 144pt, dy: 4pt, mp-block(52pt, 22pt, mp-cpu, [Neural], sub: [SRAM], font-size: 7.3pt))
-
-      // Every engine reaches memory through the same cache
-      #mp-varrow(48pt, 26pt, 39pt, both: true)
-      #mp-varrow(109pt, 26pt, 39pt, both: true)
-      #mp-varrow(170pt, 26pt, 39pt, both: true)
-      #place(top + left, dx: 22pt, dy: 39pt, mp-block(174pt, 18pt, mp-cache, [Shared Cache], font-size: 7.6pt))
-
-      // Memory controllers
-      #mp-varrow(109pt, 57pt, 69pt, both: true)
-      #place(top + left, dx: 22pt, dy: 69pt, mp-block(174pt, 16pt, mp-ctrl-dark, [Memory Controllers], text-color: white, font-size: 7.3pt))
-
-      // Soldered DRAM packages forming one pool
-      #mp-varrow(58pt, 85pt, 98pt, both: true)
-      #mp-varrow(160pt, 85pt, 98pt, both: true)
-      #place(top + left, dx: 14pt, dy: 100pt, box(width: 88pt, align(center, text(font: "Libertinus Serif", size: 7.8pt, weight: "bold")[Low-Power DRAM])))
-      #place(top + left, dx: 116pt, dy: 100pt, box(width: 88pt, align(center, text(font: "Libertinus Serif", size: 7.8pt, weight: "bold")[Low-Power DRAM])))
-    ]
-  ],
-  kind: image,
-  caption: [Unified-memory chip with one pool of DRAM.],
-) <fig-soc-uma>
-
-A CPU thread can fill a buffer in this pool and hand the GPU its address, with no copy in between. The CPU and GPU also share the pool's bandwidth, so heavy use by one slows the other. Capacity is usually fixed when the machine is built. A workload that outgrows it has to shrink its data, process it in pieces, or move to a larger machine.
-
-=== Discrete GPUs and accelerators
-
-A discrete GPU has memory of its own (Figure 1.3). Data-center models usually use High Bandwidth Memory (HBM), stacks of DRAM placed beside the processor and joined to it by thousands of short wires. That connection carries terabytes per second, enough to feed a hundred or more compute blocks working in parallel.
-
-#figure(
-  align(center)[
-    #box(width: 222pt, height: 98pt)[
-      // Host CPU and its RAM
-      #place(top + left, dx: 10pt, dy: 38pt, mp-block(56pt, 26pt, mp-cpu, [Host CPU], sub: [Memory Ctrl], font-size: 7.4pt))
-      #mp-varrow(38pt, 64pt, 80pt, both: true)
-      #place(top + left, dx: 14pt, dy: 82pt, box(width: 48pt, align(center, text(font: "Libertinus Serif", size: 8.2pt, weight: "bold")[Host RAM])))
-
-      // Narrow link between host and accelerator
-      #mp-harrow(66pt, 51pt, 104pt, both: true)
-      #place(top + left, dx: 67pt, dy: 31pt, box(width: 36pt, align(center, text(font: "Libertinus Serif", size: 6.8pt, weight: "bold")[PCIe or])))
-      #place(top + left, dx: 67pt, dy: 39pt, box(width: 36pt, align(center, text(font: "Libertinus Serif", size: 6.8pt, weight: "bold")[Host Link])))
-
-      // Accelerator chip
-      #place(top + left, dx: 104pt, dy: 8pt, mp-block(70pt, 24pt, mp-cpu, [Compute Cores], sub: [Registers · SRAM], font-size: 7.2pt))
-      #mp-varrow(139pt, 32pt, 43pt, both: true)
-      #place(top + left, dx: 104pt, dy: 43pt, mp-block(70pt, 16pt, mp-cache, [Shared L2 Cache], font-size: 7.2pt))
-      #mp-varrow(139pt, 59pt, 70pt, both: true)
-      #place(top + left, dx: 104pt, dy: 70pt, mp-block(70pt, 15pt, mp-ctrl, [Memory Ctrl], font-size: 7.2pt))
-
-      // Stacked memory beside the accelerator
-      #mp-harrow(174pt, 77.5pt, 189pt, both: true)
-      #place(top + left, dx: 191pt, dy: 71.5pt, text(font: "Libertinus Serif", size: 8.3pt, weight: "bold")[HBM])
-    ]
-  ],
-  kind: image,
-  caption: [Discrete GPU with HBM and a link to the host.],
-) <fig-gpu-hbm>
-
-Data in the host's DRAM has to cross a much narrower link first. Suppose the GPU needs a 16 GB array, the PCIe link carries 64 GB/s, and HBM delivers 3 TB/s. The copy takes 0.25 s, while one pass over the array in HBM takes about 5 ms. The copy costs as much as 47 passes, so moving the work to the GPU pays off only when it saves more than that quarter of a second, usually by reusing the data many times. Some servers replace PCIe with a faster link that shortens the copy, although it remains several times slower than HBM.
-
-== Document structure and scope
-
-This paper is for people who write software and can read a little C. It assumes no background in hardware.
-
-The discussion starts with memory chips and the caches that hide their delay, then explains how the addresses a program uses are mapped to physical memory. It goes on to what changes when several cores share data, how the operating system manages memory and files, and how GPUs differ from CPUs. The longest part applies those ideas to data layout, loops, allocation, and concurrency. Readers who want the software techniques first can begin there (Section 8) and look up the hardware as they need it. The last part covers tools that measure where a running program waits.
-
-Operating-system details describe Linux. The hardware behaves the same under other systems, but their system calls, defaults, and tools differ.
-
-Numbers such as the 75 ns load and the 4 GHz core are assumptions chosen to keep the arithmetic easy to follow. Real machines vary, so measure yours before relying on a specific value.#footnote[The title follows David Goldberg's "What Every Computer Scientist Should Know About Floating-Point Arithmetic" and Ulrich Drepper's 2007 "What Every Programmer Should Know About Memory". This paper was written from scratch for 2026 hardware and Linux.]
+This monograph is written for programmers who read C and want a physical model of where memory time goes.#footnote[The title echoes David Goldberg's "What Every Computer Scientist Should Know About Floating-Point Arithmetic" and Ulrich Drepper's 2007 "What Every Programmer Should Know About Memory" @drepper-2007.] Operating-system interfaces describe Linux unless noted otherwise. Chapters 2 through 9 build the hardware and runtime stack from DRAM physics, CPU caches, virtual memory, instruction frontends, multicore coherence, OS storage boundaries, GPUs, and compiler aliasing; Chapter 10 turns those mechanisms into code transformations and four worked case studies; Chapter 11 maps symptoms to profilers; and Chapter 12 covers hardware memory tagging, confidential computing, and emerging memory tiers.

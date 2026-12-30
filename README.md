@@ -1,12 +1,12 @@
 # What Every Programmer Needs to Know About Memory (2026)
 
 **Author:** Karan Mannan  
-**Status:** Version 2.0 in progress (Gate 1 locked; Gate 2 Chapter 3 calibration slice ready for review)  
+**Status:** Version 2.0 Phase 3 in progress (Gate 1 & Gate 2 approved; Chapters 1–3 complete and stitched end-to-end)  
 **Licenses:** [`CC BY-SA 4.0`](LICENSE-TEXT) for prose and figures · [`MIT`](LICENSE-CODE) for code listings, benchmarks, scripts, and tooling
 
 This repository contains two deliverables built together:
 
-1. **An empirical 2026 systems monograph in Typst** (`book/`, `benchmarks/`, `artifacts/`), upgrading the frozen 35-page v1.0 draft into an ~88-page, 12-chapter + 2-appendix monograph backed by portable C11 microbenchmarks, CSV-driven plots (`book/memfig.typ`), primary-source BibTeX citations (`book/references.bib`), and live measurements from dual testbeds (Host A: Apple M3 Pro; Host B: Intel Core i7-14700K + RTX 5070 Ti).
+1. **An empirical 2026 systems monograph in Typst** (`book/`, `benchmarks/`, `artifacts/`), upgrading the frozen 35-page v1.0 draft into an ~88-page, 12-chapter + 2-appendix monograph backed by portable C11 microbenchmarks, CSV-driven plots (`book/memfig.typ`), primary-source BibTeX citations (`book/references.bib`), live measurements from Host A (Apple M3 Pro), and verified published primary-source studies for x86-64, Linux kernel subsystems, discrete GPUs, NUMA, CXL, and hardware memory security.
 2. **A reusable Multi-Agent Monograph & Textbook Engine** (`.agents/skills/`, `state/`, `tools/*.py`) with deterministic cadence/anti-slop linting, 300 DPI figure verification, cross-file state validation, and strict copyright / clean-room hygiene.
 
 ---
@@ -14,12 +14,13 @@ This repository contains two deliverables built together:
 ## Current Progress (3-Gate Rollout)
 
 - **Gate 1 (Locked at `dbcbdbb`):** Full 12-chapter + 2-appendix syllabus ([`state/syllabus_v2.json`](state/syllabus_v2.json), 56 leaves, 54,000-word ceiling), 34 approved practitioner stances ([`state/opinions.yaml`](state/opinions.yaml)), continuity spine ([`state/continuity_ledger.json`](state/continuity_ledger.json)), monochrome-plus-one-accent visual library ([`book/memfig.typ`](book/memfig.typ)), primary-source BibTeX ([`book/references.bib`](book/references.bib)), and automated gates ([`tools/slop_linter.py`](tools/slop_linter.py), [`tools/check_figure.py`](tools/check_figure.py), [`tools/test_gates.py`](tools/test_gates.py)).
-- **Gate 2 (Current — Chapter 3 Calibration Slice):**
-  - Rebuilt [`book/chapters/03-cpu-caches.typ`](book/chapters/03-cpu-caches.typ) (`5,932` words, 15 figures/plots/tables/listings, standalone 10-page preview via [`book/ch03-preview.typ`](book/ch03-preview.typ)).
-  - Built portable C11 cache benchmarks `b1`–`b4` ([`benchmarks/`](benchmarks/)) and collected Host A (Apple M3 Pro P-core) CSV datasets ([`artifacts/host_a/`](artifacts/host_a/)). Host A E-core AC-idle rerun and offline Host B native Linux runs (`benchmarks/run_host_b.sh`) remain honestly marked pending.
-  - Integrated verified CC0 1.0 explanations from Denis Bakhvalov's *Performance Analysis and Tuning on Modern CPUs* (2nd ed., 2024) and clean-room mechanism briefs from Sergey Slotin's *Algorithms for Modern Hardware*.
-  - Verified clean across `slop_linter.py --with-detect --strict-ungrounded --strict-style`, `check_figure.py` (15/15 PASS), and `test_gates.py` (18/18 OK).
-- **Gate 3 (Pending Gate 2 approval):** Rebuild Chapters 1–2, 4–12, and Appendices A–B into the unified v2.0 monograph in [`book/main.typ`](book/main.typ) (Chapters 1–2 and 4–9 currently remain at the frozen v1.0 baseline until Gate 2 opens).
+- **Gate 2 (Approved):** Chapter 3 calibration slice ([`book/chapters/03-cpu-caches.typ`](book/chapters/03-cpu-caches.typ), `5,921` words, 15 verified figures/plots/tables/listings) plus Host A (Apple M3 Pro) `b1`–`b4` CSV datasets ([`artifacts/host_a/`](artifacts/host_a/)). Host B (Windows + WSL2 only) retired as a required live testbed; `benchmarks/run_host_b.sh` remains shipped for native Linux readers.
+- **Phase 3 (In Progress — Full 12-Chapter Rollout):**
+  - **Completed & Stitched End-to-End ([`book/v2-preview.typ`](book/v2-preview.typ), 15 pages):**
+    - Chapter 1 — Introduction ([`book/chapters/01-introduction.typ`](book/chapters/01-introduction.typ), `1,680` words, 1 figure)
+    - Chapter 2 — Main Memory ([`book/chapters/02-main-memory.typ`](book/chapters/02-main-memory.typ), `1,838` words, 4 figures/tables)
+    - Chapter 3 — CPU Caches ([`book/chapters/03-cpu-caches.typ`](book/chapters/03-cpu-caches.typ), `5,921` words, 15 figures/plots/tables/listings)
+  - **In Progress:** Chapters 4–12 and Appendices A–B (rebuilt chapter-by-chapter into `book/v2-preview.typ`, then migrated into [`book/main.typ`](book/main.typ) for Gate 3).
 
 ---
 
@@ -30,12 +31,18 @@ With Typst (`0.13+`, installed on `PATH` or at `~/.local/bin/typst`) and Python 
 ```bash
 mkdir -p book/build
 
-# Compile the v2.0 Gate 2 Chapter 3 standalone preview PDF
-typst compile --root . book/ch03-preview.typ book/build/ch03-preview.pdf
+# Compile the cumulative v2.0 preview PDF (Chapters 1-3 stitched end-to-end)
+typst compile --root . book/v2-preview.typ book/build/v2-preview.pdf
 
 # Run prose, anti-slop, figure, and cross-file state gates
-python3 tools/slop_linter.py --with-detect --strict-ungrounded --strict-style book/chapters/03-cpu-caches.typ
-python3 tools/check_figure.py book/chapters/03-cpu-caches.typ
+python3 tools/slop_linter.py --with-detect --strict-ungrounded --strict-style \
+  book/chapters/01-introduction.typ \
+  book/chapters/02-main-memory.typ \
+  book/chapters/03-cpu-caches.typ
+python3 tools/check_figure.py \
+  book/chapters/01-introduction.typ \
+  book/chapters/02-main-memory.typ \
+  book/chapters/03-cpu-caches.typ
 python3 tools/test_gates.py
 ```
 
@@ -47,7 +54,7 @@ python3 tools/test_gates.py
 cd benchmarks
 make strict   # builds b1-b4 with strict C11 warnings
 ./run_host_a.sh   # Apple Silicon macOS runner
-./run_host_b.sh   # Native Linux x86-64 runner (Intel Core i7-14700K)
+./run_host_b.sh   # Portable native Linux x86-64 runner
 ```
 
 ---

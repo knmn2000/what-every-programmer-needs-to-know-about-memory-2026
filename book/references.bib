@@ -12,7 +12,8 @@
 % Processor and platform manuals
 % ---------------------------------------------------------------------------
 
-% UNVERIFIED: intel.com returned 403. The order number comes from search results only.
+% READ: 30 Dec 2026. Volume 3, Order 325384-093US (September 2026), Section 5.10 (paging-structure caches,
+% PCID, INVLPG, software TLB invalidation contract) verified directly.
 @manual{intel-sdm,
   title        = {{Intel 64 and IA-32 Architectures Software Developer's Manual, Volumes 1--4}},
   author       = {{Intel Corporation}},
@@ -21,7 +22,9 @@
   url          = {https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html},
 }
 
-% UNVERIFIED: intel.com returned 403. Confirm the order number and the current revision.
+% READ: 30 Dec 2026. Volume 1, Order 248966-050US (April 2024), Sections 10.1-10.3.1 (NUMA topology and
+% memory-controller locality), and Order 248966-051US (October 2026), Sections 2.1, 2.4, 3.4, Table 4-1,
+% and Appendix B (frontend decode/uop-cache, ITLB, streaming stores, prefetchers) inspected directly.
 @manual{intel-opt,
   title        = {{Intel 64 and IA-32 Architectures Optimization Reference Manual}},
   author       = {{Intel Corporation}},
@@ -38,16 +41,17 @@
   url          = {https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html},
 }
 
-% UNVERIFIED: the AMD portal returned an empty page. Confirm the revision.
+% READ: 30 Dec 2026. Pub. 24593 Rev. 3.46 (October 2026), INVLPGB/TLBSYNC and EFER passages verified directly.
 @manual{amd-apm2,
   title        = {{AMD64 Architecture Programmer's Manual, Volume 2: System Programming}},
   author       = {{Advanced Micro Devices}},
   organization = {Advanced Micro Devices},
   number       = {24593},
-  url          = {https://docs.amd.com/v/u/en-US/24593_3.43},
+  url          = {https://docs.amd.com/v/u/en-US/24593_3.46},
 }
 
-% UNVERIFIED: the AMD portal returned an empty page. Confirm the revision and the PTE coalescing group size.
+% READ: 30 Dec 2026. Pub. 57647 Rev. 1.00 (January 2023), archived copy, Sections 2.7-2.9 (PTE coalescing group
+% is four 4 KiB pages = 16 KiB, TLB sizes, op cache, BTB, walkers).
 @manual{amd-sog-zen4,
   title        = {{Software Optimization Guide for the AMD Zen4 Microarchitecture}},
   author       = {{Advanced Micro Devices}},
@@ -56,7 +60,8 @@
   url          = {https://docs.amd.com/v/u/en-US/57647},
 }
 
-% UNVERIFIED: the AMD portal returned an empty page. Confirm the revision and the PTE coalescing group size.
+% READ: 30 Dec 2026. Pub. 58455 Rev. 1.00 (August 2024), Sections 2.7-2.9 (PTE coalescing group is four 4 KiB
+% pages = 16 KiB, TLB sizes, op cache, BTB, walkers).
 @manual{amd-sog-zen5,
   title        = {{Software Optimization Guide for the AMD Zen5 Microarchitecture}},
   author       = {{Advanced Micro Devices}},
@@ -65,8 +70,18 @@
   url          = {https://docs.amd.com/v/u/en-US/58455},
 }
 
-% UNVERIFIED: the AMD portal returned an empty page. Each processor family has its own PPR, so name the one
-% that the text uses.
+% READ: 30 Dec 2026. Pub. 48882 Rev. 3.11 (April 2026), IOMMU invalidation and device-side IOTLB semantics.
+@manual{amd-iommu-spec,
+  title        = {{AMD I/O Virtualization Technology (IOMMU) Specification}},
+  author       = {{Advanced Micro Devices}},
+  organization = {Advanced Micro Devices},
+  number       = {48882, Rev. 3.11},
+  year         = {2026},
+  url          = {https://docs.amd.com/},
+}
+
+% READ: 30 Dec 2026. AMD Family 19h Model 11h B1 PPR, Vol. 3, Pub. 55901 Rev. 0.53 (4 May 2023), p. 92
+% (UMC::EccCtrl, bits 14, 10, 0: PinReducedEcc, RdEccEn, WrEccEn) verified via mirrored copy.
 @manual{amd-ppr,
   title        = {{Processor Programming Reference (PPR)}},
   author       = {{Advanced Micro Devices}},
@@ -84,7 +99,8 @@
   url         = {https://www.amd.com/content/dam/amd/en/documents/epyc-business-docs/white-papers/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more.pdf},
 }
 
-% UNVERIFIED: developer.arm.com returned 403. Confirm the issue letter.
+% READ: 30 Dec 2026. DDI 0487 issue N.a, D8.2.9 (16 KiB translation granule), D8.7.1 (Contiguous bit 52),
+% D8.16.3 (ASID and nG bit), and D8.17.8 (broadcast TLBI) verified directly.
 @manual{arm-arm,
   title        = {{Arm Architecture Reference Manual for A-profile Architecture}},
   author       = {{Arm Limited}},
@@ -114,7 +130,21 @@
 % Standards
 % ---------------------------------------------------------------------------
 
-% UNVERIFIED: jedec.org returned 403. Confirm the revision letter and date.
+% READ: 30 Dec 2026. Micron DDR5 SDRAM Product Core Data Sheet, CCM005-1684161373-23, Rev. D (October 2022),
+% Tables 4, 41, 175-176, 452 (pp. 32, 137, 176-177, 282-285, 490): bank/group geometry, tCCD_S/tCCD_L,
+% REFab/REFsb refresh, and on-die ECC / ECS. Cross-checked against JESD79-5B v1.20 and SK hynix 32Gb Rev. 1.2.
+@manual{micron-ddr5-core,
+  title        = {{DDR5 SDRAM} Product Core Data Sheet},
+  author       = {{Micron Technology, Inc.}},
+  organization = {Micron Technology, Inc.},
+  number       = {CCM005-1684161373-23, Rev. D},
+  year         = {2022},
+  month        = oct,
+  url          = {https://static6.arrow.com/aropdfconversion/fc2b144ccf061160504edd742d01cb58fdda91bb/ddr5_sdram_core.pdf},
+}
+
+% UNVERIFIED: jedec.org returned 403 on the 5D URL. Timing and geometry cross-checked via JESD79-5B v1.20
+% mirror and Micron Rev. D / SK hynix Rev. 1.2 datasheets (see micron-ddr5-core).
 @techreport{jesd79-5,
   title       = {{DDR5 SDRAM}},
   author      = {{JEDEC Solid State Technology Association}},
@@ -155,7 +185,7 @@
   url         = {https://computeexpresslink.org/cxl-specification/},
 }
 
-% METADATA: project page title confirmed.
+% READ: 30 Dec 2026. dl.tex on master, GOT and PLT dynamic-linking sections verified directly.
 @manual{sysv-abi,
   title        = {{System V Application Binary Interface: AMD64 Architecture Processor Supplement}},
   author       = {{x86 psABI project}},
@@ -179,7 +209,8 @@
 % Linux and tool documentation
 % ---------------------------------------------------------------------------
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. transhuge.rst at Linux 7.4 (mTHP sizes, hugepages-<size>kB/enabled, MADV_HUGEPAGE,
+% defer+madvise, file THP on PMD-capable filesystems).
 @online{linux-thp,
   title   = {Transparent Hugepage Support},
   author  = {{The Linux Kernel documentation}},
@@ -219,7 +250,7 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Introduction (VMAs, mm_struct, maple tree) verified directly.
 @online{linux-process-addrs,
   title   = {Process Addresses},
   author  = {{The Linux Kernel documentation}},
@@ -227,7 +258,15 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Dynamic DMA Mapping Guide (DMA addresses, IOMMU translation).
+@online{linux-dma-api,
+  title   = {Dynamic {DMA} Mapping Guide},
+  author  = {{The Linux Kernel documentation}},
+  url     = {https://docs.kernel.org/core-api/dma-api-howto.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. pti.rst on master (CR3 switch cost on the order of a hundred cycles, PCID vs non-PCID).
 @online{linux-pti,
   title   = {Page Table Isolation ({PTI})},
   author  = {{The Linux Kernel documentation}},
@@ -252,7 +291,8 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: mmap(2) page title confirmed. Open madvise(2), mbind(2), open(2), fork(2) and pread(2) before use.
+% READ: 30 Dec 2026. Release 6.20: fork(2), mmap(2) (MAP_POPULATE, MAP_NORESERVE), madvise(2) verified directly.
+% Open mbind(2), open(2) and pread(2) before citing in Chapters 6-7.
 @online{man-pages,
   title   = {{Linux} Programmer's Manual, Section 2: System Calls},
   author  = {{Linux man-pages project}},
@@ -306,11 +346,20 @@
 % Compilers, languages and libraries
 % ---------------------------------------------------------------------------
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Clang User's Manual: PGO overview, IR instrumentation (-fprofile-generate), and
+% context-sensitive PGO (-fcs-profile-generate).
 @online{llvm-pgo,
   title   = {{Clang Compiler User's Manual}: Profile Guided Optimization},
   author  = {{LLVM Project}},
   url     = {https://clang.llvm.org/docs/UsersManual.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. ThinLTO summary merging and parallel backend compilation vs Full LTO.
+@online{llvm-thinlto,
+  title   = {{ThinLTO}},
+  author  = {{LLVM Project}},
+  url     = {https://clang.llvm.org/docs/ThinLTO.html},
   urldate = {2026-12-30},
 }
 
@@ -359,7 +408,8 @@
 % GPU vendor documentation
 % ---------------------------------------------------------------------------
 
-% METADATA: Programming Guide page title confirmed. The Best Practices Guide is a separate document.
+% READ: 30 Dec 2026. CUDA Programming Guide, Section 1.2 (Fig. 2, Sections 1.2.3.1-1.2.3.4): host/device
+% memory spaces and PCIe transfer paths verified directly.
 @online{nvidia-cuda,
   title   = {{CUDA} Programming Guide},
   author  = {{NVIDIA Corporation}},
@@ -416,8 +466,8 @@
   url           = {https://arxiv.org/abs/1701.00854},
 }
 
-% READ: repository at c880e39 (9 June 2025), CC0 1.0 Universal. Sections 3-6, 3-7, 3-8 (LSU), 4-9 to 4-11,
-% 8-6, 12-2 (Cache Aliasing), and 12-7 inspected directly; copyright notice confirms 2024 second edition.
+% READ: repository at c880e39 (9 June 2025), CC0 1.0 Universal. Sections 3-6 to 3-8, 4-9 to 4-11, 8-5, 8-6,
+% 10-0, 11-1, 11-3 to 11-9, 11-11, 12-2, and 12-7 inspected directly; copyright notice confirms 2024 second edition.
 @book{bakhvalov-2024,
   title     = {Performance Analysis and Tuning on Modern {CPUs}},
   author    = {Bakhvalov, Denis},
@@ -438,7 +488,8 @@
   urldate   = {2026-12-30},
 }
 
-% METADATA: title page opened, dated 21 November 2007. Historical reference only.
+% READ: 30 Dec 2026. Original report dated 21 November 2007, Sections 1, 2.1.1, 2.1.2, and 2.2.1 (pp. 1, 5-8):
+% memory bottleneck, 6T SRAM cell, 1T1C DRAM destructive read, and SDRAM protocol.
 @techreport{drepper-2007,
   title       = {What Every Programmer Should Know About Memory},
   author      = {Drepper, Ulrich},
@@ -557,7 +608,8 @@
 % Papers: processors, profiling and code layout
 % ---------------------------------------------------------------------------
 
-% READ: 15 to 30% of pipeline slots stall on the frontend, and instruction footprints grow by about 30% a year.
+% READ: 15 to 30% of pipeline slots stall on the frontend; L2 instruction MPKI 5-20; footprint growth ~30%/yr
+% for many key workloads (plotted series: 27.77% search2, 3.23% bigtable).
 @inproceedings{kanev-2015,
   title     = {Profiling a Warehouse-Scale Computer},
   author    = {Kanev, Svilen and Darago, Juan Pablo and Hazelwood, Kim and Ranganathan, Parthasarathy and Moseley, Tipp and Wei, Gu-Yeon and Brooks, David},
@@ -568,8 +620,8 @@
   doi       = {10.1145/2749469.2750392},
 }
 
-% READ: arXiv version. Speedup on data-center applications averages 5.4%, with a maximum of 8.0%. Compilers gain
-% up to 20.4%.
+% READ: arXiv version. Facebook binaries: 5.4% average, 8.0% maximum (HHVM), over GCC + HFSort (LTO only on HHVM,
+% no PGO). Clang over PGO+LTO: 15.0% full build, up to 20.4% on one input; taken branches -44.3%. GCC over PGO: 7.45%.
 @inproceedings{panchenko-bolt-2019,
   title         = {{BOLT}: A Practical Binary Optimizer for Data Centers and Beyond},
   author        = {Panchenko, Maksim and Auler, Rafael and Nell, Bill and Ottoni, Guilherme},
@@ -582,7 +634,7 @@
   archiveprefix = {arXiv},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Frontend Bound definition (latency vs bandwidth split) and server/client results.
 @inproceedings{yasin-2014,
   title     = {A Top-Down Method for Performance Analysis and Counters Architecture},
   author    = {Yasin, Ahmad},
@@ -591,6 +643,40 @@
   publisher = {IEEE},
   year      = {2014},
   doi       = {10.1109/ISPASS.2014.6844459},
+}
+
+% READ: 30 Dec 2026. ASPLOS 2018 (Linux 4.10): TLB shootdown 6 us (16 cores/2 sockets) up to 80 us (120 cores/
+% 8 sockets), with IPI delivery alone 2.7 and 6.6 us.
+@inproceedings{kumar-latr-2018,
+  title     = {{LATR}: Lazy Translation Coherence},
+  author    = {Kumar, Mohan and Maass, Steffen and Kashyap, Sanidhya and Vesel{\'y}, J{\'a}n and Yan, Zi and Kim, Taesoo and Bhattacharjee, Abhishek and Krishna, Tushar},
+  booktitle = {Proceedings of the 23rd ACM International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS '18)},
+  pages     = {651--664},
+  publisher = {ACM},
+  year      = {2018},
+  doi       = {10.1145/3173162.3173198},
+}
+
+% READ: 30 Dec 2026. MEMSYS 2023: Zen/Zen+ merged 8 PTEs, Zen 2 onward 4 PTEs (16 KiB); accessed/dirty bits must
+% match; L1 ITLB misses fell 50-80% with small cycle gains.
+@inproceedings{solomon-pte-2023,
+  title     = {An Empirical Evaluation of {PTE} Coalescing},
+  author    = {Solomon, Eliot H. and Zhou, Yufeng and Cox, Alan L.},
+  booktitle = {Proceedings of the International Symposium on Memory Systems (MEMSYS '23)},
+  publisher = {ACM},
+  year      = {2023},
+  url       = {https://www.memsys.io/wp-content/uploads/2023/09/19.pdf},
+}
+
+% READ: 30 Dec 2026. LKML v14 patch series cover letter (February 2025): AMD INVLPGB on 36-core Milan
+% (tlb_flush2_threads: 527k -> 1,157k loops/s with LRU fix, TLB invalidation time 40% -> ~4%). Merged in Linux 6.15.
+@online{linux-invlpgb-v14,
+  title   = {[PATCH v14 00/18] x86/mm: support {AMD} {INVLPGB} broadcast {TLB} invalidation},
+  author  = {{van Riel}, Rik},
+  year    = {2025},
+  month   = feb,
+  url     = {https://lkml.rescloud.iu.edu/2502.3/04729.html},
+  urldate = {2026-12-30},
 }
 
 % METADATA: Crossref record confirmed.
@@ -606,7 +692,7 @@
   doi       = {10.1145/1498765.1498785},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Operations Research 9(3), pp. 383-387, Theorem 1 and stationarity conditions verified.
 @article{little-1961,
   title   = {A Proof for the Queuing Formula: {L = λW}},
   author  = {Little, John D. C.},
@@ -616,6 +702,27 @@
   pages   = {383--387},
   year    = {1961},
   doi     = {10.1287/opre.9.3.383},
+}
+
+% READ: 30 Dec 2026. ACM SIGMETRICS 2016, Sections 1 and 2.3 (Figs. 1-3): DRAM capacity/bandwidth/latency
+% scaling (64x capacity, ~16x bandwidth, DDR3-1600J 12.5 ns vs DDR4-2133P 14.06 ns) and charge-sharing restore.
+@inproceedings{chang-dram-2016,
+  title     = {Understanding Latency Variation in Modern {DRAM} Chips: Experimental Characterization, Analysis, and Optimization},
+  author    = {Chang, Kevin K. and Kashyap, Abhijith and Hassan, Hasan and Ghose, Saugata and Hsieh, Kevin and Lee, Donghyuk and Li, Tianshi and Pekhimenko, Gennady and Khan, Samira and Mutlu, Onur},
+  booktitle = {Proceedings of the 2016 {ACM SIGMETRICS} International Conference on Measurement and Modeling of Computer Science},
+  pages     = {323--336},
+  year      = {2016},
+  doi       = {10.1145/2896377.2901453},
+}
+
+% READ: 30 Dec 2026. IBM Power Systems technical briefing (2010), slides 17-18: 45 nm embedded DRAM occupies
+% roughly one-third the area and consumes one-fifth the standby power of 6T SRAM.
+@misc{ibm-power7-edram,
+  title  = {Power a Smarter Planet with {POWER7}},
+  author = {Sheehy, John},
+  year   = {2010},
+  note   = {IBM Power Systems technical briefing, slides 17--18},
+  url    = {https://folders.e-techservices.com/public/presentations/2010_Techbriefings/fsutechbriefing/e-techSmarterPlanetPower.pdf},
 }
 
 % METADATA: Crossref record confirmed.

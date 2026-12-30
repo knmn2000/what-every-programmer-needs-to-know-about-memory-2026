@@ -12,10 +12,10 @@ Work proceeds in three phases. Each one ends at a gate that only the human autho
 | 2 | CPU Caches chapter as a calibration slice | No other chapter changes |
 | 3 | Remaining chapters, benchmarks, appendices, index | No release |
 
-- Gate 1 is approved. Work now runs toward Gate 2, so `book/chapters/03-cpu-caches.typ` is the only chapter whose prose may change.
-- Stop at each gate and present the evidence. Passing linters does not open a gate.
+- Gate 1 and Gate 2 are approved. Work now runs toward Gate 3 (all chapters, benchmarks, appendices, bibliography, and index).
+- Stop at Gate 3 and present the complete evidence. Passing linters does not open a gate.
 - An opinion may be used only when its `status` in `state/opinions.yaml` is `approved`.
-- Commit or push only when the human asks.
+- Commit and push completed milestones to `origin main` (`github.com/knmn2000/what-every-programmer-needs-to-know-about-memory-2026`).
 
 ## Continuity spine
 
@@ -53,7 +53,7 @@ Extend an existing artifact before inventing a new one. `padded` also names a ma
 
 - Every number is one of three kinds, and the text says which: model arithmetic, measured on a named host, or published with a citation.
 - Measured numbers trace to a CSV in `artifacts/`. Missing data is `PENDING`. Never estimate it.
-- Host A is an Apple M3 Pro. Host B is an Intel i7-14700K with an RTX 5070 Ti. The development host is for smoke tests, and its numbers are never published.
+- Host A (Apple M3 Pro, macOS) is the primary live hardware testbed. Host B (`knmn`, Intel i7-14700K + RTX 5070 Ti, Windows + WSL2 only, no native Linux) is retired as a required live testbed; x86-64, Linux kernel (`perf`, `mTHP`, `io_uring`), discrete GPU, NUMA, CXL, and hardware-security sections use verified published primary-source measurements and reference models, while `benchmarks/` remains portable C11 for readers. The development host is for smoke tests, and its numbers are never published.
 - Profiler output is verbatim. Mark every cut with `[...]`.
 - `KiB`, `MiB` and `GiB` are binary capacities. `KB`, `MB` and `GB` are decimal rates and device specifications.
 
