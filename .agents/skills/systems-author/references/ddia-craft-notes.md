@@ -22,7 +22,7 @@ Three conclusions follow.
 
 - v1.0's flaw is a shortage of long sentences. Sections 3–7 have almost none of 30 words or more, so cause and effect get chopped into separate assertions. Joining a cause to its consequence fixes more than adding short sentences would.
 - Section 8 already reaches the reference range for mean and overall spread. Use it as the in-house example when a draft goes flat.
-- Questions are rare: 0 to 1.9 per thousand words. Socratic checks work because they are rationed. Budget one or two per leaf subsection.
+- Questions are rare: 0 to 1.9 per thousand words. Socratic checks work only when rationed—budget at most two explicit questions per chapter, and state other objections as direct prose claims.
 
 ## Craft moves
 
@@ -117,10 +117,10 @@ The prose is warm because it anticipates trouble. It carries no jokes to signal 
 
 ## Self-check before handing over a draft
 
-1. Does the first paragraph contain something that goes wrong, or a number that looks wrong?
+1. Does the opening give the reader a concrete reason to care (a failure, a surprising number, or an older design that broke)?
 2. Could a reader state why each new term exists before seeing its name?
-3. Is there one honest objection, answered with a cause?
-4. After the densest passage, is there a paragraph with no numbers that adds a consequence?
+3. Are objections answered directly with physical or economic causes (using at most two explicit questions per chapter)?
+4. Does every paragraph add a concrete fact or consequence rather than recapping the previous paragraph in softer words?
 5. Do figure and prose share their values?
-6. Does the verdict say when it stops being true?
-7. Does each cross-reference say what the reader will get there?
+6. Does each verdict sit beside its evidence and state when it stops being true?
+7. Does each cross-reference sit inside the sentence that raises its question, with no closing link dumps?

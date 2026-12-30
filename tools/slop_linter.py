@@ -17,6 +17,12 @@ Rule that warns, and fails with --strict-ungrounded:
   ungrounded     a speedup or percentage claim in a paragraph with no figure, table, section,
                  citation, or link
 
+Rules that warn, and fail with --strict-style:
+  repeated-closer  two or more paragraphs starting with "This <noun> rests on"
+  roadmap-wall     a multi-sentence body paragraph citing four or more distinct sections
+  self-answer-qa   standalone "? Yes./No." answers, repeated "? Because", or 3+ "Why not" openers
+  cadence-filler   an empty generic micro-sentence (<=8 words, no data/refs) padding cadence
+
 Typst files are read with the scanner in check_figure.py. Code blocks, math, figures, tables, comments, and
 labels are removed before the prose rules run. Figure captions and footnotes are checked as separate units.
 
@@ -79,7 +85,22 @@ CLAIM_RE = re.compile(
 )
 GROUNDED_RE = re.compile(r"\bREF\b|\bLINK\b|\b(?:Figure|Table|Section|Listing|Appendix|Equation)\s*\d", re.I)
 
-ABBREVIATIONS = r"\b(?:e\.g|i\.e|vs|cf|et al|etc|approx|Fig|Figs|Eq|Sec|No|Dr|Mr|Ms|St|Inc)\."
+ABBREVIATIONS = r"\b(?:e\.g|i\.e|vs|cf|et al|etc|approx|Fig|Figs|Eq|Sec|Dr|Mr|Ms|St|Inc)\.|(?:\bNo\.(?=\s*\d))"
+
+RESTS_ON_RE = re.compile(r"^This\s+[a-z][a-z-]*\s+rests\s+on\b", re.I)
+SELF_ANSWER_YN_RE = re.compile(r"\?[\"')\]\u201d]*\s+(?:Yes|No)\.(?=\s|$)")
+SELF_ANSWER_BECAUSE_RE = re.compile(r"\?[\"')\]\u201d]*\s+Because\b")
+WHY_NOT_RE = re.compile(r"^Why\s+not\b", re.I)
+EMPTY_FRAME_RE = re.compile(
+    r"^(?:The (?:obstacle|delay|price|slowdown|problem) (?:is|has|appears)\b"
+    r"|(?:Two|Three|Four) things\b"
+    r"|Nothing (?:is|in)\b"
+    r"|The \w+ also says something about\b)",
+    re.I,
+)
+TYPST_SEC_REF_RE = re.compile(r"(?<!\\)@(sec-[\w:.-]*\w)")
+LATEX_SEC_REF_RE = re.compile(r"\\(?:auto|c|C|eq|page|name)?ref\*?\{(sec:[^}]+)\}")
+STYLE_RULES = {"repeated-closer", "roadmap-wall", "self-answer-qa", "cadence-filler"}
 
 
 # ---------------------------------------------------------------------------
@@ -95,6 +116,7 @@ class Unit:
     text: str
     lines: list[tuple[int, int]]  # (character offset, source line), ascending
     level: int = 0  # heading depth, 1 is the section title
+    section_refs: tuple[str, ...] = ()
 
     def line_at(self, offset: int) -> int:
         return max((pair for pair in self.lines if pair[0] <= offset), default=self.lines[0])[1]
@@ -155,7 +177,9 @@ def balanced_end(src: str, start: int) -> int:
     return len(src)
 
 
-def make_unit(kind: str, segments: list[tuple[int, str]], level: int = 0) -> Unit | None:
+def make_unit(
+    kind: str, segments: list[tuple[int, str]], level: int = 0, section_refs: tuple[str, ...] = ()
+) -> Unit | None:
     """Join (line, text) segments with spaces, remembering where each source line starts."""
     text, lines = "", []
     for lineno, seg in segments:
@@ -166,7 +190,7 @@ def make_unit(kind: str, segments: list[tuple[int, str]], level: int = 0) -> Uni
             text += " "
         lines.append((len(text), lineno))
         text += seg
-    return Unit(kind, text, lines, level) if count_words(text) else None
+    return Unit(kind, text, lines, level, section_refs) if count_words(text) else None
 
 
 def pull_out(src: str, opener: re.Pattern[str], kind: str) -> tuple[str, list[tuple[int, str, str]]]:
@@ -183,28 +207,38 @@ def pull_out(src: str, opener: re.Pattern[str], kind: str) -> tuple[str, list[tu
 
 
 def collect_units(
-    prose: str, heading_re: re.Pattern[str], item_re: re.Pattern[str], clean: Callable[[str], str]
+    prose: str,
+    heading_re: re.Pattern[str],
+    item_re: re.Pattern[str],
+    clean: Callable[[str], str],
+    sec_ref_re: re.Pattern[str] | None = None,
 ) -> list[Unit]:
     units: list[Unit | None] = []
-    kind, buf = "para", []
+    kind, buf, refs = "para", [], []
 
     def flush() -> None:
-        nonlocal kind, buf
+        nonlocal kind, buf, refs
         if buf:
-            units.append(make_unit(kind, buf))
-        kind, buf = "para", []
+            units.append(make_unit(kind, buf, section_refs=tuple(refs)))
+        kind, buf, refs = "para", [], []
 
     for lineno, raw in enumerate(prose.splitlines(), start=1):
         heading, item = heading_re.match(raw), item_re.match(raw)
         if heading:
             flush()
-            units.append(make_unit("heading", [(lineno, clean(raw[heading.end() :]))], len(heading.group(1))))
+            tail = raw[heading.end() :]
+            h_refs = tuple(sec_ref_re.findall(tail)) if sec_ref_re else ()
+            units.append(make_unit("heading", [(lineno, clean(tail))], len(heading.group(1)), h_refs))
         elif item:
             flush()
-            kind, buf = "item", [(lineno, clean(raw[item.end() :]))]
+            tail = raw[item.end() :]
+            kind, buf = "item", [(lineno, clean(tail))]
+            refs = sec_ref_re.findall(tail) if sec_ref_re else []
         elif not raw.strip():
             flush()
         else:
+            if sec_ref_re:
+                refs.extend(sec_ref_re.findall(raw))
             buf.append((lineno, clean(raw)))
     flush()
     return [u for u in units if u]
@@ -309,7 +343,9 @@ def parse_typst(path: Path, src: str) -> Doc:
 
     footnotes: list[tuple[int, str, str]] = []
     prose = typst_markup(src, root.children, 0, len(src), footnotes)
-    units = collect_units(prose, re.compile(r"^\s*(=+)\s+"), re.compile(r"^\s*(?:[-+/]|\d+\.)\s+"), clean_typst)
+    units = collect_units(
+        prose, re.compile(r"^\s*(=+)\s+"), re.compile(r"^\s*(?:[-+/]|\d+\.)\s+"), clean_typst, TYPST_SEC_REF_RE
+    )
     units += extra_units(captions + footnotes, clean_typst)
     return Doc(path, units, code, figures, visible)
 
@@ -371,7 +407,9 @@ def parse_latex(path: Path, src: str) -> Doc:
         flags=re.M,
     )
     body = re.sub(r"\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?", "", body)
-    units = collect_units(body, re.compile(r"^(=+)\s+"), re.compile(r"^\s*\\item\b(?:\[[^\]]*\])?"), clean_latex)
+    units = collect_units(
+        body, re.compile(r"^(=+)\s+"), re.compile(r"^\s*\\item\b(?:\[[^\]]*\])?"), clean_latex, LATEX_SEC_REF_RE
+    )
     units += extra_units(captions + footnotes, clean_latex)
     return Doc(path, units, code, figures, visible)
 
@@ -510,6 +548,113 @@ def rule_ungrounded(doc: Doc) -> list[Finding]:
     ]
 
 
+def rule_repeated_closer(doc: Doc) -> list[Finding]:
+    matches = [u for u in doc.units if u.kind == "para" and RESTS_ON_RE.match(u.text)]
+    if len(matches) < 2:
+        return []
+    return [
+        Finding(
+            "repeated-closer",
+            u.line,
+            'repeated "This ... rests on" closing template; state the dependency directly',
+            warning=True,
+        )
+        for u in matches
+    ]
+
+
+def rule_roadmap_wall(doc: Doc) -> list[Finding]:
+    found = []
+    for u in doc.units:
+        if u.kind != "para":
+            continue
+        distinct = set(u.section_refs)
+        if len(distinct) >= 4 and len(split_sentences(u.text)) >= 2:
+            found.append(
+                Finding(
+                    "roadmap-wall",
+                    u.line,
+                    f"{len(distinct)} distinct section references in one paragraph (limit 3); move links next to the claim that needs them",
+                    warning=True,
+                )
+            )
+    return found
+
+
+def rule_self_answer_qa(doc: Doc) -> list[Finding]:
+    found: list[Finding] = []
+    because_hits: list[tuple[Unit, int]] = []
+    why_not_hits: list[Unit] = []
+    for u in doc.units:
+        if u.kind != "para":
+            continue
+        for m in SELF_ANSWER_YN_RE.finditer(u.text):
+            found.append(
+                Finding(
+                    "self-answer-qa",
+                    u.line_at(m.start()),
+                    'self-answered "? Yes./No." question; state the claim directly',
+                    warning=True,
+                )
+            )
+        if m := SELF_ANSWER_BECAUSE_RE.search(u.text):
+            because_hits.append((u, m.start()))
+        if WHY_NOT_RE.match(u.text):
+            why_not_hits.append(u)
+    if len(because_hits) >= 2:
+        for u, pos in because_hits:
+            found.append(
+                Finding(
+                    "self-answer-qa",
+                    u.line_at(pos),
+                    f'repeated "? Because" self-answered question ({len(because_hits)} in document)',
+                    warning=True,
+                )
+            )
+    if len(why_not_hits) >= 3:
+        for u in why_not_hits:
+            found.append(
+                Finding(
+                    "self-answer-qa",
+                    u.line,
+                    f'repeated "Why not" paragraph opener ({len(why_not_hits)} in document)',
+                    warning=True,
+                )
+            )
+    return found
+
+
+def rule_cadence_filler(doc: Doc) -> list[Finding]:
+    found = []
+    for u in doc.units:
+        if u.kind != "para":
+            continue
+        sentences = split_sentences(u.text)
+        lengths = [count_words(s) for s in sentences]
+        for idx, (sent, nwords) in enumerate(zip(sentences, lengths)):
+            if nwords > 8 or re.search(r"\d|\b(?:CODE|MATH|REF|LINK)\b", sent):
+                continue
+            if not EMPTY_FRAME_RE.match(sent):
+                continue
+            remaining = lengths[:idx] + lengths[idx + 1 :]
+            sensitive = (
+                len(remaining) >= MIN_SENTENCES
+                and statistics.pstdev(lengths) >= MIN_STDDEV
+                and statistics.pstdev(remaining) < MIN_STDDEV
+            )
+            extra = " (removing it drops paragraph std-dev below 4.5)" if sensitive else ""
+            pos = u.text.find(sent)
+            found.append(
+                Finding(
+                    "cadence-filler",
+                    u.line_at(max(0, pos)),
+                    f'generic micro-sentence "{clip(sent)}" adds no concrete fact{extra}',
+                    warning=True,
+                )
+            )
+    return found
+
+
 RULES: list[Callable[[Doc], list[Finding]]] = [
     rule_chatter,
     rule_exclamation,
@@ -520,7 +665,21 @@ RULES: list[Callable[[Doc], list[Finding]]] = [
     rule_code_width,
     rule_monotony,
     rule_ungrounded,
+    rule_repeated_closer,
+    rule_roadmap_wall,
+    rule_self_answer_qa,
+    rule_cadence_filler,
 ]
+
+
+def is_failure(finding: Finding, strict_ungrounded: bool, strict_style: bool = False) -> bool:
+    if not finding.warning:
+        return True
+    if finding.rule == "ungrounded":
+        return strict_ungrounded
+    if finding.rule in STYLE_RULES:
+        return strict_style
+    return False
 
 
 def detector_findings(doc: Doc) -> list[Finding]:
@@ -529,7 +688,7 @@ def detector_findings(doc: Doc) -> list[Finding]:
     for raw in run_avoid_ai_detector(doc.path, doc.markdown):
         message = raw.removeprefix(f"{doc.path}: ")
         quoted = re.search(r'"(.*)"', message)
-        if quoted and SIGNPOST_RE.search(quoted.group(1)):
+        if quoted and len(quoted.group(1)) <= 45 and SIGNPOST_RE.search(quoted.group(1)):
             continue
         found.append(Finding("detector", 0, message))
     return found
@@ -563,13 +722,13 @@ def cadence_stats(doc: Doc) -> dict[str, float | int]:
     }
 
 
-def lint(path: Path, strict_ungrounded: bool, with_detect: bool) -> Report:
+def lint(path: Path, strict_ungrounded: bool, with_detect: bool, strict_style: bool = False) -> Report:
     doc = PARSERS[path.suffix](path, path.read_text(encoding="utf-8"))
     findings = [f for rule in RULES for f in rule(doc)]
     if with_detect:
         findings += detector_findings(doc)
     findings.sort(key=lambda f: (f.line, f.rule))
-    failures = Counter(f.rule for f in findings if not f.warning or strict_ungrounded)
+    failures = Counter(f.rule for f in findings if is_failure(f, strict_ungrounded, strict_style))
     return Report(path, findings, cadence_stats(doc), failures)
 
 
@@ -579,6 +738,7 @@ def main() -> int:
     )
     ap.add_argument("files", nargs="+", type=Path, help=".typ or .tex section files")
     ap.add_argument("--strict-ungrounded", action="store_true", help="fail on ungrounded performance claims")
+    ap.add_argument("--strict-style", action="store_true", help="fail on style template advisories")
     ap.add_argument("--with-detect", action="store_true", help="also run avoid-ai-writing/scripts/detect.js")
     ap.add_argument("--json", action="store_true", help="print machine-readable results")
     args = ap.parse_args()
@@ -588,7 +748,7 @@ def main() -> int:
         if not f.is_file():
             ap.error(f"{f} does not exist")
 
-    reports = [lint(f, args.strict_ungrounded, args.with_detect) for f in args.files]
+    reports = [lint(f, args.strict_ungrounded, args.with_detect, args.strict_style) for f in args.files]
     if args.json:
         payload = [
             {
@@ -604,7 +764,7 @@ def main() -> int:
 
     for r in reports:
         for f in r.findings:
-            label = "warn" if f.warning and not args.strict_ungrounded else "FAIL"
+            label = "FAIL" if is_failure(f, args.strict_ungrounded, args.strict_style) else "warn"
             print(f"{r.path}:{f.line}: {label} [{f.rule}] {f.message}")
         s = r.stats
         verdict = ", ".join(f"{rule} {n}" for rule, n in sorted(r.failures.items())) or "clean"

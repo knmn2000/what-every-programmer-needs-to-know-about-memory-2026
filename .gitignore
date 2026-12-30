@@ -1,5 +1,9 @@
 # Build outputs (kept on disk in book/build/ for inspection)
 book/build/
+# Pre-assembly draft leaves, standalone figure scratch, and redundant transfer archives
+book/chapters/*-leaves/
+book/figures/
+artifacts/*.tar.gz
 __pycache__/
 *.pyc
 .DS_Store

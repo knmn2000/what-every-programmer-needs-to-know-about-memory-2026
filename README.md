@@ -1,75 +1,60 @@
-# What Every Programmer Needs to Know About Memory in 2026
+# What Every Programmer Needs to Know About Memory (2026)
 
 **Author:** Karan Mannan  
-**Version:** Version 1.0 (December 2026)  
-**Licenses:** [`CC BY-SA 4.0`](LICENSE-TEXT) for prose and figures · [`MIT`](LICENSE-CODE) for code listings, scripts, and engine tooling
+**Status:** Version 2.0 in progress (Gate 1 locked; Gate 2 Chapter 3 calibration slice ready for review)  
+**Licenses:** [`CC BY-SA 4.0`](LICENSE-TEXT) for prose and figures · [`MIT`](LICENSE-CODE) for code listings, benchmarks, scripts, and tooling
 
-This repository contains two completed deliverables built together:
+This repository contains two deliverables built together:
 
-1. **A standalone 2026 systems research monograph in Typst** (`book/`), compiled to [35 two-column pages](book/build/memory-2026.pdf) (**23,346 prose words**, **32 figures and tables**, **29 display equations**, and **15 tested C11 listings**) in the classic two-column research-paper tradition—Page-1 title/abstract with immediate two-column section flow, steel-blue bold serif headings, alternating running rules and footers, MetaPost-style shadowed block diagrams, transistor/capacitor schematics, digital timing waveforms, centered display equations, and thin-ruled tables.
-2. **A domain-agnostic, reusable Multi-Agent Monograph & Textbook Engine** (`.agents/skills/textbook-*`, `.agents/skills/avoid-ai-writing/`, and `tools/*.py`) designed to author large technical monographs across many context windows while preserving one plain, direct human voice, strict abbreviation discipline, and clean-room license hygiene.
+1. **An empirical 2026 systems monograph in Typst** (`book/`, `benchmarks/`, `artifacts/`), upgrading the frozen 35-page v1.0 draft into an ~88-page, 12-chapter + 2-appendix monograph backed by portable C11 microbenchmarks, CSV-driven plots (`book/memfig.typ`), primary-source BibTeX citations (`book/references.bib`), and live measurements from dual testbeds (Host A: Apple M3 Pro; Host B: Intel Core i7-14700K + RTX 5070 Ti).
+2. **A reusable Multi-Agent Monograph & Textbook Engine** (`.agents/skills/`, `state/`, `tools/*.py`) with deterministic cadence/anti-slop linting, 300 DPI figure verification, cross-file state validation, and strict copyright / clean-room hygiene.
 
 ---
 
-## 1. The Monograph (`book/`)
+## Current Progress (3-Gate Rollout)
 
-### Building the PDF and 144 PPI PNG page previews
+- **Gate 1 (Locked at `dbcbdbb`):** Full 12-chapter + 2-appendix syllabus ([`state/syllabus_v2.json`](state/syllabus_v2.json), 56 leaves, 54,000-word ceiling), 34 approved practitioner stances ([`state/opinions.yaml`](state/opinions.yaml)), continuity spine ([`state/continuity_ledger.json`](state/continuity_ledger.json)), monochrome-plus-one-accent visual library ([`book/memfig.typ`](book/memfig.typ)), primary-source BibTeX ([`book/references.bib`](book/references.bib)), and automated gates ([`tools/slop_linter.py`](tools/slop_linter.py), [`tools/check_figure.py`](tools/check_figure.py), [`tools/test_gates.py`](tools/test_gates.py)).
+- **Gate 2 (Current — Chapter 3 Calibration Slice):**
+  - Rebuilt [`book/chapters/03-cpu-caches.typ`](book/chapters/03-cpu-caches.typ) (`5,932` words, 15 figures/plots/tables/listings, standalone 10-page preview via [`book/ch03-preview.typ`](book/ch03-preview.typ)).
+  - Built portable C11 cache benchmarks `b1`–`b4` ([`benchmarks/`](benchmarks/)) and collected Host A (Apple M3 Pro P-core) CSV datasets ([`artifacts/host_a/`](artifacts/host_a/)). Host A E-core AC-idle rerun and offline Host B native Linux runs (`benchmarks/run_host_b.sh`) remain honestly marked pending.
+  - Integrated verified CC0 1.0 explanations from Denis Bakhvalov's *Performance Analysis and Tuning on Modern CPUs* (2nd ed., 2024) and clean-room mechanism briefs from Sergey Slotin's *Algorithms for Modern Hardware*.
+  - Verified clean across `slop_linter.py --with-detect --strict-ungrounded --strict-style`, `check_figure.py` (15/15 PASS), and `test_gates.py` (18/18 OK).
+- **Gate 3 (Pending Gate 2 approval):** Rebuild Chapters 1–2, 4–12, and Appendices A–B into the unified v2.0 monograph in [`book/main.typ`](book/main.typ) (Chapters 1–2 and 4–9 currently remain at the frozen v1.0 baseline until Gate 2 opens).
 
-With Typst (`0.15+`, installed on `PATH` or at `~/.local/bin/typst`):
+---
+
+## Building and Verifying
+
+With Typst (`0.13+`, installed on `PATH` or at `~/.local/bin/typst`) and Python 3:
 
 ```bash
 mkdir -p book/build
 
-# Compile two-column research-paper PDF
-typst compile --root . book/main.typ book/build/memory-2026.pdf
+# Compile the v2.0 Gate 2 Chapter 3 standalone preview PDF
+typst compile --root . book/ch03-preview.typ book/build/ch03-preview.pdf
 
-# Render 144 PPI page previews for visual typography & diagram inspection
-typst compile --root . --format png --ppi 144 book/main.typ "book/build/page-{p}.png"
+# Run prose, anti-slop, figure, and cross-file state gates
+python3 tools/slop_linter.py --with-detect --strict-ungrounded --strict-style book/chapters/03-cpu-caches.typ
+python3 tools/check_figure.py book/chapters/03-cpu-caches.typ
+python3 tools/test_gates.py
 ```
-
-### Completed sections (`book/outline.yaml`)
-
-All nine sections are drafted, cross-model reviewed (6-axis technical, mathematical, `unslop`, `avoid-ai-writing`, paragraph-justification, and abbreviation audits), visually inspected at 144 PPI, and wired into [`book/main.typ`](book/main.typ):
-
-| Sec. | Title | File | Prose Words | Ceiling | Figures / Tables | Status |
-|---:|---|---|---:|---:|---:|---|
-| 1 | **Introduction** (*Why memory became the bottleneck; capacity, bandwidth, and latency; memory across today's machines; document structure*) | [`01-introduction.typ`](book/chapters/01-introduction.typ) | 1,724 | 1,995 | 3 | **Complete** |
-| 2 | **Main Memory** (*SRAM vs. DRAM cells; rows, columns, banks, and bursts; refresh, channels, DDR5/LPDDR, and ECC; software consequences*) | [`02-main-memory.typ`](book/chapters/02-main-memory.typ) | 1,289 | 1,785 | 3 | **Complete** |
-| 3 | **CPU Caches** (*Locality and cache hierarchy; sets, associativity, and set conflicts; writes, write-allocate, and misses; out-of-order overlap and prefetching*) | [`03-cpu-caches.typ`](book/chapters/03-cpu-caches.typ) | 2,480 | 3,465 | 4 | **Complete** |
-| 4 | **Virtual Memory** (*Address spaces and four-level page tables; TLBs and huge pages; parallel cache/TLB lookup, shootdowns, and IOMMUs*) | [`04-virtual-memory.typ`](book/chapters/04-virtual-memory.typ) | 2,236 | 2,730 | 3 | **Complete** |
-| 5 | **Multicore Coherence, Memory Ordering, and NUMA** (*MESI coherence and directories; false vs. true sharing; store buffers and x86-64/ARM64 ordering; NUMA scans, first-touch, and CXL*) | [`05-multicore-coherence-ordering-numa.typ`](book/chapters/05-multicore-coherence-ordering-numa.typ) | 2,588 | 3,045 | 4 | **Complete** |
-| 6 | **The Operating System and Storage Boundary** (*Lazy allocation and page faults; page cache, `mmap` pitfalls, and `io_uring` direct I/O; THP, reclaim, compressed swap, and cgroups v2*) | [`06-os-and-storage-boundary.typ`](book/chapters/06-os-and-storage-boundary.typ) | 1,970 | 2,730 | 4 | **Complete** |
-| 7 | **GPU and Accelerator Memory** (*Warp latency hiding and Little's Law; registers, 32-bank SRAM scratchpads, coalescing, and HBM; roofline ridge points and pinned DMA overlap*) | [`07-gpu-and-accelerator-memory.typ`](book/chapters/07-gpu-and-accelerator-memory.typ) | 2,010 | 2,940 | 4 | **Complete** |
-| 8 | **What Programmers Can Do** (*~30% practical centerpiece with 15 compiled & tested C11 listings: working-set budgeting & streaming stores, struct packing & AoS/SoA, contiguous containers, loop blocking & prefetching, allocators & GC traffic, huge pages & I/O paths, multicore & NUMA placement, and GPU fusion/tiling/quantization*) | [`08-what-programmers-can-do.typ`](book/chapters/08-what-programmers-can-do.typ) | 7,043 | 9,975 | 5 | **Complete** |
-| 9 | **Memory Performance Tools** (*Three-question diagnostic workflow: `perf stat` top-down & `perf mem`/`perf annotate`, `perf c2c` & `numastat`, `pahole`, `heaptrack`, Valgrind `dhat`/`cachegrind`, and GPU roofline profilers*) | [`09-memory-performance-tools.typ`](book/chapters/09-memory-performance-tools.typ) | 2,006 | 2,310 | 2 | **Complete** |
-| **Total** | **All 9 Sections + Automatic Sources and Attributions** | [`book/main.typ`](book/main.typ) | **23,346** | **30,975** | **32** | **Complete** |
-
-### Licensing and attributions
-
-- **Prose and figures (`LICENSE-TEXT`)**: Licensed under **Creative Commons Attribution-ShareAlike 4.0 International (`CC BY-SA 4.0`)**. All 64 open-licensed human works adapted into the monograph are recorded with verified SPDX metadata and license URIs in `book/sources/*.yaml` and automatically deduplicated and credited in the PDF's *Sources and Attributions* section by [`book/template.typ`](book/template.typ).
-- **Code, scripts, and engine tooling (`LICENSE-CODE`)**: Licensed under the **MIT License (`MIT`)**.
-- **Bundled `avoid-ai-writing` skill (`.agents/skills/avoid-ai-writing/`)**: Authored by Conor Bronsdon (`https://github.com/conorbronsdon/avoid-ai-writing`), included under the MIT License (see [`.agents/skills/avoid-ai-writing/LICENSE`](.agents/skills/avoid-ai-writing/LICENSE) and [`NOTICE.md`](.agents/skills/avoid-ai-writing/NOTICE.md)).
 
 ---
 
-## 2. Reusable Multi-Agent Monograph & Textbook Engine
-
-Long-form technical monographs break naive LLM pipelines through context-window overflow, voice drift into AI clichés and acronym soup, unverified license mixing, and unchecked arithmetic or schematic bugs. This engine keeps author context **O(1) (~4k–10k tokens per section)** across arbitrary book lengths:
-
-1. **O(1) Baton Packets (`tools/compile_chapter_baton.py`)**: Assembles a bounded Markdown packet for any section containing only editorial principles, the section's 0-to-100 contract from `book/outline.yaml`, the plain-prose **Cross-Section Narrative Baton** (`book/state/reader-baton.md`), the ~500-word **Founding Voice Exemplar** from Section 1, the verbatim trailing ~600 words of Section `N-1`, and the section's verified source manifest.
-2. **Open-License Human Grounding + Two-Agent Clean Room (`textbook-harvester` & `tools/validate_sources.py`)**: Grounds prose in verified open-licensed human explanations (`adapt_prose`) while routing `All Rights Reserved` or incompatible works strictly through an isolated read-only **Clean-Room Factual Analyst** boundary (`facts_only`).
-3. **Abbreviation Allowlist, Budget Gates, & Anti-Slop Checks (`textbook-chapter-author`, `avoid-ai-writing`, `book/abbreviations.txt`, & `tools/check_prose.py`)**: Enforces `avoid-ai-writing` (`detect.js --context technical`), strict abbreviation allowlisting across both prose and figure labels (`--strict-abbreviations`), per-section word ceilings (`--check-budgets`), and Typst paper craft (zero em dashes, zero bold prose, zero web-UI callout cards, zero curly quotes, zero LaTeX leaks).
-4. **Fresh-Context Cross-Model 6-Axis Review + 144 PPI Visual Verification (`textbook-voice-judge`)**: Pairs drafting and reviewing across distinct models (`GPT-6.3 Astra xhigh` and `Claude Opus 5.6 xhigh`) auditing technical/mathematical accuracy, C11 compilation & sanitizers, `unslop` + `avoid-ai-writing` tells, Every-Paragraph Consequence justification, abbreviation discipline, and 144 PPI rendered PNG pages.
-
-### Pipeline verification commands
+## Running the Microbenchmarks (`benchmarks/`)
 
 ```bash
-# 1. Validate outline schema, SPDX license compatibility, and clean-room boundaries
-python3 tools/validate_sources.py
-
-# 2. Run strict abbreviation, budget, avoid-ai-writing, and Typst prose checks across all sections
-python3 tools/check_prose.py --strict-abbreviations --check-budgets book/chapters/*.typ
-
-# 3. Compile a bounded Baton Packet for any section
-python3 tools/compile_chapter_baton.py 09-memory-performance-tools --out book/build/packets/09-memory-performance-tools-baton.md
+cd benchmarks
+make strict   # builds b1-b4 with strict C11 warnings
+./run_host_a.sh   # Apple Silicon macOS runner
+./run_host_b.sh   # Native Linux x86-64 runner (Intel Core i7-14700K)
 ```
+
+---
+
+## Licensing and Attributions
+
+- **Prose and figures (`LICENSE-TEXT`):** Licensed under **Creative Commons Attribution-ShareAlike 4.0 International (`CC BY-SA 4.0`)**.
+- **Code, benchmarks, scripts, and tooling (`LICENSE-CODE`):** Licensed under the **MIT License (`MIT`)**.
+- **Third-party sources & clean-room policy:** Primary hardware manuals and peer-reviewed papers are cited via [`book/references.bib`](book/references.bib). Public-domain explanations from Denis Bakhvalov's *Performance Analysis and Tuning on Modern CPUs* (`CC0 1.0`, `github.com/dendibakh/perf-book`) are adapted into our monograph's voice and credited by courtesy. All-Rights-Reserved works are processed strictly through a two-agent clean-room factual boundary with zero reused text, analogies, or figures.
+- **Bundled `avoid-ai-writing` skill (`.agents/skills/avoid-ai-writing/`):** Authored by Conor Bronsdon (`https://github.com/conorbronsdon/avoid-ai-writing`), included under the MIT License (see [`.agents/skills/avoid-ai-writing/LICENSE`](.agents/skills/avoid-ai-writing/LICENSE) and [`NOTICE.md`](.agents/skills/avoid-ai-writing/NOTICE.md)).

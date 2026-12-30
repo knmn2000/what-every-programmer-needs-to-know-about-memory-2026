@@ -348,7 +348,7 @@
               "restyles_v1": ["tab-cache-levels"]
             }
           ],
-          "primary_sources": ["intel-opt", "apple-cpu-opt", "amd-sog-zen4"],
+          "primary_sources": ["intel-opt", "apple-cpu-opt", "amd-sog-zen4", "bakhvalov-2024", "slotin-hpc"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["3.0", "3.1", "3.1.1", "3.1.2"],
@@ -383,7 +383,7 @@
               "restyles_v1": ["fig-set-assoc"]
             }
           ],
-          "primary_sources": ["intel-sdm", "intel-opt"],
+          "primary_sources": ["intel-sdm", "intel-opt", "bakhvalov-2024", "slotin-hpc"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["3.2", "3.2.1", "3.2.2"],
@@ -441,7 +441,7 @@
               "shows": "The inner loop of columns with the padded row type"
             }
           ],
-          "primary_sources": ["intel-sdm", "intel-opt", "arm-arm", "apple-cpu-opt", "lam-1991"],
+          "primary_sources": ["intel-sdm", "intel-opt", "arm-arm", "apple-cpu-opt", "lam-1991", "bakhvalov-2024", "slotin-hpc"],
           "opinions": ["cache-32k-was-a-page-size", "cache-power-of-two"],
           "v1_source_mapping": {
             "sections": ["3.2.3"],
@@ -502,7 +502,7 @@
               "shows": "The streaming-store loop with its closing fence"
             }
           ],
-          "primary_sources": ["intel-sdm", "intel-opt", "amd-sog-zen4", "arm-arm", "glibc-cacheinfo"],
+          "primary_sources": ["intel-sdm", "intel-opt", "amd-sog-zen4", "arm-arm", "glibc-cacheinfo", "slotin-hpc"],
           "opinions": ["cache-trust-memcpy"],
           "v1_source_mapping": {
             "sections": ["3.3", "3.3.1", "3.3.2"],
@@ -540,7 +540,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["intel-opt", "amd-sog-zen4", "nagarajan-2020"],
+          "primary_sources": ["intel-opt", "amd-sog-zen4", "nagarajan-2020", "bakhvalov-2024", "slotin-hpc"],
           "opinions": ["cache-summed-l3"],
           "v1_source_mapping": {
             "sections": ["3.3.3", "3.3.4", "3.3.5"],
@@ -607,7 +607,7 @@
               "shows": "One pointer chain, then four advanced in one loop"
             }
           ],
-          "primary_sources": ["little-1961", "chou-mlp-2004", "intel-opt", "bakhvalov-2024"],
+          "primary_sources": ["little-1961", "chou-mlp-2004", "intel-opt", "bakhvalov-2024", "slotin-hpc"],
           "opinions": ["cache-batch-the-lookups"],
           "v1_source_mapping": {
             "sections": ["3.4", "3.4.1", "3.4.2", "3.4.3", "3.4.4"],
@@ -3341,6 +3341,12 @@
       "type": "book",
       "title": "Performance Analysis and Tuning on Modern CPUs, 2nd ed.",
       "locator": "Bakhvalov, 2024"
+    },
+    {
+      "id": "slotin-hpc",
+      "type": "book",
+      "title": "Algorithms for Modern Hardware",
+      "locator": "Slotin, en.algorithmica.org/hpc/"
     },
     {
       "id": "drepper-2007",

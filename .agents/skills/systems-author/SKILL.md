@@ -1,6 +1,6 @@
 ---
 name: systems-author
-description: Draft or revise one leaf subsection (about 800 to 1,600 words) of the v2.0 monograph in a fresh context. Trigger when writing or rewriting prose in book/chapters/*.typ after its gate is approved, applying the 4-beat structure, fixing flat or over-compressed paragraphs, or resolving tools/slop_linter.py findings.
+description: Draft or revise one leaf subsection (about 800 to 1,600 words) of the v2.0 monograph in a fresh context, or run a whole-chapter seam and anti-slop edit. Trigger when writing or rewriting prose in book/chapters/*.typ after its gate is approved, fixing flat or over-compressed paragraphs, or resolving tools/slop_linter.py findings.
 ---
 
 # Systems Author
@@ -13,26 +13,25 @@ Write one leaf subsection as an experienced systems engineer explaining somethin
 
 1. The leaf's entry in `state/syllabus_v2.json`: tier, budget, figures, benchmarks, sources, v1.0 mapping.
 2. `state/continuity_ledger.json`: running addresses, constants, code artifacts.
-3. The leaf's row in `state/dependency_weights.yaml`: tier and the later sections that depend on it.
+3. The leaf's row in `state/dependency_weights.yaml`: tier and the later sections that depend on it. This row is planning data. Never turn its `needs` strings into prose sentences or closing link dumps; later chapters carry the links back.
 4. Entries in `state/opinions.yaml` that match this chapter and subsection and have `status: approved`.
 5. The primary-source factual briefs for this leaf, and its keys in `book/references.bib`.
 6. The `artifacts/<host>/*.summary.csv` files for its benchmarks.
-7. The previous leaf's last two paragraphs, to join the seam.
+7. The finished leaves of this chapter, in full. Note how each one opens, where its recommendation sits, and how it ends, so that this leaf does not repeat the same pattern.
 8. `references/ddia-craft-notes.md` in this skill.
 
-Leave the rest of the manuscript closed. Only one agent writes to a given chapter file at a time.
+Leave other chapters closed. Only one agent writes to a given chapter file at a time.
 
-## 2. Use the four beats
+## 2. Let the argument set the shape
 
-Tier 1 and Tier 2 leaves follow all four, in order. Tier 3 leaves explain directly and stay short. The beats shape the argument and never appear as headings.
+No leaf has a required sequence of parts. Explain in the order the reader needs, then stop.
 
-**Beat 1: friction.** Open with something that goes wrong or a number that looks wrong: a latency gap, a counterintuitive measurement, a correct program that fails on another machine. The reader should want the explanation before you offer it.
-
-**Beat 2: mechanism and a Socratic check.** Walk through the design with one concrete instance, using the ledger's values. Then voice the objection a skeptical reader has just formed, in one short question. Answer it at once with the real cost: die area, wire delay, power, or fragmentation. Concede what the alternative does better.
-
-**Beat 3: breather.** After any passage with three or more numeric steps or formulas, write a short paragraph with no numbers. It turns the arithmetic into something a programmer can feel, and it adds a consequence the derivation left unsaid. A softer repeat of the derivation is filler.
-
-**Beat 4: verdict and signpost.** Close with a direct recommendation for production code, taken from an approved opinion, with the condition under which it stops holding. Then connect in both directions: name the earlier fact this rests on, and say where the mechanism pays off later and why it matters there.
+- **Opening.** A failure or a surprising measurement is one strong opening. Others are an older design that once made sense, a concrete measurement, or the next step from the previous leaf. Do not open three leaves in a row the same way.
+- **Objections and questions.** Allow at most two explicit questions per chapter. Ask a question only when the text has just made a wrong answer look tempting and has not already answered it. State other objections directly as prose claims ("More sets are possible under 4 KiB pages, but then the system must handle duplicate mappings."). Treat any `skeptical_question` field in `state/syllabus_v2.json` as an objection to address, not a quiz line to copy, and never answer with a standalone `"Yes."` or `"No."` stunt.
+- **Consequences.** Put an operational consequence inside the paragraph that derives it. Never add a detached numbers-free recap paragraph that restates the previous paragraph in softer words.
+- **Recommendations.** Place each approved recommendation from `state/opinions.yaml` beside its evidence, along with the condition under which it stops holding. Do not save every verdict for the final paragraph, scold the reader, or close on a slogan.
+- **Cross-references.** Place a forward link only inside the sentence that raises that question, at most four per leaf. Never write a closing paragraph whose job is to recite future sections (`"This accounting/advice/verdict rests on..."`).
+- **Ending.** Stop at the last technical fact the leaf needs. Only the last leaf of a chapter may lead into the next chapter.
 
 No approved opinion for this leaf means a plain technical conclusion. Never invent a stance, an incident, a team, a customer or a "we once saw".
 
@@ -46,23 +45,18 @@ Read all three before drafting. The first is what v1.0 did wrong, the second is 
 
 What makes the third one work: it says why the old design was sensible, lets arithmetic break it, names the new design, and states what the fix costs. The sentences run from 13 words to 47.
 
-The anchor is quoted exactly from the Master Directive and is exempt from two rules below. It carries more em dashes than a page allows, and its "Section 5" uses v1.0 numbering. In new prose, link with Typst labels.
+The anchor is quoted exactly from the Master Directive and is exempt from two rules below. It carries more em dashes than a page allows, and its "Section 5" uses v1.0 numbering. In new prose, link with Typst labels. Copy its reasoning, not its ending: a leaf does not need a closing forward hook.
 
 ## 4. Rules for the prose
 
 **Rhythm**
-- In any paragraph of four or more sentences, sentence lengths must have a standard deviation of at least 4.5 words. `tools/slop_linter.py` measures it.
-- Mix causal explanations of 25 to 35 words with verdicts of 6 to 10.
-- Fix a flat paragraph by joining a cause to its effect. Padding one sentence to pass the check makes the prose worse.
+- In any paragraph of four or more sentences, sentence lengths must have a standard deviation of at least 4.5 words (`tools/slop_linter.py` measures it).
+- Never insert a generic 3-to-6-word dramatic fragment ("The obstacle is distance.", "The slowdown is fickle.", "Two things defeat it.") or a rhetorical question to raise the score. Every short sentence must carry a real fact, invariant, or measurement ("Latency fell from 4.42 to 1.03 ns.").
+- Fix a flat paragraph by joining a cause to its effect, or by splitting a run-on chain cleanly. Padding one sentence to pass the check makes the prose worse.
 - v1.0 has too few long sentences, so splitting is rarely the answer.
 
-**Signposting that is welcome**
-- "Suppose we double the stride..."
-- "Notice what happens to set 42..."
-- "At this point one might ask..."
-- "We return to this in Section..."
-
-Use one or two Socratic questions per leaf. More than that turns into a quiz.
+**Signposting**
+Address the reader directly when a step needs it, as in "Suppose we double the stride" or "Consider a 512-column matrix". No stock transition phrase is required.
 
 **Banned**
 - Synthetic chatter: "buckle up", "here's the kicker", "spoiler alert", "let's dive", "let's unpack", "let's delve", "it's not just X, it's Y", "in today's modern", "in today's fast-paced", "crucially", "game-changer", "at the end of the day"
@@ -101,23 +95,25 @@ Use one or two Socratic questions per leaf. More than that turns into a quiz.
 - List what the current design cannot do before introducing the next.
 - Tell a race as a sequence of events, and name it last.
 - Compare designs by what the reader pays, never by product.
-- Give each cross-reference a reason to follow it.
+- Put each cross-reference in the sentence that raises its question.
 
 ## 7. Verify and hand over
 
 ```bash
-python3 tools/slop_linter.py book/chapters/<chapter>.typ
+python3 tools/slop_linter.py --with-detect --strict-style book/chapters/<chapter>.typ
 python3 tools/check_figure.py book/chapters/<chapter>.typ
-~/.local/bin/typst compile book/main.typ book/build/memory-2026.pdf
+~/.local/bin/typst compile --root . book/main.typ book/build/memory-2026.pdf
 ```
 
-Read the leaf aloud once from start to finish. Then check:
+Read the leaf aloud straight after the one before it. Then check:
 
-1. The first paragraph contains friction.
-2. The objection is one a reader would raise, and the answer names a physical or economic cause.
-3. A numbers-free paragraph follows the densest arithmetic.
-4. The verdict traces to an approved opinion ID.
+1. It does not open, place its recommendation, and end in the same shape as the previous leaf.
+2. Every paragraph adds a fact that its neighbors and its figure do not.
+3. The chapter so far has at most two explicit questions and no closing link dumps.
+4. Each recommendation traces to an approved opinion ID, sits beside its evidence, and states when it stops holding.
 5. Every figure and number agrees with the prose and the ledger.
 6. The word count is at or under budget, with nothing added to reach it.
 
-Report the leaf ID, word count, opinion IDs used, citations checked, linter result, and any `PENDING` data. Update the ledger only after all gates pass.
+Report the leaf ID, word count, opinion IDs used, citations checked, linter result, and any `PENDING` data.
+
+**Whole-chapter pass.** When the last leaf of a chapter is drafted, run a whole-chapter seam and anti-slop review across the entire assembled chapter in one context. Cut repeated templates, merge redundant paragraphs, verify cross-leaf rhythm, and update the ledger only after all gates pass on the whole chapter.

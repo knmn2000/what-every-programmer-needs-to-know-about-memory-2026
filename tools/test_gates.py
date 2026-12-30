@@ -186,6 +186,41 @@ class LinterTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(dict(self.lint(text + "\n").failures), expected)
 
+    def test_style_advisories_and_no_split(self) -> None:
+        self.assertEqual(self.lengths("Does a larger cache help? No. Extra capacity removes only capacity misses.\n"), [[5, 1, 6]])
+        self.assertEqual(self.lengths("See issue No. 7 in the errata. It ends.\n"), [[7, 2]])
+
+        text = (
+            "Does a larger cache help? No. Extra capacity removes only capacity misses.\n\n"
+            "This advice rests on line size. It links @sec-a, @sec-b, @sec-c and @sec-d.\n\n"
+            "This verdict rests on latency in memory hierarchies. Two things defeat it. A hardware prefetcher "
+            "operating on physical addresses stops at every page boundary, because the next virtual page maps "
+            "anywhere in memory. A random pointer walk offers no regular stride to predict at all. "
+            "The core waits on every single load from main memory.\n"
+        )
+        self.file.write_text(text, encoding="utf-8")
+        default_rep = slop_linter.lint(self.file, strict_ungrounded=False, with_detect=False, strict_style=False)
+        ungrounded_rep = slop_linter.lint(self.file, strict_ungrounded=True, with_detect=False, strict_style=False)
+        strict_rep = slop_linter.lint(self.file, strict_ungrounded=False, with_detect=False, strict_style=True)
+
+        self.assertEqual(dict(default_rep.failures), {})
+        self.assertEqual(dict(ungrounded_rep.failures), {})
+        self.assertEqual(
+            set(strict_rep.failures),
+            {"self-answer-qa", "repeated-closer", "roadmap-wall", "cadence-filler"},
+        )
+
+        # Short measured results, invariants, and bibliography clusters must not trigger style warnings.
+        clean_text = (
+            "Latency fell from 4.42 to 1.03 ns. At most one valid way matches. "
+            "Host A reports one thread per core. The architecture manuals and published papers "
+            "@intel-sdm, @intel-opt, @arm-arm and @lam-1991 describe the complete cache lookup "
+            "and stride-conflict model across multiple processor families.\n"
+        )
+        self.file.write_text(clean_text, encoding="utf-8")
+        clean_rep = slop_linter.lint(self.file, strict_ungrounded=False, with_detect=False, strict_style=True)
+        self.assertEqual(clean_rep.findings, [])
+
     def test_exit_status(self) -> None:
         for text, expected in ((UNEVEN, 0), (EVEN, 1)):
             self.file.write_text(text + "\n", encoding="utf-8")

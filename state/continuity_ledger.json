@@ -141,20 +141,25 @@
   "testbeds": {
     "host_a": {
       "manuscript_name": "Host A",
-      "cpu": "Apple M3 Pro, ARM64",
+      "cpu": "Apple M3 Pro, ARM64 (5 P-cores, 6 E-cores)",
       "gpu": "Integrated, unified memory",
-      "memory": "LPDDR5",
+      "memory": "18 GiB LPDDR5 (19,327,352,832 bytes)",
       "base_page": "16 KiB",
-      "l1d_line": "64 B, to confirm with b3",
+      "l1d_line": "64 B on P-core, confirmed with b3 lines-16-split64 (4.42 ns -> 1.03 ns); 256 sets x 8 ways = 128 KiB",
       "coherence_granule": "128 B in L2 and the fabric, from sysctl hw.cachelinesize",
+      "caches_probed": {
+        "pcore": {"cores": 5, "l1i": "192 KiB", "l1d": "128 KiB (256 sets, 8 ways, 64 B line)", "l2_shared": "16 MiB across 5 P-cores"},
+        "ecore": {"cores": 6, "l1i": "128 KiB", "l1d": "64 KiB", "l2_shared": "4 MiB across 6 E-cores"},
+        "l3": "none reported; no separate SLC plateau in single-core random pointer chase",
+        "dczid_el0_block": "64 B"
+      },
       "os": "macOS",
       "access": "Linked macOS host karan.mannan",
-      "status": "available, not yet probed",
+      "status": "probed; b1-b4 P-core complete and sanity-clean; E-core withheld pending AC-power idle rerun",
       "to_probe": [
-        "L1d and L2 capacity and associativity",
-        "L1d line size through b3, and hw.cachelinesize for the coherence granule",
-        "system-level cache size (public sources disagree)",
-        "core counts per cluster"
+        "E-core b1-b4 rerun on AC power with low load",
+        "b6 128-byte coherence granule confirmation",
+        "b8a unified CPU+GPU memory contention"
       ],
       "cannot_show": ["hard thread pinning", "page-size control", "perf, io_uring and mTHP", "MTE", "NUMA and CXL"]
     },
@@ -166,8 +171,8 @@
       "base_page": "4 KiB, with mTHP and THP",
       "coherence_granule": "64 B, with adjacent-line prefetch",
       "os": "Native Linux required. WSL2 lacks the load-sampling events",
-      "access": "Offline Windows and Linux host knmn, reached through the turnkey harness",
-      "status": "offline, harness not yet sent",
+      "access": "Offline Windows and Linux host knmn, reached through benchmarks/run_host_b.sh",
+      "status": "offline; standalone b1-b4 harness benchmarks/run_host_b.sh ready",
       "to_probe": [
         "PCIe generation and lane width of the slot",
         "NVMe model",
@@ -375,54 +380,55 @@
       {
         "id": "3",
         "title": "CPU Caches",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "in_review",
+        "prose_words": 5932,
         "target_words": 6000,
-        "figures": 0,
-        "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "figures": 15,
+        "benchmarks_linked": ["b1-latency-staircase", "b2-mlp-chains", "b3-set-conflicts", "b4-copy-bandwidth"],
+        "clean_room_verified": true,
+        "pending_data": ["host_a ecore b1-b4 (AC idle rerun)", "host_b pcore/ecore b1-b4 (offline native Linux)"],
         "leaves": {
           "3.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "in_review",
+            "prose_words": 915,
+            "figures": ["fig-hybrid-topology", "plt-latency-staircase", "tab-cache-levels"],
+            "benchmarks_linked": ["b1-latency-staircase"],
+            "clean_room_verified": true
           },
           "3.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "in_review",
+            "prose_words": 664,
+            "figures": ["fig-address-slice"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "3.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "in_review",
+            "prose_words": 1227,
+            "figures": ["fig-vipt-4k-16k", "plt-set-conflicts", "lst-column-walk"],
+            "benchmarks_linked": ["b3-set-conflicts"],
+            "clean_room_verified": true
           },
           "3.4": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "in_review",
+            "prose_words": 1062,
+            "figures": ["plt-copy-bandwidth", "lst-rep-movsb", "lst-stream-copy"],
+            "benchmarks_linked": ["b4-copy-bandwidth"],
+            "clean_room_verified": true
           },
           "3.5": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "in_review",
+            "prose_words": 759,
+            "figures": ["fig-victim-path"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "3.6": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "in_review",
+            "prose_words": 1305,
+            "figures": ["fig-overlapping-misses", "plt-mlp-chains", "tab-one-law", "lst-chains"],
+            "benchmarks_linked": ["b2-mlp-chains"],
+            "clean_room_verified": true
           }
         }
       },

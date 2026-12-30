@@ -1,0 +1,32 @@
+wrote b1-latency-staircase.summary.csv (112 rows)
+wrote b2-mlp-chains.summary.csv (36 rows)
+wrote b3-set-conflicts.summary.csv (148 rows)
+wrote b4-copy-bandwidth.summary.csv (120 rows)
+PASS  b1-latency-staircase run count: at least 11 runs per configuration
+PASS  b1-latency-staircase environment record: b1-latency-staircase.env.json
+INFO  b1-latency-staircase noise floor: odd against even runs differ by 4.5% at the median configuration and 45.2% at the worst
+PASS  b1-latency-staircase P-core and E-core differ: interquartile ranges are disjoint in 28 of 28 configurations
+PASS  b2-mlp-chains run count: at least 11 runs per configuration
+PASS  b2-mlp-chains environment record: b2-mlp-chains.env.json
+INFO  b2-mlp-chains noise floor: odd against even runs differ by 3.0% at the median configuration and 30.6% at the worst
+PASS  b2-mlp-chains P-core and E-core differ: interquartile ranges are disjoint in 12 of 12 configurations
+PASS  b3-set-conflicts run count: at least 11 runs per configuration
+PASS  b3-set-conflicts environment record: b3-set-conflicts.env.json
+INFO  b3-set-conflicts noise floor: odd against even runs differ by 4.3% at the median configuration and 45.9% at the worst
+PASS  b3-set-conflicts P-core and E-core differ: interquartile ranges are disjoint in 37 of 37 configurations
+PASS  b4-copy-bandwidth run count: at least 11 runs per configuration
+PASS  b4-copy-bandwidth environment record: b4-copy-bandwidth.env.json
+INFO  b4-copy-bandwidth noise floor: odd against even runs differ by 5.4% at the median configuration and 36.7% at the worst
+PASS  b4-copy-bandwidth P-core and E-core differ: interquartile ranges are disjoint in 26 of 30 configurations
+FAIL  b1 ecore L1 latency: 4 KiB 2.88 ns = 6.5 cycles, 8 KiB 2.91 ns = 6.6 cycles, 16 KiB 3.21 ns = 7.8 cycles. Expected 0.5 to 3 ns
+PASS  b1 pcore L1 latency: 4 KiB 1.06 ns = 4.3 cycles, 8 KiB 1.04 ns = 4.1 cycles, 16 KiB 1.05 ns = 4.2 cycles
+FAIL  b1 ecore latency rises with size: 8 MiB drops to 174 ns from 259; 16 MiB drops to 152 ns from 259; 24 MiB drops to 172 ns from 259; 48 MiB drops to 168 ns from 259
+PASS  b1 pcore latency rises with size: no drop beyond 15% over 28 points
+PASS  b2 ecore chase-256MiB rises with chains: no drop beyond 15% over 6 points
+PASS  b2 ecore chase-256MiB below the DRAM peak: 153.6 GB/s
+FAIL  b2 ecore chase-256MiB within Little's Law: 1 chains reach 0.31 GB/s, above 0.26; 2 chains reach 0.62 GB/s, above 0.52; 4 chains reach 1.63 GB/s, above 1.03; 8 chains reach 3.18 GB/s, above 2.06; and 1 more
+PASS  b2 pcore chase-256MiB rises with chains: no drop beyond 15% over 6 points
+PASS  b2 pcore chase-256MiB below the DRAM peak: 153.6 GB/s
+PASS  b2 pcore chase-256MiB within Little's Law: chains x 64 B / 112.2 ns, plus 15%
+PASS  b4 ecore bandwidth bounds: DRAM-sized copies stay below 76.8 GB/s
+PASS  b4 pcore bandwidth bounds: DRAM-sized copies stay below 76.8 GB/s

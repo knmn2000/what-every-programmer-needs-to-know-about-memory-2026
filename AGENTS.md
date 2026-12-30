@@ -60,7 +60,7 @@ Extend an existing artifact before inventing a new one. `padded` also names a ma
 ## Drafting
 
 - One leaf subsection of about 800 to 1,600 words per isolated agent context.
-- Tier 1 and Tier 2 leaves use the four-beat structure in `systems-author`.
+- Leaves follow the argument-driven craft rules in `systems-author`, followed by a whole-chapter seam and anti-slop pass once all leaves of a chapter are drafted.
 - Length comes from scope and evidence. No padding, flag catalogs, header dumps or full `main()` listings. Harnesses stay in `benchmarks/`.
 - No invented experiences, incidents or opinions.
 - One writer per chapter file and per state file at a time.

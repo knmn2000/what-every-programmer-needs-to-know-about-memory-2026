@@ -22,10 +22,10 @@ Read all four before changing any of them. `book/outline.yaml` and `book/state/r
 
 Work backward. For each case study and profiling workflow, list the mechanisms a reader must already understand. Count how often each mechanism is needed, and assign a tier.
 
-| Tier | Meaning | Expansion over v1.0 | Structure |
+| Tier | Meaning | Expansion over v1.0 | Depth |
 |---|---|---|---|
-| 1 | Several later sections fail without it | 2x to 3x | Four beats, thought experiment, forward hook |
-| 2 | Supports one or two later sections | 1.3x to 1.5x | Four beats |
+| 1 | Several later sections fail without it | 2x to 3x | Full mechanism, worked example, empirical evidence |
+| 2 | Supports one or two later sections | 1.3x to 1.5x | Mechanism and evidence |
 | 3 | Reference mechanics | Keep v1.0 length | Direct explanation |
 
 Tier 1 covers VIPT set bits and power-of-two strides, miss slots and Little's Law, ownership reads and store buffers, non-inclusive L3 and directories, page-cache eviction and TLB shootdowns, frontend stalls, and aliasing barriers.
