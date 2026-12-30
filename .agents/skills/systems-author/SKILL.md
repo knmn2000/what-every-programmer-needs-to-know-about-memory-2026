@@ -18,7 +18,7 @@ Write one leaf subsection as an experienced systems engineer explaining somethin
 5. The primary-source factual briefs for this leaf, and its keys in `book/references.bib`.
 6. The `artifacts/<host>/*.summary.csv` files for its benchmarks.
 7. The finished leaves of this chapter, in full. Note how each one opens, where its recommendation sits, and how it ends, so that this leaf does not repeat the same pattern.
-8. `book/chapters/09-compiler-aliasing-language-layouts.typ` (especially Sections `9.1` and `9.3`) as the in-repo voice benchmark, plus `references/ddia-craft-notes.md` in this skill.
+8. `book/chapters/02-main-memory.typ` (Section `2.2`) and `book/chapters/04-virtual-memory.typ` (Sections `4.2` and `4.5`) as the calibrated Beej+DDIA voice benchmark (with `9.1` and `9.3` as opening-hook examples only), plus `references/ddia-craft-notes.md` and `references/beej-craft-notes.md` in this skill.
 
 Leave other chapters closed beyond the voice benchmark. Only one agent writes to a given chapter file at a time.
 
@@ -49,7 +49,7 @@ BAD (current v2-preview):
   "ARMv8 Other-multi-copy atomic: ARM64 permits independent load-load and store-store reorderings in addition to store-load bypass, unless constrained by dependencies, barriers, or acquire/release instructions [15], [45]. (Other-multi-copy atomicity still guarantees that once a write becomes visible to any other core, no two external cores can observe different orders for that write.)"
 
 GOOD (OSTEP/DDIA voice):
-  "ARM64 goes further: beyond buffering stores, an ARM64 core may let two independent loads, or two independent stores, complete out of program order @arm-arm @pulte-arm-2018. If a producer writes `msg.len = 64` and then `ready = 1` using plain variables, an x86-64 core drains those two writes in order, masking the bug. An ARM64 laptop or cloud server can make `ready = 1` visible before `msg.len = 64` lands, so the consumer sees the raised flag and reads an uninitialized length.#footnote[Formally, Armv8 specifies an *other-multi-copy atomic* memory model: a core can forward from its own store buffer early, whereas once a write becomes visible to any external core, all external cores observe it coherently @pulte-arm-2018.]"
+  "ARM64 goes further: beyond buffering stores, an ARM64 core may let two independent loads, or two independent stores, complete out of program order @arm-arm @pulte-arm-2018. In machine code (or C11 `memory_order_relaxed` atomics), if a producer stores `msg.len = 64` and then `ready = 1`, an x86-64 core drains those two stores in order. On ARM64, the `ready = 1` store can become visible to another core before `msg.len = 64` lands, so a consumer that reads `ready == 1` can still observe the old value of `msg.len`.#footnote[Formally, Armv8 specifies an *other-multi-copy atomic* memory model: a core can forward from its own store buffer early, whereas once a write becomes visible to any external core, all external cores observe it coherently @pulte-arm-2018.]"
 ```
 
 ### Rule 3: Break cookie-cutter 4-beat stamping
@@ -57,14 +57,14 @@ GOOD (OSTEP/DDIA voice):
 Keep the underlying pedagogical flow (hook -> mechanism -> trade-off -> engineering rule), while removing the repetitive surface template:
 
 - **Vary leaf openings within every chapter:** Rotate across (a) a short code or struct puzzle (like `9.1` `add_column` or `9.3` `cache-line-size` vs. `cache-line-sizes`), (b) a tiny thought experiment (like two processes printing the same virtual address), (c) a production operational symptom (like two Kubernetes pods at 99% memory), and (d) a sharp measurement contrast. Never open two consecutive leaves with `"Doing X takes A, yet/whereas Y takes B"`.
-- **Cap literal rhetorical question marks:** At most **one** leaf per chapter may ask a literal `"Why not...?"` or `"If X, why...?"` question. In other leaves, fold the skeptical objection naturally into prose (*"Keeping every row open looks tempting until you count the silicon area of one sense amplifier per word line."* / *"A natural impulse is to turn on 2 MiB huge pages globally, and three production costs punish that choice."*). Treat any `skeptical_question` field in `state/syllabus_v2.json` as an objection to address, not a quiz line to copy, and never answer with a standalone `"Yes."` or `"No."` stunt.
+- **Cap literal rhetorical question marks:** At most **one** leaf per chapter may ask a literal `"Why not...?"` or `"If X, why...?"` question. In other leaves, fold the skeptical objection naturally into prose (*"Keeping every row open looks tempting until you count the silicon area of one sense amplifier per word line."* / *"Enabling 2 MiB huge pages globally trades TLB reach against clearing latency, internal fragmentation, and compaction stalls."*). Treat any `skeptical_question` field in `state/syllabus_v2.json` as an objection to address, not a quiz line to copy, and never answer with a standalone `"Yes."` or `"No."` stunt.
 - **Drop `"is therefore"` verdict glue and cloned chapter closers:** State practitioner rules directly without robotic `"X is therefore a bug"` transitions (at most two `(is|was|are|were) therefore` per chapter). Never end a chapter with `"...the subject of Section X.1."` or `"...the subject of @sec-..."`—write a natural conceptual bridge specific to the next chapter's problem.
 - **Consequences and recommendations:** Put an operational consequence inside the paragraph that derives it. Never add a detached numbers-free recap paragraph. Place each approved recommendation from `state/opinions.yaml` beside its evidence, along with the condition under which it stops holding. Do not save every verdict for the final paragraph, scold the reader, or close on a slogan.
 - **Cross-references and endings:** Place a forward link only inside the sentence that raises that question, at most four per leaf. Never write a closing paragraph whose job is to recite future sections (`"This accounting/advice/verdict rests on..."`). Stop at the last technical fact the leaf needs; only the last leaf of a chapter may lead into the next chapter.
 
 ### Rule 4: Monday-morning bridges for high-level language engineers
 
-Most 0–8 YoE readers write Python, Go, Rust, Java, TypeScript, or C# alongside C/C++. Once or twice per chapter (2–4 crisp sentences, zero fluff), connect the hardware mechanic to a failure they actually debug at work (for example, pointer-chasing Python lists / Java `ArrayList<Order>` vs. flat NumPy/Arrow/Rust `Vec`/Go slices, Redis `BGSAVE` or Python `multiprocessing` `fork()` copy-on-write RSS spikes, Kubernetes `memory.current` alerts on harmless file cache, or single-token LLM decode vs. prompt prefill).
+Most 0–8 YoE readers write Python, Go, Rust, Java, TypeScript, or C# alongside C/C++. Once or twice per chapter (2–4 crisp sentences, zero fluff), connect the hardware mechanic to a failure they actually debug at work (for example, pointer-chasing Python lists / Java `ArrayList<Order>` vs. flat NumPy/Arrow/Rust `Vec`/Go slices, Redis `BGSAVE` or Python `multiprocessing` `fork()` copy-on-write physical growth while individual RSS stays flat, Kubernetes `memory.current` alerts on harmless file cache, or single-token LLM decode vs. prompt prefill).
 
 No approved opinion for this leaf means a plain technical conclusion. Never invent a stance, an incident, a team, a customer or a "we once saw".
 
@@ -78,15 +78,16 @@ Read all three before drafting. The first is what v1.0 did wrong, the second is 
 
 What makes the third one work: it says why the old design was sensible, lets arithmetic break it, names the new design, and states what the fix costs. The sentences run from 13 words to 47.
 
-The anchor is quoted exactly from the Master Directive and is exempt from two rules below. It carries more em dashes than a page allows, and its "Section 5" uses v1.0 numbering. In new prose, link with Typst labels. Copy its reasoning, not its ending: a leaf does not need a closing forward hook.
+The anchor is quoted exactly from the Master Directive and is exempt from three rules below: it uses em dashes, it runs seven sentences in one paragraph, and its "Section 5" uses v1.0 numbering. New prose uses zero em dashes, defaults to 1 to 3 sentences per paragraph, and links with Typst labels. Copy its reasoning, not its ending: a leaf does not need a closing forward hook.
 
 ## 4. Rules for the prose
 
 **Rhythm**
+- Target a 75% DDIA/OSTEP + 25% Beej cadence: mean sentence length around 19–22 words, at most 22% long sentences (30+ words, target 12–20%, printed by `tools/slop_linter.py`), at least 65% short paragraphs (1–3 sentences, one idea per paragraph), and light natural contractions (`don't`, `doesn't`, `isn't`) plus direct `"you"` address outside formal definitions, contracts, or action warnings.
 - In any paragraph of four or more sentences, sentence lengths must have a standard deviation of at least 4.5 words (`tools/slop_linter.py` measures it).
 - Never insert a generic 3-to-6-word dramatic fragment ("The obstacle is distance.", "The slowdown is fickle.", "Two things defeat it.") or a rhetorical question to raise the score. Every short sentence must carry a real fact, invariant, or measurement ("Latency fell from 4.42 to 1.03 ns.").
-- Fix a flat paragraph by joining a cause to its effect, or by splitting a run-on chain cleanly. Padding one sentence to pass the check makes the prose worse.
-- v1.0 has too few long sentences, so splitting is rarely the answer.
+- Fix a flat paragraph by joining a cause to its effect, or by breaking a 35–50 word compound chain into crisp 1–3 sentence paragraphs (repeating `@key` / `@fig-` when a split paragraph retains a speedup or percentage claim). Padding one sentence to pass the check makes the prose worse.
+- Dry deadpan humor is welcome at most once per leaf when it passes both clauses of the deletion test in `references/beej-craft-notes.md`: keep it only if deleting it loses a technical fact or boundary that the next sentence does not repeat. Use none in a line that tells the reader what action to take.
 
 **Signposting**
 Address the reader directly when a step needs it, as in "Suppose we double the stride" or "Consider a 512-column matrix". No stock transition phrase is required.
@@ -94,7 +95,7 @@ Address the reader directly when a step needs it, as in "Suppose we double the s
 **Banned**
 - Synthetic chatter: "buckle up", "here's the kicker", "spoiler alert", "let's dive", "let's unpack", "let's delve", "it's not just X, it's Y", "in today's modern", "in today's fast-paced", "crucially", "game-changer", "at the end of the day"
 - Exclamation marks in prose
-- More than one em dash per page, about 700 words
+- Zero em dashes (`—`) in prose, zero `!`, and zero bare `~` before numbers (use `about`, `roughly`, or `≈`)
 - Bullet lists where the reader needs an argument. A list is for steps, short parallel items, or a choice
 - Bold text inside body paragraphs
 - Invented anecdotes, fake quotations and unattributed "studies show"
@@ -133,8 +134,9 @@ Address the reader directly when a step needs it, as in "Suppose we double the s
 ## 7. Verify and hand over
 
 ```bash
-python3 tools/slop_linter.py --with-detect --strict-style book/chapters/<chapter>.typ
-python3 tools/check_figure.py book/chapters/<chapter>.typ
+python3 tools/slop_linter.py --with-detect --strict-ungrounded --strict-style book/chapters/<chapter>.typ
+python3 tools/check_prose.py book/chapters/<chapter>.typ
+python3 tools/check_figure.py --allow-tall-plot book/chapters/<chapter>.typ
 ~/.local/bin/typst compile --root . book/main.typ book/build/memory-2026.pdf
 ```
 
@@ -142,10 +144,11 @@ Read the leaf aloud straight after the one before it. Then check:
 
 1. It does not open, place its recommendation, and end in the same shape as the previous leaf.
 2. Every paragraph adds a fact that its neighbors and its figure do not.
-3. The chapter so far has at most two explicit questions and no closing link dumps.
+3. The chapter so far has at most one explicit rhetorical question and no closing link dumps.
 4. Each recommendation traces to an approved opinion ID, sits beside its evidence, and states when it stops holding.
-5. Every figure and number agrees with the prose and the ledger.
+5. Every figure, number, and scope qualifier (`to a shared page`, `in our model`, `a single`, `to clear`, `historically`) agrees with the prose, `HEAD`, and the ledger.
 6. The word count is at or under budget, with nothing added to reach it.
+7. Two independent reviewers (Opus and Astra) score the edited diff **10/10** on `references/beej-craft-notes.md` §6 (or verify every finding closed cleanly).
 
 Report the leaf ID, word count, opinion IDs used, citations checked, linter result, and any `PENDING` data.
 

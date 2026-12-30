@@ -273,7 +273,7 @@
         "dczid_el0_block": "64 B"
       },
       "os": "macOS",
-      "access": "Linked macOS host karan.mannan",
+      "access": "Linked macOS host (Host A)",
       "status": "probed; b1-b6, b13, and b16-b18 P-core complete and sanity-clean (n = 11 separate processes per configuration); E-core AC rerun confirmed QOS_CLASS_BACKGROUND clock swings (0.74-2.75 GHz), so raw E-core ns latencies are withheld and documented in Appendix A.2",
       "to_probe": [
         "b6 128-byte coherence granule cross-cluster test (same-cluster P-core false sharing dropped 3.8x at 64 B: 6.67 ns -> 1.793 ns; hw.cachelinesize = 128 B)"

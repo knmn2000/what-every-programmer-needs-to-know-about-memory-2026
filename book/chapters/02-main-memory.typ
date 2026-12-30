@@ -2,11 +2,13 @@
 
 = Main Memory
 
-At the DRAM chip pins, starting a column read takes about 14 ns in our reference model when the target row is already open, or 42 ns when the bank must close one row and open another before data begins moving. That three-to-one gap comes directly from how DRAM cells store charge and how chips organize them into banks and bank groups.
+The same load instruction can read two cache lines from one DRAM module and see a threefold latency difference at the chip pins. In our reference model, an open row delivers first data about 14 ns after a column read starts. When the bank must close a different row and open the target row first, the wait at the pins reaches 42 ns.
+
+That three-to-one gap comes straight from how DRAM cells store charge and how chips organize them into rows and banks.
 
 == SRAM, DRAM, and the destructive read <sec-sram-dram>
 
-Every modern computer builds its caches from SRAM and its main memory from DRAM because the two bit cells sit at opposite corners of speed, density, and retention (@fig-memory-cells).
+Most processors use SRAM for caches and DRAM for main memory (@fig-memory-cells). An SRAM cell is fast and holds its bit as long as power stays on, but it is large. A DRAM cell is tiny, and it leaks.
 
 #figure(
   mf-canvas(240pt, 114pt)[
@@ -89,25 +91,39 @@ Every modern computer builds its caches from SRAM and its main memory from DRAM 
     #mf-at(204pt, 50pt, box(width: 36pt, align(left)[
       #text(size: 6.4pt, weight: "bold", fill: mf-accent)[Capacitor]
       #linebreak()
-      #text(size: 6.1pt, fill: mf-accent)[drains on read]
+      #text(size: 6.1pt, fill: mf-accent)[shares charge]
     ]))
 
     #mf-at(134pt, 88pt, box(width: 44pt, align(left, text(size: 6.4pt, fill: mf-muted)[Bit line])))
     #mf-at(124pt, 102pt, box(width: 116pt, align(center, text(size: 6.5pt, style: "italic", fill: mf-muted)[Dense, leaks, must restore])))
   ],
   kind: image,
-  caption: [A six-transistor SRAM cell holds its state actively while powered, whereas a one-transistor DRAM cell stores charge on a capacitor that leaks over time and drains when read.],
+  caption: [A six-transistor SRAM cell holds its state actively while powered, whereas a one-transistor DRAM cell stores charge on a capacitor that leaks over time and shares charge with the bit line when the row opens.],
 ) <fig-memory-cells>
 
-In a six-transistor (6T) SRAM cell, four transistors form two cross-coupled inverters that reinforce each other in one of two stable states, and two access transistors connect that latch to a differential pair of bit lines when the word line rises @drepper-2007. Because the latch actively drives the bit lines, reading is fast and leaves the stored bit intact, and the cell retains its value for as long as power remains applied. That active feedback takes silicon area and draws standby leakage current.
+Follow the two bit lines on the left of @fig-memory-cells. Four of the six transistors in a 6T SRAM cell form two cross-coupled inverters that reinforce each other in one of two stable states. When the word line rises, the other two, called access transistors, connect that latch to the differential pair of bit lines @drepper-2007.
 
-A DRAM cell replaces the latch with one access transistor and one tiny capacitor (1T1C). Even when fabricated on a logic process as embedded DRAM, IBM's 45 nm POWER7 design required roughly one-third the silicon area and one-fifth the standby power of 6T SRAM @ibm-power7-edram; dedicated commodity DRAM processes trade logic compatibility for deeper trench or stacked capacitors and pack cells far tighter still. That density makes tens or hundreds of gigabytes of main memory affordable, yet it brings two physical penalties. First, charge leaks away through the transistor within tens of milliseconds, so every cell must be periodically read and rewritten, a cycle called _refresh_. Second, reading a DRAM cell destroys the value inside it. The storage capacitor is tiny compared with the long bit line running past it, so opening the access transistor shares its charge onto the wire and nudges the bit-line voltage by only a fraction of a volt @chang-dram-2016. A _sense amplifier_ at the end of the bit line catches that faint shift, amplifies it to a clean logic 0 or 1, and immediately drives charge back into the capacitor while the row stays open to restore the cell. Moving and settling that analog charge takes tens of nanoseconds, which is why DRAM latency has barely budged even as chip density multiplied.
+Because the latch actively drives those bit lines, reading is fast and leaves the stored bit intact. The cell keeps its value for as long as power remains applied, at the cost of silicon area and standby leakage current.
+
+A DRAM cell replaces that latch with one access transistor and one tiny capacitor (1T1C). For embedded DRAM built on a logic process, IBM's 45 nm POWER7 design needed roughly one-third the silicon area and one-fifth the standby power of 6T SRAM @ibm-power7-edram. Dedicated commodity DRAM processes trade logic compatibility for deeper trench or stacked capacitors, packing cells far tighter still and making tens or hundreds of gigabytes of RAM affordable.
+
+Leave a DRAM row alone and its cells lose charge through the transistor within tens of milliseconds, so every cell must be periodically read and rewritten, a cycle called _refresh_.
+
+Reading a DRAM cell also destroys the stored state in the capacitor. Because the capacitor is tiny compared with the long bit line running past it, opening the access transistor shares charge with the bit line and shifts its voltage by only a fraction of a volt @chang-dram-2016.
+
+A _sense amplifier_ at the end of the bit line catches that faint shift, amplifies it to a clean logic 0 or 1, and immediately restores the cell to its original level while the row stays open. Moving and settling that analog charge takes tens of nanoseconds, which is why DRAM latency has barely budged even as chip density multiplied.
 
 == Banks, bank groups, and row-buffer timing <sec-banks-bank-groups>
 
-Inside a DRAM chip, cells sit in two-dimensional grids called _banks_. Think of each bank as a filing cabinet in which only one drawer can stay open at a time: raising one word line activates an entire row at once, copying all of its bits into the bank's strip of sense amplifiers, called the _row buffer_.#footnote[DRAM data sheets call an open row a _page_. This monograph reserves _page_ for virtual memory (@sec-private-address-space) and calls a DRAM array row a _row_.] Keeping every row open at once would require dedicated sense amplifiers for every word line, wiping out the density advantage of DRAM over SRAM.
+Inside a DRAM chip, cells sit in two-dimensional grids called _banks_. Picture each bank as a filing cabinet that can hold only one drawer open at a time. Raising one word line pulls open a whole row at once, copying all of its bits into the bank's strip of sense amplifiers, called the _row buffer_.#footnote[DRAM data sheets call an open row a _page_. This monograph reserves _page_ for virtual memory (@sec-private-address-space) and calls a DRAM array row a _row_.] Keeping every row open at once would require dedicated sense amplifiers for every word line, wiping out DRAM's density advantage over SRAM.
 
-Because each bank holds only one open row buffer at a time, where your bytes sit determines how much work the memory controller has left before first data arrives at the DRAM pins (@fig-dram-timing). On a _row hit_, the right row is already open, so the controller issues only a column read and first data appears after `tCL`, 14 ns in our model. On an empty bank, the controller activates the row first so the sense amplifiers read and restore the cells, then issues the column read after `tRCD`, waiting `tRCD + tCL = 28 ns`. On a _row conflict_, the wrong row is open: the controller must precharge the bank to close that row and equalize the bit lines (`tRP`), activate the new row (`tRCD`), and finally read the column (`tCL`), waiting `14 + 14 + 14 = 42 ns` before data begins moving.#footnote[Actual DDR5-5600B (46-45-45 at 2,800 MHz, ~16.4 ns per stage and ~48.6 ns for a conflict) and DDR5-6400B (52-52-52 at 3,200 MHz, ~16.25 ns per stage) speed bins run roughly 16% above our clean 14 ns and 42 ns reference-model timings @micron-ddr5-core.]
+How long you wait at the DRAM pins therefore depends on which row the previous request left open (@fig-dram-timing). Suppose your next read targets row B.
+
+If row B is already open, you have a _row hit_. The controller issues only a column read, and first data arrives after `tCL`, 14 ns in our model.
+
+If no row is open in the bank, the controller activates row B first so the sense amplifiers read and restore the cells, then issues the column read after `tRCD`. The wait is `tRCD + tCL = 28 ns`.
+
+If row A is open instead, the request for row B causes a _row conflict_. In @fig-dram-timing, look for `PRE` before `ACT`: the controller must precharge the bank to close row A and equalize the bit lines (`tRP`), activate row B (`tRCD`), and finally read the column (`tCL`), waiting `14 + 14 + 14 = 42 ns` before data begins moving.#footnote[Actual DDR5-5600B (46-45-45 at 2,800 MHz, about 16.4 ns per stage and about 48.6 ns for a conflict) and DDR5-6400B (52-52-52 at 3,200 MHz, about 16.25 ns per stage) speed bins run roughly 16% above our clean 14 ns and 42 ns reference-model timings @micron-ddr5-core.]
 
 #figure(
   mf-canvas(504pt, 112pt)[
@@ -147,7 +163,7 @@ Because each bank holds only one open row buffer at a time, where your bytes sit
     // Data bus
     #mf-at(130pt, 69pt, mf-node(24pt, 16pt, [64 B], neutral: true, font-size: 6.4pt))
     #mf-at(154pt, 69pt, mf-node(24pt, 16pt, [64 B], neutral: true, font-size: 6.4pt))
-    #mf-at(178pt, 69pt, rect(width: 216pt, height: 16pt, fill: mf-bg-white, stroke: (paint: mf-accent, thickness: 0.45pt, dash: (2pt, 2pt)), align(center + horizon, text(size: 6.6pt, style: "italic", fill: mf-accent)[data bus idle ~42 ns if no other bank serves])))
+    #mf-at(178pt, 69pt, rect(width: 216pt, height: 16pt, fill: mf-bg-white, stroke: (paint: mf-accent, thickness: 0.45pt, dash: (2pt, 2pt)), align(center + horizon, text(size: 6.6pt, style: "italic", fill: mf-accent)[data bus idle ≈42 ns if no other bank serves])))
     #mf-at(394pt, 69pt, mf-node(28pt, 16pt, [64 B], neutral: true, font-size: 6.4pt))
 
     // Bottom duration markers
@@ -166,7 +182,7 @@ Because each bank holds only one open row buffer at a time, where your bytes sit
   caption: [Reference DRAM command timeline showing back-to-back row hits across bank groups followed by a 42 ns row conflict in one bank (burst widths not to scale).],
 ) <fig-dram-timing>
 
-To hide those activation delays and keep data pins busy, standard DDR5 `x8` modules pack 32 independent banks into every 32-bit sub-channel, arranged as 8 _bank groups_ of 4 banks each (@fig-ddr5-hierarchy). Four `x8` chips operate in lockstep so activating one row opens 4 KiB across the sub-channel, and reading 16 transfers at 4 bytes each returns one 64-byte cache line per burst:#footnote[Specifically, 16 Gb DDR5 `x8` devices (four in lockstep per 32-bit sub-channel) and `x4` devices organize 32 banks into 8 bank groups with 1 KiB rows per chip; `x16` chips trade bank parallelism for wider pins and provide 4 bank groups of 4 banks (16 banks total) with 2 KiB rows @micron-ddr5-core.]
+To hide those activation delays and keep data pins busy, standard DDR5 `x8` modules pack 32 independent banks into every 32-bit sub-channel, arranged as 8 _bank groups_ of 4 banks each (@fig-ddr5-hierarchy). While one bank closes a row and opens another, the rest can serve bursts. Four `x8` chips operate in lockstep so activating one row opens 4 KiB across the sub-channel, and reading 16 transfers at 4 bytes each returns one 64-byte cache line per burst:#footnote[Specifically, 16 Gb DDR5 `x8` devices (four in lockstep per 32-bit sub-channel) and `x4` devices organize 32 banks into 8 bank groups with 1 KiB rows per chip; `x16` chips trade bank parallelism for wider pins and provide 4 bank groups of 4 banks (16 banks total) with 2 KiB rows @micron-ddr5-core.]
 
 $ 16 "transfers" times 4 "bytes" = 64 "bytes" $
 
@@ -218,17 +234,25 @@ $ 16 "transfers" times 4 "bytes" = 64 "bytes" $
   caption: [A 32-bit DDR5 sub-channel built from four 16 Gb `x8` devices organizes 32 banks into 8 bank groups of 4, with one 4 KiB open row per bank.],
 ) <fig-ddr5-hierarchy>
 
-Even when rows stay open, back-to-back reads inside one bank group hit an internal spacing limit. In DDR5, successive reads targeting _different_ bank groups can start every `tCCD_S = 8` clock cycles, sustaining #box[22.4 GB/s] per sub-channel on DDR5-5600 and #box[25.6 GB/s] on DDR5-6400 @micron-ddr5-core.#footnote[At double data rate, DDR5-5600 runs a 2,800 MHz clock (8 clocks = 2.86 ns) and DDR5-6400 runs a 3,200 MHz clock (8 clocks = 2.5 ns); a full DIMM pairs two 32-bit sub-channels for twice the sub-channel bandwidth @micron-ddr5-core.] Reads targeting the _same_ bank group, even different banks within that group, must wait `tCCD_L = max(8 clocks, 5 ns)`, which equals 14 clocks on DDR5-5600 and 16 clocks on DDR5-6400. Issuing 64 bytes every 5 ns caps a single bank group at #box[12.8 GB/s] regardless of module speed, leaving over 40 percent of a DDR5-5600 sub-channel idle and cutting a DDR5-6400 sub-channel in half.
+Suppose every read you issue on a DDR5-6400 module is a row hit. As long as successive reads target _different_ bank groups, one can start every `tCCD_S = 8` clock cycles, sustaining #box[25.6 GB/s] per sub-channel @micron-ddr5-core.#footnote[At double data rate, DDR5-5600 runs a 2,800 MHz clock (8 clocks = 2.86 ns) and DDR5-6400 runs a 3,200 MHz clock (8 clocks = 2.5 ns); a full DIMM pairs two 32-bit sub-channels for twice the sub-channel bandwidth @micron-ddr5-core.]
 
-Memory controllers avoid trapping sequential streams inside one bank group by hashing physical address bits across channels, sub-channels, bank groups, and banks, turning contiguous array scans into parallel bursts across dozens of open banks @bakhvalov-2024 @intel-opt. The number printed on a DDR5 module is an interleaved read-only burst ceiling that only well-distributed traffic with open rows can reach; real workloads also pay for write-to-read bus turnarounds, row conflicts, and refresh. Plan from measured sustained bandwidth, treat the printed rate as an upper ceiling, and spend software effort on contiguous access while leaving bank-group selection to the controller's address hash.
+Now move the second read into the _same_ bank group, even to a different bank inside it. Both reads still hit open rows, yet the second command can't start until `tCCD_L = max(8 clocks, 5 ns)` after the first, which is 16 clocks on DDR5-6400 and doubles the minimum command spacing from 2.5 ns to 5 ns. Issuing 64 bytes every 5 ns caps a single bank group at #box[12.8 GB/s], cutting the sub-channel in half @micron-ddr5-core.
 
-Note also how our 75 ns reference load latency connects to DRAM's 14 ns and 42 ns timings. A full load from a CPU core first misses L1, L2, and L3, queues in the memory controller, traverses the package and circuit board in both directions, and returns to the core. If cache misses, queuing, and interconnect transit add 33 ns in our model, a DRAM row hit completes in 47 ns and a row conflict completes in 75 ns.
+On DDR5-5600, 14 clocks also take 5 ns, so buying the faster module saves no time between consecutive reads inside one bank group. A single DDR5-5600 bank group hits the same #box[12.8 GB/s] cap against #box[22.4 GB/s] across groups, leaving over 40 percent of the sub-channel idle @micron-ddr5-core.
+
+For an ordinary array scan, the memory controller chooses the bank group from the physical address. It keeps a sequential stream from getting trapped in one group by hashing physical address bits across channels, sub-channels, bank groups, and banks, turning contiguous scans into parallel bursts across dozens of open banks @bakhvalov-2024 @intel-opt.
+
+The rate printed on a DDR5 module is an interleaved read-only burst ceiling that only well-distributed traffic with open rows can reach; real workloads also pay for write-to-read turnarounds, row conflicts, and refresh. Plan from measured sustained bandwidth, treat the printed rate as an upper bound, and focus your code on contiguous access while leaving bank-group selection to the controller's address hash.
+
+A row conflict takes 42 ns at the DRAM pins, yet our reference model charges 75 ns for a load that reaches DRAM. Our model adds 33 ns for L1, L2, and L3 misses, queuing in the memory controller, and the round trip across the package and circuit board. End to end, a DRAM row hit completes in 47 ns and a row conflict completes in 75 ns.
 
 == Refresh, sub-channels, and error correction <sec-refresh-ecc>
 
-An all-bank refresh blocks a 16 Gb DDR5 rank for 295 ns. Suppose an application trace shows a 40 µs tail latency spike: that pause is more than 135 times longer than a single refresh. Blaming DRAM refresh for multi-microsecond latency spikes mistakes a sub-microsecond hardware pause for an operating-system stall.
+One all-bank refresh blocks a rank built from 16 Gb `x8` DDR5 devices for 295 ns. A 40 µs tail-latency spike in an application trace lasts more than 135 times as long, so a single refresh can't account for it.
 
-Because DRAM capacitors leak, DDR5 cells require periodic refresh within 32 ms at normal operating temperatures from 0 to 85°C, halving to 16 ms above 85°C @micron-ddr5-core. Rather than freezing memory for milliseconds at once, the controller issues short refresh commands at regular intervals (@tab-refresh). All-bank refresh (`REFab`) fires every 3.9 µs on average and blocks all 32 banks of a 16 Gb rank for `tRFC1 = 295 ns`, occupying about 7.6 percent of rank time. Fine-granularity same-bank refresh (`REFsb`) fires every 487.5 ns yet blocks only one bank per group, 8 of 32 banks, for `tRFCsb = 130 ns`, leaving the remaining 24 banks free to serve loads.#footnote[On 24 Gb and 32 Gb dies, `tRFC1` rises to 410 ns (10.5 percent of rank time) and `tRFCsb` rises to 190 ns @micron-ddr5-core. Repeatedly activating one row tens of thousands of times between refreshes can also disturb charge in adjacent rows, a failure mode called _Rowhammer_ that modern DDR5 devices mitigate with refresh-management tracking.]
+Because DRAM capacitors leak, DDR5 cells require refresh within 32 ms at normal operating temperatures from 0 to 85°C, halving to 16 ms above 85°C @micron-ddr5-core. Rather than freezing memory for milliseconds at once, the controller issues short refresh commands at regular intervals (@tab-refresh).
+
+On a rank built from 16 Gb `x8` devices at 0 to 85°C, all-bank refresh (`REFab`) fires every 3.9 µs on average and blocks all 32 banks for `tRFC1 = 295 ns`, occupying about 7.6 percent of rank time @micron-ddr5-core. Fine-granularity same-bank refresh (`REFsb`) fires every 487.5 ns yet blocks only one bank per group, 8 of 32 banks, for `tRFCsb = 130 ns`, leaving the other 24 banks free to serve loads.#footnote[On 24 Gb and 32 Gb dies, `tRFC1` rises to 410 ns (10.5 percent of rank time) and `tRFCsb` rises to 190 ns @micron-ddr5-core. Repeatedly activating one row tens of thousands of times between refreshes can also disturb charge in adjacent rows, a failure mode called _Rowhammer_ that modern DDR5 devices mitigate with refresh-management tracking.]
 
 #figure(
   {
@@ -253,12 +277,14 @@ Because DRAM capacitors leak, DDR5 cells require periodic refresh within 32 ms a
   caption: [Published DDR5 refresh parameters for a 16 Gb `x8` device @micron-ddr5-core. On 24 Gb and 32 Gb dies, `tRFC1` increases to 410 ns and `tRFCsb` to 190 ns.],
 ) <tab-refresh>
 
-Although controllers can postpone and group several refreshes, a single refresh pauses memory for well under a microsecond and is a real bandwidth tax rather than a plausible cause of multi-microsecond tail spikes. When an application trace shows 20 to 100 µs stalls, check page faults, kernel memory reclaim, and thread scheduling before blaming DRAM refresh.
+Controllers can postpone several refreshes and issue them as a group, which lengthens an individual pause without adding refresh work. Each refresh still blocks the rank for well under a microsecond, so treat refresh as a steady bandwidth tax. When your trace shows 20 to 100 µs stalls, check page faults, kernel memory reclaim, and thread scheduling first.
 
-Splitting each DDR5 module into two independent 32-bit sub-channels solves a granularity mismatch as well as improving concurrency. On an older 64-bit channel, doubling the burst length to 16 transfers to sustain high transfer rates would move 128 bytes per read, fetching twice as much data as a 64-byte cache line. Two 32-bit sub-channels let each 16-beat burst deliver one exact 64-byte line while allowing one module to serve two independent requests concurrently.
+On an older 64-bit channel, doubling the burst length to 16 transfers to sustain high data rates would move 128 bytes per read, fetching twice as much data as a 64-byte cache line. Splitting each DDR5 module into two independent 32-bit sub-channels lets each 16-beat burst deliver exactly one 64-byte line, and it lets one module serve two independent requests at once.
 
-Stored bits also flip occasionally from radiation or weak cells, so DRAM designs use error-correcting codes (ECC) to detect and repair corrupted words. Every DDR5 chip includes _on-die ECC_, adding 8 internal parity bits for every 128 data bits inside the silicon array @micron-ddr5-core. If every DDR5 chip already repairs bit flips internally, why do servers still buy ECC modules? On-die ECC protects the manufacturer's die yield rather than the complete data path. On an ordinary read, the chip repairs a single flipped bit internally before driving the pins, leaving the memory bus, connector, and controller completely uncovered, and it sends no per-read error signal back to the CPU or operating system.#footnote[Separate DDR5 Error Check and Scrub commands can tally thresholded internal errors in mode registers, but ordinary reads stay silent @micron-ddr5-core.]
+Stored bits also flip occasionally from radiation or weak cells, so DRAM designs add error-correcting codes (ECC) to detect and repair corrupted words. Every DDR5 chip includes _on-die ECC_, keeping 8 internal parity bits for every 128 data bits inside the silicon array @micron-ddr5-core. If every DDR5 chip already repairs bit flips internally, why do servers still buy ECC modules?
 
-End-to-end protection requires _side-band ECC_ modules paired with a controller and platform that check and report errors. Side-band ECC widens each 32-bit sub-channel with extra check wires so the memory controller verifies every transfer arriving over the board, corrects single-bit errors or wider chip faults, raises a machine-check or platform containment signal on uncorrectable corruption, and reports error counts to the operating system.#footnote[Server DDR5 platforms widen each 32-bit sub-channel to 36 or 40 bits to carry side-band check bits and expose controller error logs through subsystems such as Linux Error Detection and Correction (EDAC) @amd-ppr.] If silent corruption would cost you money or corrupt durable state, buy side-band ECC modules on a platform that logs their errors; consumer DDR5 marketing that mentions only on-die ECC protects the factory's silicon yield, not your data path.
+On an ordinary read, the chip corrects a single flipped bit before driving the pins, and the CPU and operating system receive no per-read report.#footnote[Separate DDR5 Error Check and Scrub commands can tally thresholded internal errors in mode registers, but ordinary reads stay silent @micron-ddr5-core.] That correction protects the factory's die yield, not your data path, leaving the memory bus, connector, and controller completely uncovered.
 
-Even when software keeps DRAM rows open and bursts spread across all 32 banks, a single DRAM row hit still burns roughly 47 ns end to end, nearly 190 cycles on a 4 GHz core. Keeping a modern processor fed depends on hiding almost all of those trips inside on-chip SRAM caches (@sec-cache-hierarchy), where a surprisingly simple geometric rule decides whether 576 bytes of hot data fit in L1 or miss on every single pass.
+End-to-end protection requires _side-band ECC_ modules paired with a controller and platform that check and report errors. Side-band ECC widens each 32-bit sub-channel with extra check wires; the memory controller generates check bits on writes and checks them on reads.#footnote[Server DDR5 platforms widen each 32-bit sub-channel to 36 or 40 bits to carry side-band check bits and expose controller error logs through subsystems such as Linux Error Detection and Correction (EDAC) @amd-ppr.] Depending on platform capability, the controller corrects single-bit errors or wider chip faults, raises a machine-check or platform containment signal on uncorrectable corruption, and logs error counts for the operating system. If silent corruption would cost you money or corrupt durable state, buy side-band ECC modules on a platform that logs their errors.
+
+Even when the controller spreads your bursts across all 32 banks and every read finds its row open, each one still costs about 47 ns end to end, nearly 190 cycles on a 4 GHz core. Keeping a modern processor fed depends on hiding almost all of those trips inside on-chip SRAM caches (@sec-cache-hierarchy). Inside L1, one geometric rule decides whether 576 bytes of hot data stay resident or miss on every pass (@sec-vipt-strides).

@@ -1,8 +1,7 @@
 # What Every Programmer Needs to Know About Memory (2026)
 
-**Author:** Karan Mannan  
-**Status:** Version 2.1 Complete (70 pages; 12 chapters + 2 appendices + Table of Contents + 131 primary-source IEEE references + dynamic two-column Subject Index; 43,445 prose words; 122 verified figures, plots, tables, and listings; refined after independent 3-model technical and editorial critique)  
-**Read Online:** [View PDF in browser (full-screen)](https://knmn2000.github.io/what-every-programmer-needs-to-know-about-memory-2026/memory-2026-v2.1.pdf) · [View on GitHub](docs/memory-2026-v2.1.pdf) · [Download PDF (Release v2.1)](https://github.com/knmn2000/what-every-programmer-needs-to-know-about-memory-2026/releases/latest/download/memory-2026-v2.1.pdf)  
+**Author:** knmn2000  
+**Status:** Version 2.2 (in progress — Beej + DDIA/OSTEP editorial rollout)  
 **Licenses:** [`CC BY-SA 4.0`](LICENSE-TEXT) for prose and figures · [`MIT`](LICENSE-CODE) for code listings, benchmarks, scripts, and tooling
 
 This repository contains two deliverables built together:

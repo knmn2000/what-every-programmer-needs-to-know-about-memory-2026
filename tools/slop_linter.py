@@ -948,6 +948,8 @@ def cadence_stats(doc: Doc) -> dict[str, float | int]:
         "median_stddev": round(statistics.median(scored), 2) if scored else 0.0,
         "mean_sentence": round(statistics.fmean(lengths), 1) if lengths else 0.0,
         "sentence_stddev": round(statistics.pstdev(lengths), 1) if lengths else 0.0,
+        "long_pct": round(100.0 * sum(n >= 30 for n in lengths) / len(lengths), 1) if lengths else 0.0,
+        "short_para_pct": round(100.0 * sum(len(p) <= 3 for p in paragraphs) / len(paragraphs), 1) if paragraphs else 0.0,
     }
 
 
@@ -1000,7 +1002,7 @@ def main() -> int:
         print(
             f"{r.path}: {verdict}. {s['words']} words; {s['flagged']} of {s['scored']} paragraphs with "
             f"{MIN_SENTENCES}+ sentences are monotone; median paragraph std-dev {s['median_stddev']}; "
-            f"mean sentence {s['mean_sentence']} words\n"
+            f"mean sentence {s['mean_sentence']} words ({s['long_pct']}% >=30w, {s['short_para_pct']}% <=3-sent paras)\n"
         )
     return 1 if any(r.failures for r in reports) else 0
 

@@ -15,14 +15,14 @@
 
 #show: monograph.with(
   title: "What Every Programmer Needs to Know About Memory in 2026",
-  author: "Karan Mannan",
+  author: "knmn2000",
   date: "December 2026",
   version: "Version 2.0 (Gate 2 Preview — Chapter 3)",
   abstract: [
     Gate 2 calibration slice for Edition 2.0: Chapter 3 (CPU Caches), rebuilt with argument-driven systems prose, unified monochrome-plus-one-accent vector figures (`book/memfig.typ`), primary-source BibTeX citations (`book/references.bib`), and live microbenchmark data from Host A (Apple M3 Pro).
   ],
   license-box: [
-    Copyright © 2026 Karan Mannan \
+    Copyright © 2026 knmn2000 \
     Prose & figures: CC BY-SA 4.0 · Code: MIT
   ],
   source-manifests: (),

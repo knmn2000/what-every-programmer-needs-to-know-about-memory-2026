@@ -20,9 +20,9 @@ Sentence statistics from extracted text, set against the 34,000-word v1.0 manusc
 
 Three conclusions follow.
 
-- v1.0's flaw is a shortage of long sentences. Sections 3–7 have almost none of 30 words or more, so cause and effect get chopped into separate assertions. Joining a cause to its consequence fixes more than adding short sentences would.
-- Section 8 already reaches the reference range for mean and overall spread. Use it as the in-house example when a draft goes flat.
-- Questions are rare: 0 to 1.9 per thousand words. Socratic checks work only when rationed—budget at most two explicit questions per chapter, and state other objections as direct prose claims.
+- v1.0's flaw was a shortage of long sentences, whereas v2.1 drifted the opposite way (~40% sentences of 30+ words in several chapters). Aim for the middle: 19–22 words mean sentence length, at most 22% sentences of 30+ words (target 12–20%), and 1–3 sentence paragraphs (see `beej-craft-notes.md`).
+- Use the calibrated Chapters 2 and 4 (`2.2`, `4.2`, `4.5`) as the current in-house voice benchmark rather than v1.0 Section 8.
+- Questions are rare: 0 to 1.9 per thousand words. Socratic checks work only when rationed: budget at most one explicit rhetorical question per chapter, and state other objections as direct prose claims.
 
 ## Craft moves
 
@@ -102,24 +102,24 @@ A forward pointer says what will be explained and why it matters. A backward poi
 
 ### 12. Keep the tone level
 
-The prose is warm because it anticipates trouble. It carries no jokes to signal friendliness. Bad outcomes are described exactly and without alarm. Mild judgments ("ugly", "hard to diagnose") appear when they are earned and are never repeated for effect.
+The prose is warm because it anticipates trouble. Humor may come from a fact, a number, or an honest limit, and it never decorates (see `beej-craft-notes.md` for the deletion test and anti-cringe guardrails). Bad outcomes are described exactly and without alarm. Mild judgments ("ugly", "hard to diagnose") appear when they are earned and are never repeated for effect.
 
 ## Where this monograph departs from the reference
 
 | Trait in the reference | Our rule |
 |---|---|
-| 1.7–3.0 em dashes per thousand words | At most one per page, enforced by `tools/slop_linter.py` |
+| 1.7–3.0 em dashes per thousand words | Zero em dashes in prose (enforced by `tools/check_prose.py`) |
 | An occasional exclamation mark | None in prose |
 | Long bulleted lists of problems, each item a paragraph | Analytical prose. Lists only for steps, short parallel items, or a decision the reader makes |
 | Frequent "it depends on the workload" endings | State the condition, then commit to a verdict from `state/opinions.yaml` |
-| Conceptual, with few measurements | Measured on two machines, with the harness in `benchmarks/` |
+| Conceptual, with few measurements | Measured on Host A with portable C11 benchmarks in `benchmarks/`, backed by primary studies |
 | Product surveys | Mechanisms. A product name appears only when a claim is about that product |
 
 ## Self-check before handing over a draft
 
 1. Does the opening give the reader a concrete reason to care (a failure, a surprising number, or an older design that broke)?
 2. Could a reader state why each new term exists before seeing its name?
-3. Are objections answered directly with physical or economic causes (using at most two explicit questions per chapter)?
+3. Are objections answered directly with physical or economic causes (using at most one explicit rhetorical question per chapter)?
 4. Does every paragraph add a concrete fact or consequence rather than recapping the previous paragraph in softer words?
 5. Do figure and prose share their values?
 6. Does each verdict sit beside its evidence and state when it stops being true?
