@@ -763,33 +763,33 @@
       {
         "id": "11",
         "title": "Memory Performance Tools",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 2918,
         "target_words": 3200,
-        "figures": 0,
+        "figures": 11,
         "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "clean_room_verified": true,
         "leaves": {
           "11.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 1184,
+            "figures": ["fig-stall-diagnosis", "lst-topdown", "tab-one-knob"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "11.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 818,
+            "figures": ["tab-sampling-facilities", "lst-perf-lines", "tab-data-source", "fig-c2c-offsets"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "11.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 916,
+            "figures": ["fig-quote-holes", "lst-static-assert", "lst-gpu-profile", "tab-finding-checks"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       },
