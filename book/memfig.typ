@@ -50,11 +50,14 @@
 // ---------------------------------------------------------------------------
 
 // Fixed-size drawing area. Column figures fit in 240pt; full-width figures fit in 504pt.
-#let mf-canvas(w, h, body) = box(width: w, height: h)[
-  #set text(font: mf-font, size: 8pt, fill: mf-stroke)
-  #set par(leading: 0.34em, spacing: 0.34em, justify: false)
-  #body
-]
+#let mf-canvas(w, h, body) = context {
+  let inner = box(width: w, height: h)[
+    #set text(font: mf-font, size: 8pt, fill: mf-stroke)
+    #set par(leading: 0.34em, spacing: 0.34em, justify: false)
+    #body
+  ]
+  if target() == "html" { html.frame(inner) } else { inner }
+}
 
 #let mf-at(x, y, body) = place(top + left, dx: x, dy: y, body)
 
@@ -289,7 +292,7 @@
   let yt = norm-ticks(y-ticks, yr, y-log)
 
   let tick-text(body) = text(font: mf-font, size: 6.8pt, fill: mf-muted, body)
-  context {
+  let plot-body = context {
     let y-tick-w = calc.max(0pt, ..yt.map(t => measure(tick-text(t.at(1))).width))
     let x0 = y-tick-w + 5pt + if y-label != none { 10pt } else { 0pt }
     let bottom = 11pt + if x-label != none { 10pt } else { 0pt }
@@ -379,6 +382,7 @@
       }
     ]
   }
+  context if target() == "html" { html.frame(plot-body) } else { plot-body }
 }
 
 // ---------------------------------------------------------------------------
@@ -388,27 +392,42 @@
 #let mf-code-cols = 46
 
 // Takes one fenced raw block. A line over 46 characters fails to compile instead of wrapping.
-#let mf-code(body) = {
-  show raw.where(block: true): it => {
-    for l in it.lines {
-      let n = l.text.clusters().len()
-      assert(
-        n <= mf-code-cols,
-        message: "code line " + str(l.number) + " has " + str(n) + " characters (limit " + str(mf-code-cols) + ")",
-      )
+#let mf-code(body) = context {
+  if target() == "html" {
+    show raw.where(block: true): it => {
+      for l in it.lines {
+        let n = l.text.clusters().len()
+        assert(
+          n <= mf-code-cols,
+          message: "code line " + str(l.number) + " has " + str(n) + " characters (limit " + str(mf-code-cols) + ")",
+        )
+      }
+      it
     }
-    // Lay the lines out here so an enclosing `show raw` rule cannot restyle them.
-    set text(font: mf-mono, size: 7.9pt, fill: mf-stroke)
-    set par(leading: 0.5em, justify: false)
-    it.lines.map(l => l.body).join(linebreak())
+    set raw(theme: none)
+    html.elem("div", attrs: (class: "mem-code"))[#body]
+  } else {
+    show raw.where(block: true): it => {
+      for l in it.lines {
+        let n = l.text.clusters().len()
+        assert(
+          n <= mf-code-cols,
+          message: "code line " + str(l.number) + " has " + str(n) + " characters (limit " + str(mf-code-cols) + ")",
+        )
+      }
+      // Lay the lines out here so an enclosing `show raw` rule cannot restyle them.
+      set text(font: mf-mono, size: 7.9pt, fill: mf-stroke)
+      set par(leading: 0.5em, justify: false)
+      it.lines.map(l => l.body).join(linebreak())
+    }
+    // Token colors would break the single-accent rule.
+    set raw(theme: none)
+    block(
+      width: 100%,
+      fill: mf-bg-code,
+      stroke: (top: 0.4pt + mf-stroke, bottom: 0.4pt + mf-stroke),
+      inset: (x: 6pt, y: 5pt),
+      align(left, body),
+    )
   }
-  // Token colors would break the single-accent rule.
-  set raw(theme: none)
-  block(
-    width: 100%,
-    fill: mf-bg-code,
-    stroke: (top: 0.4pt + mf-stroke, bottom: 0.4pt + mf-stroke),
-    inset: (x: 6pt, y: 5pt),
-    align(left, body),
-  )
 }
