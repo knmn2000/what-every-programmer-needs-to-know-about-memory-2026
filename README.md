@@ -2,6 +2,7 @@
 
 **Author:** Karan Mannan  
 **Status:** Version 2.1 Complete (70 pages; 12 chapters + 2 appendices + Table of Contents + 131 primary-source IEEE references + dynamic two-column Subject Index; 43,445 prose words; 122 verified figures, plots, tables, and listings; refined after independent 3-model technical and editorial critique)  
+**Download PDF:** [`memory-2026-v2.1.pdf` (GitHub Release v2.1, 70 pages)](https://github.com/knmn2000/what-every-programmer-needs-to-know-about-memory-2026/releases/latest/download/memory-2026-v2.1.pdf)  
 **Licenses:** [`CC BY-SA 4.0`](LICENSE-TEXT) for prose and figures · [`MIT`](LICENSE-CODE) for code listings, benchmarks, scripts, and tooling
 
 This repository contains two deliverables built together:
