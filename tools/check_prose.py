@@ -187,7 +187,10 @@ def typst_prose_to_markdown(prose_src: str) -> tuple[str, list[str]]:
     text = re.sub(r"@[A-Za-z0-9_-]+", "Figure 1", text)
     text = re.sub(r"#[A-Za-z0-9_-]+", "", text)
 
-    clean_fns = [re.sub(r"\$([^$\n]+)\$", r"\1", fn) for fn in footnotes]
+    clean_fns = [
+        re.sub(r"#[A-Za-z0-9_-]+", "", re.sub(r"@[A-Za-z0-9_-]+", "Figure 1", re.sub(r"\$([^$\n]+)\$", r"\1", fn)))
+        for fn in footnotes
+    ]
     if clean_fns:
         text = text.rstrip() + "\n\n" + "\n\n".join(clean_fns) + "\n"
     return text, clean_fns
@@ -446,7 +449,7 @@ def check_file(
                 f"{path}:{lineno}: bold list-label opener violates `avoid-ai-writing` (Bold overuse / List-label periods); "
                 f"use `===` subsections, flowing prose, or plain unbolded list items"
             )
-        line_no_math = re.sub(r"\$[^$]*\$", "", line)
+        line_no_math = re.sub(r"`[^`\n]*`", "", re.sub(r"\$[^$]*\$", "", line))
         bold_spans += len(BOLD_SPAN_RE.findall(line_no_math))
 
     if bold_spans > 1:
