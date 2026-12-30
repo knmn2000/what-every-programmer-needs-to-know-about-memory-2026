@@ -2,11 +2,15 @@
 
 = What Programmers Can Do
 
-A program can spend less time on memory by fetching fewer lines, by overlapping the fetches that remain, or by moving them to a moment when nothing is waiting. Choosing among the three takes a count of lines, misses, and bytes before any code changes. The first four sections work through that count for loops, records, allocations, and pages, and the last four apply it to one program each, stage by stage. Numbers attributed to Host A or to a citation were measured. All others are arithmetic on the reference models: a 4 GHz core with 75 ns DRAM and #box[60 GB/s] of memory bandwidth, and a GPU with #box[3 TB/s] of HBM behind a #box[64 GB/s] host link. The programs for the first three cases ship in `benchmarks/` and ran natively on Host A's performance cores (`n = 11` separate processes per stage); Case 4 models a discrete GPU pipeline on our reference device.
+A program can spend less time on memory by fetching fewer lines, overlapping the fetches that remain, or moving them to a moment when nothing is waiting. Picking among those three starts with counting lines, misses, and bytes before editing code.
+
+Numbers credited to Host A or a citation were measured. All others are arithmetic on our reference models: a 4 GHz core with 75 ns DRAM and #box[60 GB/s] bandwidth, and a GPU with #box[3 TB/s] of HBM behind a #box[64 GB/s] host link. The first three cases ship in `benchmarks/` and ran natively on Host A's P-cores (`n = 11` separate processes per stage); Case 4 models a discrete GPU pipeline on our reference device.
 
 == Working-set budgets and loop tiling <sec-play-budgets>
 
-Suppose a program finds the minimum of a 1 GiB array in one loop and its maximum in the next. By the time the second loop starts, the first elements have long been evicted, so both loops read the array from DRAM, 2 GiB in total and 35.8 ms at #box[60 GB/s]. Neither loop needs the other's result, so a single loop could compute both in 17.9 ms. When the two steps cannot share a loop body, for example because each is a library call that takes a buffer, running both over one short stretch of the array before moving to the next gives the same saving (@lst-tiled-passes). Such a stretch is called a tile.
+Suppose your program finds the minimum of a 1 GiB array in one loop and its maximum in the next. By the time the second loop starts, the early elements have long been evicted, so both loops read from DRAM: 2 GiB in total, or 35.8 ms at #box[60 GB/s].
+
+Neither loop needs the other's result, so one loop could compute both in 17.9 ms. When two steps can't share a loop body (say, each is a library call taking a buffer), running both over one short stretch at a time gives the same saving (@lst-tiled-passes). That stretch is a tile.
 
 #figure(
   mf-code(
@@ -34,7 +38,9 @@ Suppose a program finds the minimum of a 1 GiB array in one loop and its maximum
 
 Not every pair of loops can be rearranged this way. A variance about the mean needs a total that exists only after the first pass has finished, so its two passes stay in order. The halving also assumes read-only passes. If a loop stores its results, the ownership reads and write-backs of @sec-write-ownership come on top of the 1 GiB and have to be counted separately.
 
-To find how long a tile may be, follow one line from one use to the next and count the distinct lines touched in between. The count includes every array that the loop reads, the lines allocated for its stores, temporaries and the stack, and whatever a second hardware thread on the same core brings in. A line used a hundred times counts once. Three arrays of 768 doubles come to 18,432 bytes, or 288 aligned lines, which is 56.25% of a 32 KiB L1 data cache. @tab-budget repeats the count for tiles that take the same share of L2 and L3, and there the translations run out before the bytes do. The L3-sized tile spans 4,608 pages of 4 KiB, more than twice what the second-level TLB holds (@sec-tlb-reach).
+You can size a tile by following one line from one use to the next and counting the distinct lines touched in between. Include every array read, lines allocated for stores, temporaries and stack, and whatever a second hardware thread on the same core brings in. A line used a hundred times counts once.
+
+Three arrays of 768 doubles come to 18,432 bytes, or 288 aligned lines, 56.25% of a 32 KiB L1 data cache. @tab-budget repeats the count for tiles that take the same share of L2 and L3, where translations run out before bytes do: the L3-sized tile spans 4,608 pages of 4 KiB, more than twice what the second-level TLB holds (@sec-tlb-reach).
 
 #figure(
   {
@@ -60,13 +66,15 @@ To find how long a tile may be, follow one line from one use to the next and cou
   caption: [Share of each resource that three page-aligned arrays of 768, 49,152, or 786,432 doubles need in the reference model, with 4 KiB pages. Multiples mean that the tile does not fit.],
 ) <tab-budget>
 
-A budget that fits shows only that the tile could stay resident. Nine lines that map to one set of an 8-way cache evict each other while 98% of the cache holds something else (@sec-vipt-strides). Because those self-conflicts shift sharply with the matrix stride, the best tile size for a blocked matrix product changes with the matrix dimension, so no fixed fraction of the cache suits every loop @lam-1991.#footnote[Lam, Rothberg, and Wolf analyzed this tile-size sensitivity in their classic cache-blocking study @lam-1991.] Take about half of the level as a first trial, then time larger and smaller tiles on the core that will run the code @bakhvalov-2024.
+A budget that fits shows only that the tile could stay resident. Nine lines mapping to one set of an 8-way cache evict each other while 98% of the cache holds something else (@sec-vipt-strides). Because those self-conflicts shift sharply with stride, the best tile size for a blocked matrix product changes with matrix width, so no fixed cache fraction fits every loop @lam-1991.#footnote[Lam, Rothberg, and Wolf analyzed this tile-size sensitivity in their classic cache-blocking study @lam-1991.] Start near half the level, then time larger and smaller tiles on the target core @bakhvalov-2024.
 
-Leave plain copies out of the tiling. A loop that passes `memcpy` 6 KiB at a time hides from the library that 64 MiB is on the way, so the call never reaches the length at which `REP MOVSB` or streaming stores would avoid reading the destination @intel-opt. In the model, those reads stretch a 64 MiB copy from 2.24 to 3.36 ms (@sec-write-ownership). Make one call with the full length, using `memcpy` when the buffers are separate and `memmove` when they may overlap.
+Leave plain copies out of tiling. Calling `memcpy` 6 KiB at a time hides from the library that 64 MiB is coming, so it never crosses the length where `REP MOVSB` or streaming stores skip reading the destination @intel-opt. In the model, those reads stretch a 64 MiB copy from 2.24 to 3.36 ms (@sec-write-ownership). Make one call with the full length, using `memcpy` for disjoint buffers and `memmove` when they may overlap.
 
 == Record layout: compact, split, and columnar <sec-play-layout>
 
-The five fields of `struct quote` hold 23 bytes of data, yet each quote occupies 40 (@lst-quote-compact). A field has to start at a multiple of its own alignment, so the compiler skips 7 bytes after `live` and 6 after `venue`, then adds 4 at the end so that the next array element starts on an 8-byte boundary @sysv-abi. Eight quotes in an aligned array therefore span five cache lines. Declaring the fields from the largest alignment to the smallest gives `struct compact`, which wastes a single byte and fits the same eight records in three lines, so a full scan reads 40% less data with no change to the loop.
+The five fields of `struct quote` hold 23 bytes of data, yet each quote takes 40 (@lst-quote-compact). Every field starts at a multiple of its own alignment, so the compiler skips 7 bytes after `live` and 6 after `venue`, then adds 4 at the end so the next array element stays 8-byte aligned @sysv-abi.
+
+Eight quotes in an aligned array span five cache lines. Declaring the fields from largest alignment to smallest gives `struct compact`, wasting a single byte and fitting those same eight records in three lines. A full scan reads 40% less data with no change to the loop (@lst-quote-compact).
 
 #figure(
   mf-code(
@@ -94,9 +102,11 @@ The five fields of `struct quote` hold 23 bytes of data, yet each quote occupies
   caption: [The same five fields take 40 bytes in the first order and 24 in the second.],
 ) <lst-quote-compact>
 
-A C compiler may not make this change itself, because the standard gives structure members increasing addresses in the order of their declaration @c11-n1570. Go keeps declared field order too, whereas Rust reorders fields in ordinary structs automatically unless you add `#[repr(C)]`. Separately compiled code, file formats, and foreign-function callers rely on fixed offsets, so leave a layout alone once it hits disk or a network and name every field in initializers before reordering. A static assertion catches the next field that brings padding back. On Linux, `pahole -C quote` prints each hole directly from a binary's debug information @pahole-man (@sec-layout-heap-gpu).
+A C compiler may not reorder fields itself: the standard gives struct members increasing addresses in declaration order @c11-n1570. Go keeps declared field order too, whereas Rust reorders ordinary structs automatically unless you add `#[repr(C)]`.
 
-Reordering removes only padding, and a record can also be full of fields that the loop has no use for. In the 128-byte `struct record` of @lst-hot-cold, `price` lies on the first line while `key` and `flags` lie on the second. A scan that needs those 16 bytes loads both lines, eight for every four records. Moving the three fields into `struct hot` puts four records on one line, and scanning a million of them reads 16 MB where it used to read 128 MB. The poor placement of `key` accounts for a factor of two: with all three fields on the first line, the old scan would have read 64 MB.
+Separately compiled code, file formats, and foreign-function callers rely on fixed offsets, so leave a layout alone once it hits disk or a network and name every field in initializers before reordering. A static assertion catches the next field that brings padding back. On Linux, `pahole -C quote` prints each hole straight from a binary's debug info @pahole-man (@sec-layout-heap-gpu).
+
+Reordering removes only padding, and a record can still hold fields the loop never uses. In the 128-byte `struct record` of @lst-hot-cold, `price` sits on line 0 while `key` and `flags` sit on line 1, so a scan needing those 16 bytes loads eight lines for every four records. Moving those three fields into `struct hot` fits four records on one line, cutting a million-record scan from 128 MB to 16 MB. Putting all three fields on line 0 of the original record would have halved traffic from 128 MB to 64 MB.
 
 #figure(
   mf-code(
@@ -122,7 +132,7 @@ Reordering removes only padding, and a record can also be full of fields that th
   caption: [Splitting `record` puts the scanned fields in one array and the rest in another, both indexed by the same position.],
 ) <lst-hot-cold>
 
-The cold fields keep the same index in a second array, so anything that sorts or deletes in one array has to do the same in the other. A loop that reads both still moves 128 MB and now follows two streams. The split therefore pays only while most scans leave the cold array alone.
+The cold fields keep the same index in a second array, so anything sorting or deleting in one array has to do the same in the other. A loop reading both still moves 128 MB and now follows two streams. The split pays off only while most scans skip the cold array.
 
 Carried to its end, splitting gives every field an array of its own, called a structure of arrays (SoA), in contrast to the usual array of structures (AoS). @fig-record-layouts shows what a loop over prices alone receives with its first cache line: one price from `quote`, three from `compact`, four from `hot`, and eight from a column. Consecutive prices also load straight into a vector register, which the loops of @sec-restrict-mut depend on.
 
@@ -168,15 +178,17 @@ Carried to its end, splitting gives every field an array of its own, called a st
   caption: [The first 64-byte line of an aligned array in four layouts, for a loop that reads only prices (accented).],
 ) <fig-record-layouts>
 
-Columns lose when a random lookup wants the whole record, because each field then costs a separate line on a separate page. A compromise, the array of structures of arrays, groups eight records into a block that holds eight prices on one line and the matching eight keys and flags on the next, so vector loads still find eight prices side by side while a lookup touches two lines of one page. Let the loop that runs most often decide: fields that it reads together belong together, and fields that it skips belong elsewhere @bakhvalov-2024.
+Columns lose when a random lookup needs the whole record, because each field then costs a separate line on a separate page. A compromise, the array of structures of arrays, packs eight records into a block with eight prices on line 0 and their eight keys and flags on line 1, keeping vector loads contiguous while a lookup touches two lines on one page. Let the most frequent loop decide: fields read together belong together, and skipped fields belong elsewhere @bakhvalov-2024.
 
 == Allocation, reuse, and arenas <sec-play-allocation>
 
-An 8-byte graph edge takes 32 bytes when `malloc` allocates it alone. On 64-bit Linux, glibc 2.39 adds an 8-byte header, rounds the total up to a multiple of 16, and never returns a chunk smaller than 32 bytes @glibc-malloc-239. Eight edges that would share one line in an array spread over at least 256 bytes, and the program needs another 8 bytes per edge for the pointer that finds it.
+An 8-byte graph edge takes 32 bytes when `malloc` allocates it alone. On 64-bit Linux, glibc 2.39 adds an 8-byte header, rounds up to a multiple of 16, and never returns a chunk smaller than 32 bytes @glibc-malloc-239. Eight edges that would share one line in an array spread across at least 256 bytes, plus 8 bytes per edge for the pointer finding it.
 
-The call itself is usually quick, since glibc keeps freed chunks of common sizes in a cache owned by each thread and hands the most recent one back without a lock. TCMalloc arranges its layers differently, with a front-end cache per CPU (or per thread), then a transfer cache, central free lists, and a page heap @tcmalloc-design. In both, freed memory normally stays inside the process for reuse and does not return to the operating system at once. Threads pay when one allocates a message and another frees it. The chunk then enters the second thread's cache, and both the payload's line and the allocator's own records have to cross between cores.
+The call itself is usually quick: glibc keeps freed chunks of common sizes in a per-thread cache and hands the latest one back with no lock. TCMalloc layers it differently, with a per-CPU (or per-thread) front-end cache, transfer cache, central free lists, and page heap @tcmalloc-design.
 
-An arena avoids the header, the rounding, and the handoff by taking slots in order from one array that a single thread owns. In @lst-edge-arena, `reserve_edge` returns a 32-bit index, or `NO_EDGE` when the arena is full, and the caller has to test for that value before using the index. An index takes half the space of a pointer and stays valid if the array is copied to a larger one. Setting `used` to zero frees every edge at once, which is safe only after the last use of every index handed out in that round, because an old index would otherwise name a new edge without any warning.
+In both allocators, freed memory normally stays inside the process for reuse instead of returning to the OS at once. Threads pay when one allocates a message and another frees it: the chunk can enter the second thread's cache, which can move the payload's cache line and allocator metadata between cores.
+
+An arena skips the header, rounding, and handoff by taking slots in order from one array owned by a single thread. In @lst-edge-arena, `reserve_edge` returns a 32-bit index, or `NO_EDGE` when full, so check for `NO_EDGE` before indexing. An index takes half the space of a pointer and stays valid if the array is copied to a larger buffer. Zeroing `used` frees every edge at once, which is safe only after the last use of every index from that round, since an old index would silently name a new edge.
 
 #figure(
   mf-code(
@@ -251,15 +263,19 @@ Scratch space deserves the same treatment. In @lst-prepare, `prepare` fills a bu
   caption: [Cost of visiting eight 8-byte edges with aligned arrays and glibc's 32-byte chunks. Ranges run from adjacent to scattered edges.],
 ) <tab-node-layouts>
 
-The last column of @tab-node-layouts matters more than the bytes. An idiomatic heap of small linked objects throws away more than 90% of the memory bandwidth you paid for before it does any arithmetic, so flatten the hot path into arrays and indices. For cold data the calculation is short. One chain of dependent loads completes a 64-byte line every 75 ns, or #box[0.85 GB/s], which leaves 98.6% of the #box[60 GB/s] idle, and even seven chains walked side by side would leave 90.0% idle. Waste inside each line is a separate loss: a loop that needs 8 bytes of every line uses 12.5% of what does arrive. On a Host A performance core walking 256 MiB, the median rose from #box[0.56 GB/s] with one chain to #box[8.64 GB/s] with 16 and #box[15.78 GB/s] with 32 (@plt-mlp-chains). An array gives the core that overlap for free, because every address is known before the first load returns.
+The last column of @tab-node-layouts matters more than the byte count. An idiomatic heap of small linked objects throws away over 90% of the memory bandwidth you paid for before doing any arithmetic, so flatten the hot path into arrays and indices.
 
-The claim stops holding for a graph that fits in cache, where no load waits for DRAM, and it weakens for nodes allocated in the order they are traversed, which a prefetcher can follow. Under a garbage collector the case for indices is stronger, since the collector skips an array without pointers @go-gc-guide (@sec-gc-scan).
+For cold data larger than L3, one thread following a dependent chain finishes one 64-byte line every 75 ns (#box[0.85 GB/s]), leaving 98.6% of #box[60 GB/s] idle, and even seven parallel chains leave 90.0% idle. Waste inside each line is a separate loss: needing 8 bytes per line uses 12.5% of what arrives. On a Host A P-core walking 256 MiB, median bandwidth climbed from #box[0.56 GB/s] at one chain to #box[8.64 GB/s] at 16 and #box[15.78 GB/s] at 32 (@plt-mlp-chains). An array gives the core that overlap for free because every address is known before the first load returns.
+
+The claim stops holding for a graph that fits in cache, where no load waits on DRAM, and weakens for nodes allocated in traversal order that a prefetcher can follow. Under a garbage collector the case for indices is stronger, since the collector skips pointer-free arrays @go-gc-guide (@sec-gc-scan).
 
 == Choosing pages, files, and placement <sec-play-placement>
 
-Suppose a service restarts with an empty 4 GiB heap and begins taking requests. At the 2 µs per fault assumed in @sec-folios-faults, backing that heap with 4 KiB pages costs 1,048,576 faults, or 2.1 s of kernel time. If the program does not pay it before opening its port, the first requests pay it in installments: one that touches 500 fresh pages takes 1 ms longer than the same request an hour later.
+A service restarts with an empty 4 GiB heap and starts taking requests. At the 2 µs per fault assumed in @sec-folios-faults, backing that heap with 4 KiB pages takes 1,048,576 faults, or 2.1 s of kernel time. If you do not pay it before opening your port, early requests pay it in installments: one touching 500 fresh pages takes 1 ms longer than the same request an hour later.
 
-@lst-prefault moves that cost to startup, and the order of its steps matters. Set the thread's CPU affinity and NUMA policy first, because the kernel chooses a page's node when it backs the page, and changing the policy later does not by itself move pages that already exist @linux-numa. Then map the range, advise, and write. Since Linux 5.14, `MADV_POPULATE_WRITE` backs a whole range in one call and reports failure, although part of the range may be populated by the time it does @man-pages. The fallback loop therefore starts again from the beginning, which is harmless while nothing else uses the memory. Run the function on each worker for the part that the worker will use, so that first touch puts the pages on its own node (@sec-numa-cxl).
+@lst-prefault moves that cost to startup, and step order matters. Set the worker thread's CPU affinity and NUMA policy first, because the kernel picks a page's node when it backs the page, and changing policy later does not by itself move existing pages @linux-numa.
+
+After that, `map_ready` maps the range, advises, and writes. Since Linux 5.14, `MADV_POPULATE_WRITE` backs the range in one call and reports failure, though part of the range may already be populated when it fails @man-pages. The fallback loop restarts from offset zero, which is harmless while nothing else uses the memory. Run `map_ready` on each worker for its own slice so first touch places pages on that worker's node (@sec-numa-cxl).
 
 #figure(
   mf-code(
@@ -291,7 +307,9 @@ Prefaulting does not lock the pages in place. Reclaim can still swap them out, m
 
 Ask for huge pages with `MADV_HUGEPAGE` only on heaps that are dense and live long. The call is a request, which the kernel honors when its policy allows and it can find contiguous memory, and on a sparse heap a single live byte can then hold 2 MiB @linux-thp. Leave the default in place elsewhere until a profile shows time going to TLB misses.
 
-Files raise a similar choice, and @tab-file-access lists the four usual paths. The first question is whether the data stays in RAM. A mapped file needs no system call and no copy while it does, yet its throughput collapses once the kernel has to evict pages from under many threads @crotty-2022 (@sec-mmap-collapse). The second question is how many reads a thread can keep in flight. One blocking `pread` at a time completes 10,000 reads/s at 100 µs each, whereas the reference drive needs 90 outstanding to reach 900,000 (@sec-io-uring). Durability is a separate contract on every path: bytes are safe from a power failure only after `fsync` or an equivalent call succeeds @man-pages.
+For the four paths in @tab-file-access, the first question is whether the data stays in RAM. A mapped file skips system calls and copies while resident, yet its throughput collapses once the kernel evicts pages under many threads @crotty-2022 (@sec-mmap-collapse).
+
+The second question is how many reads one thread can keep in flight. One blocking `pread` at a time finishes 10,000 reads/s at 100 µs each, whereas our reference drive needs 90 outstanding to hit 900,000 (@sec-io-uring). Durability is a separate contract on every path: bytes are guaranteed to survive power loss only after `fsync` or an equivalent succeeds @man-pages.
 
 #figure(
   {
@@ -322,9 +340,13 @@ Affinity, first touch, and prefaulting belong in the first version of a service,
 
 == Case 1: a dense matrix product in five stages <sec-case-gemm>
 
-Multiplying two 2,048 × 2,048 matrices of doubles takes 2 × 2,048#super[3], or 17.18 billion, floating-point operations. We assume a 4 GHz core that starts two 256-bit fused multiply-adds per cycle, four doubles each. That is 16 operations per cycle, or #box[64 GFLOP/s], and the arithmetic takes at least 268 ms. Memory ought not to matter. The three matrices hold 96 MiB in all, and reading all three plus writing C moves 128 MiB, or 134.2 MB, which takes 2.2 ms at #box[60 GB/s]. The five stages below move the loop toward the arithmetic limit, and `benchmarks/b16_gemm_stages.c` times each of them on your own CPU.#footnote[In `b16_gemm_stages.c`, `b16_columns` keeps a local `sum` and writes `C` once per element, whereas `b16_rows` and `b16_blocked` zero `C` first and accumulate in place so every stage computes the same product $C = A B$.]
+Multiplying two 2,048 × 2,048 matrices of doubles takes 2 × 2,048#super[3], or 17.18 billion, floating-point operations. Assume a 4 GHz core starting two 256-bit fused multiply-adds per cycle (four doubles each): that is 16 operations per cycle, or #box[64 GFLOP/s], putting the arithmetic floor at 268 ms.
 
-Stage 0 is `columns` (@lst-columns-rows), which computes one output element at a time by walking down a column of B. Successive reads land on different lines, and 2,047 other lines pass before the first is wanted again, so all 2#super[33] reads miss in L1. At 64 bytes each, B alone brings 512 GiB into L1 to multiply matrices of 32 MiB. The count applies to scalar code. GCC 13.3 at #box[`-O3 -mavx2`] uses the `restrict` qualifiers to compute four output columns side by side, which cuts it toward 128 GiB. L2 or L3 may serve some of these fills, so they are not DRAM traffic, and the fills for A and C are extra.
+Memory ought not to matter. The three matrices hold 96 MiB in all, and reading all three plus writing C moves 128 MiB (134.2 MB), which takes 2.2 ms at #box[60 GB/s]. The five stages below move the loop toward that arithmetic limit, and `benchmarks/b16_gemm_stages.c` times each stage on your own CPU.#footnote[In `b16_gemm_stages.c`, `b16_columns` keeps a local `sum` and writes `C` once per element, whereas `b16_rows` and `b16_blocked` zero `C` first and accumulate in place so every stage computes the same product $C = A B$.]
+
+Stage 0 is `columns` (@lst-columns-rows), computing one output element at a time by walking down a column of B. Successive reads hit different lines, and 2,047 other lines pass before the loop reuses the first, so all 2#super[33] reads miss in L1. At 64 bytes each, B alone pulls 512 GiB into L1 to multiply 32 MiB matrices.
+
+That count applies to scalar code. GCC 13.3 at #box[`-O3 -mavx2`] uses the `restrict` qualifiers to compute four output columns side by side, cutting it toward 128 GiB. L2 or L3 may serve some of these fills, so they aren't DRAM traffic, and fills for A and C come on top.
 
 #figure(
   mf-code(
@@ -356,7 +378,7 @@ Stage 1 swaps the two inner loops. In `rows`, B and C both advance along rows, e
 
 Stage 2 restores the reuse by working on tiles of 32 × 32 doubles, 8 KiB each (@lst-blocked). Three tiles take 24 KiB, less than a 32 KiB L1, and one tile of B serves 32 output rows before the loop drops it. On paper, the fills for B fall to #box[64#super[3] × 8 KiB], or 2 GiB.
 
-The hardware does not deliver that number. Rows of 2,048 doubles start 256 lines apart, and 256 is a multiple of the 64 sets, so all 32 rows of a tile begin in the same set. The 128 lines of the tile then compete for four sets, 32 lines for 8 ways. With least-recently-used replacement, every line of B's tile is gone before the next output row asks for it, and the fills climb back to the 64 GiB of `rows`. The larger L1 on Host A's performance cores offers no escape, because 256 lines is also a multiple of its 256 sets (@sec-vipt-strides).
+Rows of 2,048 doubles start 256 lines apart, a multiple of 64 sets, so all 32 rows of a tile start in the same set. The tile's 128 lines compete for four sets: 32 lines per set for 8 ways. Under LRU replacement, every line of B's tile leaves before the next output row asks for it, pushing fills back to `rows`'s 64 GiB. The larger 128 KiB L1 data cache on Host A's performance cores has the same conflict, since 256 lines is also a multiple of its 256 sets (@sec-vipt-strides).
 
 #figure(
   mf-code(
@@ -384,9 +406,13 @@ The hardware does not deliver that number. Rows of 2,048 doubles start 256 lines
   caption: [Stages 2 and 3 run the same loops over 32 × 32 tiles. `PAD` is 0 in Stage 2 and 32 in Stage 3.],
 ) <lst-blocked>
 
-Stage 3 adds 32 unused doubles to each row, which makes the stride 260 lines. Each row now starts four sets after the previous one, so the 32 rows of a tile start in 16 different sets, and their four-line segments put exactly two lines in each of the 64 sets. Three tiles need at most six of the eight ways. The padding costs 512 KiB per matrix, 1.6% of its size, and it makes the 2 GiB prediction hold for B. A simpler loop on Host A shows how much such conflicts can cost: summing a 2,048 × 2,048 matrix by columns fell from 2.87 to 1.00 ns per access with 64 bytes of padding per row, and to 0.93 ns with 256 bytes.
+Stage 3 adds 32 spare doubles to each row, pushing the stride to 260 lines. Each row now starts four sets past the last, so the tile's 32 rows start in 16 different sets and their four-line segments put exactly two lines in each of the 64 sets. Three tiles take at most six of the eight ways.
 
-The padded loop still loads and stores C at every step, and each row of a tile lies on its own 4 KiB page. Three tiles touch 96 pages, more than the 64 entries of the model's L1 data TLB. Goto and van de Geijn treated the sizes for cache and for registers as separate decisions, and BLIS built its library around the same separation @goto-2008 @blis-2015. A #box[32 × 32] tile of C holds 1,024 doubles, whereas the sixteen AVX2 registers hold 64. Stage 4 therefore keeps a much smaller tile of C in registers, 4 × 4 in our program, and feeds it from a 64 × 256 block of A and a 256 × 256 block of B that it has first copied into contiguous panels (@fig-three-tiles).
+That padding costs 512 KiB per matrix (1.6% of its size) and makes the 2 GiB prediction hold for B (@lst-blocked). A simpler Host A loop shows how steep those conflicts are: summing a 2,048 × 2,048 matrix by columns dropped from 2.87 to 1.00 ns per access with 64 bytes of row padding, and to 0.93 ns with 256 bytes (@sec-vipt-strides).
+
+The padded loop still loads and stores C on every step, and each tile row sits on its own 4 KiB page. Three tiles touch 96 pages, more than the 64 entries of our model's L1 data TLB. Goto and van de Geijn chose separate tile sizes for cache and registers, and BLIS built its library around that split @goto-2008 @blis-2015.
+
+A #box[32 × 32] tile of C holds 1,024 doubles, whereas sixteen AVX2 registers hold 64. In our program, Stage 4 keeps a 4 × 4 tile of C in registers and feeds it from a 64 × 256 block of A and a 256 × 256 block of B, both copied first into contiguous panels (@fig-three-tiles).
 
 #figure(
   mf-canvas(240pt, 134pt)[
@@ -457,7 +483,9 @@ Packing copies elements into the order in which the kernel will read them, so a 
   caption: [The inner loop of `b16_microkernel_4x4`, compiled natively on Host A, never touches C in memory.],
 ) <lst-microkernel-asm>
 
-In @lst-microkernel-asm, two `ldp` instructions load four doubles from each panel, and eight `fmla` instructions update the 4 × 4 tile in `v0` through `v7`. That is 32 floating-point operations per step, and C moves between memory and registers only before and after the loop. The register tile has a budget of its own, set by Little's Law. If a multiply-add takes four cycles and two can start in each, eight have to be in flight on independent registers. On ARM64 NEON, the 4 × 4 tile spans eight 128-bit registers, whereas on x86-64 AVX2 it occupies only four 256-bit registers and would reach half of #box[64 GFLOP/s] at best without a wider tile.
+In @lst-microkernel-asm, two `ldp` instructions load four doubles from each panel, and eight `fmla` instructions update the 4 × 4 tile in `v0` through `v7`. That is 32 floating-point operations per step, touching C in memory only before and after the loop.
+
+The register tile has its own budget from Little's Law. If a multiply-add takes four cycles and two can start each cycle, eight must stay in flight on independent registers. On ARM64 NEON, the 4 × 4 tile fills eight 128-bit registers, whereas on x86-64 AVX2 it takes only four 256-bit registers and would cap at half of #box[64 GFLOP/s] without a wider tile.
 
 #figure(
   {
@@ -497,7 +525,9 @@ In @lst-microkernel-asm, two `ldp` instructions load four doubles from each pane
 
 Stage 1 does what the model promised on Host A (@tab-gemm-stages). Swapping the two inner loops cuts median runtime 14.9 times, from 17,140 ms at #box[1.00 GFLOP/s] down to 1,151 ms at #box[14.93 GFLOP/s].
 
-At Stage 2, paper and machine part company (@tab-gemm-stages). Turning on unpadded 32 × 32 tiles makes the code 1.60 times slower on Host A, at 1,845 ms. Padding each row by 32 doubles wins back a factor of 1.43, to 1,292 ms, matching the conflict predicted for the 256 sets of Host A's 128 KiB L1 data cache. Yet the padded loop still trails plain `rows` by 12%. Host A's 16 MiB L2 cannot explain that gap on its own because B is 32 MiB, and `rows` reloads and stores `C` on every pass as well. Our leading suspect is inner-loop length: `rows` streams 2,048 contiguous doubles per sweep, whereas tiled `padded` stops and restarts every 32 doubles, adding loop overhead and breaking long hardware-prefetch runs. We did not isolate that factor with hardware counters.
+At Stage 2 (@tab-gemm-stages), turning on unpadded 32 × 32 tiles makes the code 1.60 times slower on Host A, at 1,845 ms. Padding each row by 32 doubles wins back 1.43×, down to 1,292 ms, matching the set conflict predicted for the 256 sets of Host A's 128 KiB L1d.
+
+Yet padded tiling still trails plain `rows` by 12% (@tab-gemm-stages). Host A's 16 MiB L2 can't explain that alone because B is 32 MiB and `rows` reloads and stores `C` on every pass too. Our leading suspect is inner-loop length: `rows` streams 2,048 contiguous doubles per sweep, whereas `padded` restarts every 32 doubles, adding loop overhead and cutting hardware-prefetch runs short; we didn't isolate that with hardware counters.
 
 Stage 4 settles the matter in `b16-gemm-stages` (@tab-gemm-stages). Packing panels and holding a 4 × 4 tile of `C` in NEON registers drops Host A runtime to 609 ms and #box[28.21 GFLOP/s], 28.1 times faster than Stage 0 and 1.89 times faster than Stage 1.#footnote[Measured across 11 separate P-core processes per stage on Host A at 3.79–4.07 GHz (`artifacts/host_a/b16-gemm-stages.summary.csv`); Stage 0 (`columns`) has wider spread (`16,950–18,681 ms` IQR) because `b16` runs no separate warmup pass on the 17-second baseline.] Had we stopped at Stage 2, we would have shipped a slowdown with an excellent explanation.
 
@@ -507,13 +537,19 @@ Before shipping a kernel of your own, time it against OpenBLAS, BLIS, or Apple's
 
 The one-slot channel of @sec-acquire-release passes a `double` in a `struct slot_msg`, next to a flag that says whether the slot is full. To let a producer run ahead of its consumer, make an array of such slots and guard it with a mutex. That is Stage 0, and every message then costs two lock operations on each side. The lock's line, the positions, and the slot all travel between the cores, and a thread that finds the lock taken may go to sleep in the kernel.
 
-With one producer and one consumer, the lock is unnecessary. In Stage 1, only the producer advances `head` and only the consumer advances `tail`. Both are 64-bit counters that never decrease, so `head - tail` is the number of waiting messages, the low bits select a slot, and the flag in each slot can go. The producer writes the payload and then stores `head` with release ordering, which pairs with the consumer's acquire load, and `tail` carries the same guarantee back @c11-n1570. Portable code should also check `atomic_is_lock_free` on the counter type, because C11 lets an implementation build an atomic out of a hidden lock.
+With one producer and one consumer, the lock isn't needed. In Stage 1, only the producer advances `head` and only the consumer advances `tail`. Both are 64-bit counters that never decrease, so `head - tail` counts waiting messages, the low bits pick a slot, and each slot's flag disappears.
 
-If the two counters are neighbors in memory, the lock is gone and the contention is still there. Each push writes `head` on the line where each pop writes `tail`. When the two sides alternate, that line crosses between the cores twice per message, and at the model's 80 to 280 cycles per crossing the ring is limited to between 7 and 25 million messages per second, however small the payload.
+The producer writes the payload and then release-stores `head`, pairing with the consumer's acquire load, and `tail` carries the same guarantee back @c11-n1570. Portable code should also check `atomic_is_lock_free` on the counter type, since C11 lets an implementation back an atomic with a hidden lock.
 
-Stage 2 gives each counter its own 128-byte block. On Host A, two threads incrementing separate counters ran 3.7 times as fast once the spacing grew from 32 to 64 bytes, and four threads with counters 128 bytes apart completed 12.5 times as many increments as four threads sharing one (@sec-false-sharing). We use 128 bytes because Apple's L2 and fabric keep lines of that size coherent and because x86-64 prefetchers fetch 64-byte lines in pairs. Padding removes only the accidental sharing, though. Every push still reads `tail` to check for space, every pop still reads `head`, and each of those reads pulls over a line that the other core has just written.
+If those two counters sit next to each other, the lock is gone yet contention stays. Each push writes `head` on the same line where each pop writes `tail`. When both sides alternate, that line crosses between cores twice per message, capping the ring at 7 to 25 million messages per second at our model's 80 to 280 cycles per crossing, no matter how small the payload.
 
-Both counters have to be shared for the ring to work, so how can reading them less often be correct? The answer is that they only increase. An old copy of `tail` can make the ring look fuller than it is but never emptier, so a producer that sees space in the old copy really has it. In the same way, an old copy of `head` can only understate how many messages are ready. Lee, Bu, and Chandranmenon's MCRingBuffer uses this property @lee-mcring-2009, and Stage 3 follows it: each side keeps a private copy of the other's counter and reloads the shared one only when the copy says that the ring is full or empty (@lst-spsc-ring, @lst-spsc-push, @lst-spsc-pop). The acquire load now happens only on a refresh, and it still covers every slot that the refreshed copy admits.
+Stage 2 puts each counter in its own 128-byte block. On Host A, two threads incrementing separate counters ran 3.7 times as fast once spacing grew from 32 to 64 bytes, and four threads with counters 128 bytes apart completed 12.5 times as many increments as four threads sharing one counter (@sec-false-sharing). We use 128 bytes because Apple's L2 and fabric keep 128-byte lines coherent and x86-64 prefetchers fetch 64-byte lines in pairs.
+
+Padding fixes only accidental sharing. Every push still reads `tail` to check for space, every pop still reads `head`, and each read pulls a line the other core just wrote.
+
+Both counters have to be shared for the ring to work, so how can reading them less often be correct? They only increase. An old copy of `tail` can make the ring look fuller than it is, never emptier, so a producer seeing space in its old copy really has it. Likewise, an old copy of `head` can only understate how many messages are ready.
+
+Lee, Bu, and Chandranmenon's MCRingBuffer uses that property @lee-mcring-2009, and Stage 3 follows it: each side keeps a private copy of the peer's counter and reloads the shared one only when its copy shows the ring full or empty (@lst-spsc-ring, @lst-spsc-push, @lst-spsc-pop). The acquire load runs only on a refresh and still covers every slot that refresh admits.
 
 #figure(
   mf-code(
@@ -627,7 +663,9 @@ The position of the private copies matters as much as their existence. `cached_t
 
 How often the refresh happens depends on the traffic. One reload can reveal up to 4,096 free slots, but a consumer that keeps catching up finds the ring empty and reloads for nearly every message, and Stage 3 then behaves like Stage 2.
 
-Stage 4 publishes in batches. The producer writes _b_ messages before it stores `head`, and the consumer reads up to _b_ before it stores `tail`, so each message costs 1/_b_ of a release store on either side. The delay grows in exchange. At a million messages per second, the first message of a batch of 64 waits 63 µs for the other 63, and a producer that goes idle or shuts down has to flush a partial batch, an edge case that continuous-stream benchmarks set aside. Combining cached indices with batching lifted ring throughput by 4.9 times between cores sharing an L2 cache and 2.5 times across separate L2 caches over a plain unbatched ring @lee-mcring-2009.#footnote[Measured by Lee, Bu, and Chandranmenon on a 2.66 GHz Xeon 5355 with a 2,000-slot MCRingBuffer, 64-byte messages, and batches of 50 @lee-mcring-2009.]
+Stage 4 publishes in batches. The producer writes _b_ messages before storing `head`, and the consumer reads up to _b_ before storing `tail`, cutting release stores to 1/_b_ per message on each side for full batches. Delay grows in exchange: at a million messages per second, the first item of a 64-item batch waits 63 µs for the other 63, and an idling or shutting-down producer must flush partial batches, an edge case continuous-stream benchmarks set aside.
+
+Combining cached indices with batching lifted ring throughput 4.9 times between cores sharing an L2 cache and 2.5 times across separate L2 caches over a plain unbatched ring @lee-mcring-2009.#footnote[Measured by Lee, Bu, and Chandranmenon on a 2.66 GHz Xeon 5355 with a 2,000-slot MCRingBuffer, 64-byte messages, and batches of 50 @lee-mcring-2009.]
 
 FastForward removes the shared counters altogether @giacomoni-ff-2008. It marks a vacant slot in the payload itself, much as the flag in `slot_msg` did, and keeps the two threads some distance apart in the ring so that they do not work on the same line. McKenney's per-thread counters make the same trade as Stage 4, giving up an exact shared value at every instant in return for fewer transfers @mckenney-perfbook.
 
@@ -675,13 +713,19 @@ Stage 4 makes batching explicit, publishing 64 items per release store. Throughp
 
 == Case 3: a lookup from tree to flat table <sec-case-lookups>
 
-A red-black tree of a million 64-bit keys is about 20 levels deep, and deeper when it is poorly balanced. Each level loads a node whose address came from the level above, so if every node comes from DRAM, finding 8 bytes takes #box[20 × 75 ns], or 1,500 ns. That is Stage 0 at its worst. With 64 bytes per node, the top 15 levels fit in the model's 2 MiB L2, and the top 19 would fit in its 32 MiB L3 if the tree had that cache to itself. A benchmark that does nothing but lookups therefore reports far less than 1,500 ns, whereas a service whose other work keeps evicting the tree moves toward it.
+A red-black tree of a million 64-bit keys sits about 20 levels deep, and deeper when poorly balanced. Each level loads a node whose address came from above, so if every node comes from DRAM, finding 8 bytes takes #box[20 × 75 ns], or 1,500 ns. That is Stage 0 at its worst.
 
-Stage 1 puts more keys behind each miss. In our benchmark's 256-byte B-tree node, 15 keys of 8 bytes (120 bytes), 16 child indices of 32 bits (64 bytes), 15 32-bit values (60 bytes), and 12 bytes of header and padding fill four cache lines exactly; full 64-bit child pointers would push the same node past 256 bytes. Five completely full levels hold 16#super[5] − 1 = 1,048,575 keys, so a lookup across a million keys takes five dependent steps, or about 375 ns when the four adjacent lines of each node arrive together. Bayer and McCreight guarantee only that non-root nodes stay at least half full @bayer-1972. At that minimum of seven keys and eight children per non-root node, a million keys can reach seven levels, though not eight, since an eighth requires at least 4,194,303 keys.
+At 64 bytes per node, the top 15 levels fit in the model's 2 MiB L2, and the top 19 fit in its 32 MiB L3 if nothing else competes for it. A benchmark running only lookups sees far less than 1,500 ns, whereas a service whose other work keeps evicting the tree drifts toward it.
 
-A sorted array that never changes can do without nodes. The Eytzinger layout stores the implicit binary tree level by level, so the children of element _i_ sit at $2 i$ and $2 i + 1$, and its eight descendants three levels down are neighbors that fit one line. One prefetch then covers every path that the next three comparisons can take @khuong-morin-2017 @slotin-hpc.
+Stage 1 packs more keys behind each miss. In our benchmark's 256-byte B-tree node, 15 keys of 8 bytes (120 bytes), 16 child indices of 32 bits (64 bytes), 15 values of 32 bits (60 bytes), and 12 bytes of header and padding fill four cache lines exactly; full 64-bit child pointers would push it past 256 bytes.
 
-Stage 2 gives up order. A Swiss table keeps one control byte per slot in an array separate from the slots, and splits a 64-bit hash into 57 bits that choose where to start and a 7-bit tag stored in the control byte @abseil-swiss. One vector comparison checks the tags of a whole group (@fig-swiss-group, @lst-group-probe). A match only nominates a slot, because unrelated keys share a 7-bit tag one time in 128, so the lookup still compares the full key. An empty byte in the group ends an unsuccessful search, and a deleted slot may leave a special marker behind so that searches passing through it continue. Otherwise the search moves on to further groups in triangular steps, and the table grows at a load of about 7/8 to keep such searches short. The group width depends on the build: release 20250127.1 of Abseil compares 16 bytes with SSE2 and 8 bytes on ARM64 and in portable code @abseil-raw-2025.
+Five full levels hold 16#super[5] − 1 = 1,048,575 keys, so a million-key lookup takes five dependent steps, or about 375 ns when a node's four adjacent lines arrive together. Bayer and McCreight guarantee only that non-root nodes stay at least half full @bayer-1972. At that floor of seven keys and eight children per non-root node, a million keys can reach seven levels, never eight (an eighth needs at least 4,194,303 keys).
+
+A sorted array that never changes can skip nodes altogether. The Eytzinger layout stores the implicit binary tree level by level, placing element _i_'s children at $2 i$ and $2 i + 1$ so its eight descendants three levels down share one line if the array's slot zero is 64-byte aligned. One prefetch then covers every path the next three comparisons can take @khuong-morin-2017 @slotin-hpc.
+
+Stage 2 gives up order. A Swiss table stores one control byte per slot in a separate array, splitting a 64-bit hash into 57 bits for the start position and a 7-bit tag in the control byte @abseil-swiss. One vector comparison checks an entire group's tags at once (@fig-swiss-group, @lst-group-probe). A tag match only nominates a slot (unrelated keys collide on 7 bits one time in 128), so the lookup still checks the full key.
+
+An empty byte in the group ends an unsuccessful search, while a deleted slot can leave a tombstone so searches passing through continue. Otherwise probing advances to further groups in triangular steps, and the table grows near 7/8 load to keep probes short. Group width depends on the build: Abseil release 20250127.1 compares 16 bytes with SSE2 and 8 bytes on ARM64 and portable builds @abseil-raw-2025.
 
 #figure(
   mf-canvas(240pt, 112pt)[
@@ -707,9 +751,13 @@ Stage 2 gives up order. A Swiss table keeps one control byte per slot in an arra
   caption: [One vector comparison of 16 control bytes finds the only slot whose tag matches (accented), and the lookup loads that slot alone.],
 ) <fig-swiss-group>
 
-A successful lookup usually touches one control line and one slot line, about 150 ns when both are cold. A pointer-based red-black tree such as `std::map` is therefore the wrong default container. Use a flat hash table for lookups and a B-tree when you need order. Each step gives something up (@tab-lookup-stages). A flat table has no sorted order, and growing it moves every element, which invalidates pointers and iterators, whereas a B-tree keeps the order but moves keys when a node splits. The node-based tree remains the right choice when other code holds references or iterators that have to survive inserts.
+A successful lookup usually touches one control line and one slot line, about 150 ns when both are cold. A pointer-based red-black tree such as `std::map` is the wrong default container: use a flat hash table for lookups and a B-tree when you need order.
 
-Stage 3 leaves the table as it is and changes its interface. The two misses of one lookup are still serial, but nothing ties one lookup to the next, so a function that receives 16 keys can overlap their misses, the memory-level parallelism that Chou, Fahs, and Abraham describe @chou-mlp-2004. In @lst-batch-lookup, one loop hashes every key and requests its control line, a second matches the tags and requests the candidate slots, and a third compares keys. If each phase overlaps perfectly, two 75 ns phases serve 16 lookups, or 9.4 ns each. No single lookup finishes in less than 150 ns, so batching raises throughput and leaves latency where it was. Host A supports the premise: 16 random chains delivered 15.4 times the bandwidth of one, and 32 chains 28.1 times (@sec-littles-law).
+A flat table (@tab-lookup-stages) drops sorted order and moves every element on growth, invalidating pointers and iterators; a B-tree keeps order yet moves keys when a node splits. Keep a node-based tree when callers hold references or iterators that must survive inserts.
+
+Stage 3 leaves the table alone and changes its interface. One lookup's two misses stay serial, yet nothing links one lookup to the next, so taking 16 keys at once lets the core overlap their misses, the memory-level parallelism Chou, Fahs, and Abraham analyzed @chou-mlp-2004.
+
+In @lst-batch-lookup, loop one hashes each key and prefetches its control line, loop two matches tags and prefetches candidate slots, and loop three checks full keys. Under perfect overlap, two 75 ns waves serve 16 lookups, or 9.4 ns each. No single lookup finishes faster than 150 ns, so batching raises throughput while latency stays put. Host A backs the premise: 16 random chains delivered 15.4 times the bandwidth of one, and 32 chains delivered 28.1 times (@sec-littles-law).
 
 #figure(
   mf-code(
@@ -755,7 +803,7 @@ Stage 3 leaves the table as it is and changes its interface. The two misses of o
 
 The program in `benchmarks/b18_lookup_stages.c` uses a compact linear-probing Swiss-style table (advancing by 16-slot groups rather than Abseil's triangular probe sequence) and a two-wave batch that prefetches each control line and first slot line together, saving a phase at the cost of a wasted slot prefetch whenever the matching key sits later in the group. NEON has no counterpart to `_mm_movemask_epi8`, so the ARM64 version in the same file builds its 16-bit mask with `vaddv_u8` over weighted comparison lanes.
 
-The same lookahead works inside a single loop. `gather` sums `x[idx[i]]`, and a prefetch of `x[idx[i + d]]` starts the miss _d_ iterations early. With 300 cycles per miss and 12 cycles of work per element, 25 is a reasonable first value for _d_. A shorter distance delivers the line late, a longer one lets it be evicted before use, and the hint has to stop _d_ elements before the end of `idx` or it reads past the array. A core already overlaps the loads that its reorder window can see, so measure the loop without hints before keeping them.
+The same lookahead works inside a single loop. `gather` sums `x[idx[i]]`, and prefetching `x[idx[i + d]]` starts each miss _d_ steps early. At 300 cycles per miss and 12 cycles of work per item, 25 is a sensible starting _d_. Too short delivers the line late, too long lets it get evicted before use, and only the prefetch hint must stop _d_ items before the end of `idx` to avoid reading past the array. Measure without hints first, since an out-of-order core already overlaps loads inside its reorder window.
 
 #figure(
   {
@@ -790,7 +838,9 @@ The same lookahead works inside a single loop. `gather` sums `x[idx[i]]`, and a 
 
 Read the Host A column in @tab-lookup-stages as inverse throughput, or elapsed time divided by lookup count. Because the benchmark reads independent keys from an array, the core can overlap one lookup with the next, so no single cold lookup finishes in 9 ns.
 
-At one million keys on Host A (@tab-lookup-stages), the B-tree takes 60.7 ns, 2.35 times faster than the red-black tree at 142.7 ns. At two million keys it climbs to 179.8 ns and almost loses its lead over the red-black tree at 191.3 ns. Doubling the key count did more than double the tree. Because five full levels of a 15-key, 16-child B-tree hold 1,048,575 keys, our top-down builder packs nodes to an average of 15.0 keys at one million keys, totaling 17.1 MiB that barely straddles Host A's 16 MiB L2, then spills into a sixth level averaging 7.9 keys per node at two million keys and 65.1 MiB, four times the L2.
+At one million keys on Host A (@tab-lookup-stages), the B-tree takes 60.7 ns, 2.35 times faster than the red-black tree at 142.7 ns. At two million keys it jumps to 179.8 ns and almost loses its lead over the red-black tree's 191.3 ns.
+
+Doubling the key count did more than double the tree. Five full levels of a 15-key, 16-child B-tree hold 1,048,575 keys, so our top-down builder averages 15.0 keys per node at 1,048,576 keys (17.1 MiB, straddling Host A's 16 MiB L2), with two nodes already reaching level six. At 2,097,152 keys the tree averages 7.9 keys per node and occupies 65.1 MiB, four times the L2.
 
 The flat Swiss table runs in 9.05 ns at one million keys and 11.36 ns at two million on Host A, 16.8 times faster than the red-black tree (@tab-lookup-stages). Software-prefetch batching (`swiss-batch16`) ought to push further, yet it loses by 6.6% at both larger sizes: 9.65 against 9.05 ns, and 12.12 against 11.36 ns. The leading suspect is that M3 Pro's wide out-of-order window already overlaps misses across adjacent array queries, leaving the prefetch instructions and stack-array bookkeeping as pure overhead.#footnote[Across 16K, 65K, and 262K keys inside L2, `swiss-batch16` edged ahead (`1.97`, `2.48`, `2.93 ns`) of `swiss-simd` (`2.14`, `2.62`, `3.13 ns`), while `btree-16` dipped from `39.6 ns` at 16K keys to `25.0 ns` at 65K, possibly because full 15-key nodes made its inner binary-search branches more regular (`artifacts/host_a/b18-lookup-stages.summary.csv`).]
 
@@ -837,9 +887,11 @@ The kernels are the part a programmer can see, so merging them is a tempting fir
   caption: [Fusing two kernels removes the write and the read of their temporary array (accented), half of the HBM traffic.],
 ) <fig-fusion>
 
-A timeline of the original run shows why, before anyone rewrites a kernel. Nsight Systems records when each copy and each kernel starts and ends @nvidia-nsight, and here the kernels occupy only 8% of the interval while the GPU waits for its input the rest of the time (@sec-layout-heap-gpu). The first repair therefore belongs on the host side, which is why it is Stage 1 in @tab-pipeline-stages and fusion is Stage 2.
+Nsight Systems records when each copy and kernel starts and ends @nvidia-nsight. In our model the kernels fill only 8% of the interval while the GPU waits on input the rest of the time (@sec-layout-heap-gpu), so the first fix belongs on the host side (Stage 1 in @tab-pipeline-stages, ahead of fusion in Stage 2).
 
-Stage 1 allocates two input buffers in pinned host memory and issues the work through two streams, so that batch #box[_i_ + 1] crosses the link while batch _i_ is being computed @nvidia-cuda. An event recorded after each copy tells the host when it may refill that buffer. Refilling earlier would overwrite bytes that the device is still reading, because an asynchronous copy call returns before the copy completes. In steady state a batch then finishes every 4.00 ms with either version of the kernels, since both hide behind the transfer. Overlapping an outbound copy as well takes a device with two copy engines. The model is generous to Stage 0, because it charges the full link rate for pageable memory, which the driver in practice first copies through a pinned buffer of its own @nvidia-cuda-bpg.
+Stage 1 allocates two pinned host input buffers and feeds two streams so batch #box[_i_ + 1] crosses PCIe while batch _i_ runs @nvidia-cuda. The host waits for an event recorded after each copy in the same stream before refilling that buffer. Refilling earlier can overwrite bytes the device is still reading, since async copy calls return before the transfer finishes.
+
+In steady state, a batch finishes every 4.00 ms with either kernel version, because both hide behind the transfer. Overlapping an outbound copy as well takes a device with two copy engines. Our model is even generous to Stage 0: it charges the full link rate for pageable memory, which the driver in practice copies through its own pinned staging buffer first @nvidia-cuda-bpg.
 
 Once the transfers overlap, fusion saves nothing here until the link stops setting the pace, for instance because the batch stays on the device for many passes (@sec-host-links-uma). It then pays in full, up to the point where the merged kernel needs so many registers that fewer warps fit (@sec-warps-occupancy).
 
@@ -869,7 +921,9 @@ Once the transfers overlap, fusion saves nothing here until the link stops setti
   caption: [Model time and traffic for a 256 MB batch at #box[3 TB/s] of HBM and #box[64 GB/s] of PCIe bandwidth. Every row moves 256 MB over PCIe, and overlapped rows give the steady-state interval.],
 ) <tab-pipeline-stages>
 
-Stage 3 changes the output. Suppose the next kernel wants the 8,000 × 8,000 batch transposed. Storing each element straight to its transposed address scatters the 32 stores of a warp over 32 sectors, so before any merging in L2 the 256 MB of output could cost 2.05 GB of HBM writes. The kernel in @lst-fused-transpose collects a 32 × 32 tile in shared memory row by row, waits at `__syncthreads()` until the whole tile is there, and then reads it column by column, so that both its loads and its stores in HBM are contiguous. The 33rd column of `tmp` is never used. With 32 words per row, a warp reading a column would hit one bank 32 times, and the spare word moves each row's element to a different bank (@sec-sectors-scratchpad).
+In Stage 3, the next kernel needs the 8,000 × 8,000 batch transposed. Storing each element straight to its transposed address scatters a warp's 32 stores across 32 sectors, so before L2 merging those 256 MB could cost 2.05 GB of HBM writes.
+
+The kernel in @lst-fused-transpose gathers a 32 × 32 tile into shared memory row by row, waits at `__syncthreads()` until the block has filled the tile, and then reads it column by column so both HBM loads and stores stay contiguous. The 33rd column of `tmp` is never used: with 32 words per row, a warp reading a column would hit one bank 32 times, and the spare word shifts each row onto a distinct bank (@sec-sectors-scratchpad).
 
 #figure(
   mf-code(
@@ -895,8 +949,10 @@ Stage 3 changes the output. Suppose the next kernel wants the 8,000 × 8,000 bat
   caption: [The fused kernel stages each 32 × 32 tile through shared memory, with one unused column to spread the banks.],
 ) <lst-fused-transpose>
 
-Harris measured the two effects separately in 2013 by transposing 1,024 × 1,024 floats in 32 × 8 blocks, with ECC enabled @harris-transpose-2013. On a Tesla K20c, the direct version moved #box[55.3 GB/s], staging through shared memory raised that to #box[97.6 GB/s], and the spare column brought it to #box[144.3 GB/s]. The older Tesla M2050 went from 18.8 to 51.3 to #box[99.5 GB/s]. Those cards are long out of date, so expect the order of the gains to carry over and not their size.
+In 2013, Harris measured both effects separately by transposing 1,024 × 1,024 floats in 32 × 8 blocks with ECC enabled @harris-transpose-2013. On a Tesla K20c, the direct transpose achieved an effective bandwidth of #box[55.3 GB/s], shared-memory staging lifted that to #box[97.6 GB/s], and the spare column reached #box[144.3 GB/s]; an older Tesla M2050 climbed from 18.8 to 51.3 to #box[99.5 GB/s]. Those cards are long out of date, so expect the ordering of the gains to hold rather than their sizes.
 
-None of these stages brings the kernel near the arithmetic limit of the device. Scaling and clipping perform two FP32 operations for every 8 bytes, or 0.25 per byte, far below even a scalar FP32 ridge and orders of magnitude below the 200-operation tensor-core ridge of our reference GPU @williams-2009. Neural-network layers can climb that far only because every request in a batch multiplies the same weights, so one HBM read serves them all. Input, output, and intermediate results still count against the ratio, which is why a 4,096 × 4,096 layer of 16-bit weights needs a batch of about 222 to reach the measured ridge on an A100 @austin-2025 (@sec-roofline).
+None of these stages gets near the GPU's arithmetic ceiling. Scaling and clipping do two FP32 ops per 8 bytes (0.25 ops/byte), far below even a scalar FP32 ridge and orders of magnitude below our reference GPU's tensor-core ridge of 200 operations per byte @williams-2009. Neural-network layers climb that high only because one HBM read of each weight can serve a whole batch. Input, output, and intermediate tensors still count in the denominator, so a 4,096 × 4,096 layer of 16-bit weights needs a batch near 222 for our reference ridge and 249 for the A100 40 GB ridge based on measured bandwidth @austin-2025 (@sec-roofline).
 
-The model finished this chapter with a mixed record, which is the best argument for measuring. It called the loop swap in Case 1 and the payoff from batching in Case 2. It missed the tiled matrix product that ran slower than the loop it replaced, the lock-free rings that lost to a mutex, and the prefetch batch that cost 6.6%. In Case 4 it priced the fused kernel accurately, and the saving still disappeared once host transfers overlapped. Use arithmetic to decide what to try first, and write down which bottleneck you expect to vanish. Then time the whole operation and check hardware counters to confirm whether the wait moved; if the machine disagrees, you have a concrete question to take into the profiler in @sec-is-it-memory.
+The model predicted gains from the loop swap in Case 1 and batching in Case 2, yet missed padded tiling running slower than `rows`, unbatched lock-free rings losing to a mutex, and prefetch batching costing 6.6% at the two largest sizes (@tab-lookup-stages). In the Case 4 model, fusion saved kernel time yet left the overlapped batch interval unchanged.
+
+Use arithmetic to pick what to try first and write down which wait you expect to disappear. Time the whole job and inspect hardware counters to confirm whether the wait moved. When the machine disagrees, you have a concrete question to hand the profiler in @sec-is-it-memory.
