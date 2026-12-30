@@ -16,7 +16,7 @@
   title: "What Every Programmer Needs to Know About Memory in 2026",
   author: "Karan Mannan",
   date: "December 2026",
-  version: "Version 2.0 (Phase 3 Progress — Chapters 1–8)",
+  version: "Version 2.0 (Phase 3 Progress — Chapters 1–9)",
   abstract: [
     Edition 2.0 empirical systems monograph covering modern memory hierarchies from DRAM physics and CPU caches through virtual memory, instruction frontends, multicore coherence, operating-system storage boundaries, GPUs, compiler aliasing, performance tooling, and hardware memory security. This cumulative preview stitches all completed v2.0 chapters end-to-end.
   ],
@@ -29,10 +29,6 @@
 
 // Stubs for not-yet-rebuilt v2.0 chapters (removed chapter-by-chapter as Phase 3 completes).
 #box(height: 0pt, width: 0pt)[
-  #metadata([Section 9.1]) <sec-provenance>
-  #metadata([Section 9.2]) <sec-restrict-mut>
-  #metadata([Section 9.3]) <sec-inline-storage>
-  #metadata([Section 9.4]) <sec-gc-scan>
   #metadata([Section 10.1]) <sec-play-budgets>
   #metadata([Section 10.2]) <sec-play-layout>
   #metadata([Section 10.3]) <sec-play-allocation>
@@ -60,5 +56,6 @@
 #include "chapters/06-multicore-coherence-ordering-numa.typ"
 #include "chapters/07-os-and-storage-boundary.typ"
 #include "chapters/08-gpu-and-accelerator-memory.typ"
+#include "chapters/09-compiler-aliasing-language-layouts.typ"
 
 #bibliography("references.bib", title: [References], style: "ieee")

@@ -4,7 +4,7 @@
 CC      ?= cc
 CFLAGS  ?= -O3 -std=c11 -Wall -Wextra
 BUILD   ?= build
-BENCHES := b1-latency-staircase b2-mlp-chains b3-set-conflicts b4-copy-bandwidth b6-line-pingpong b13-store-buffer-litmus
+BENCHES := b1-latency-staircase b2-mlp-chains b3-set-conflicts b4-copy-bandwidth b6-line-pingpong b13-store-buffer-litmus b16-gemm-stages b17-spsc-stages b18-lookup-stages
 
 ifeq ($(shell uname -s),Darwin)
 RUNNER := ./run_host_a.sh

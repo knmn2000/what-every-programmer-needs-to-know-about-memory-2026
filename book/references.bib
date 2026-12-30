@@ -14,7 +14,8 @@
 
 % READ: 30 Dec 2026. Volume 3, Order 325384-093US (September 2026), Section 5.10 (paging-structure caches,
 % PCID, INVLPG, software TLB invalidation contract); Combined 325462-090US (February 2026), Vol. 3A
-% Sections 11.2.2-11.2.3.5 (memory ordering, store buffering, same-processor forwarding) verified directly.
+% Sections 11.2.2-11.2.3.5 (memory ordering, store buffering, same-processor forwarding); Vol. 3A
+% 253668-086US (December 2024), Section 5.6.2 (4-bit protection keys and PKRU access/write disable) verified.
 @manual{intel-sdm,
   title        = {{Intel 64 and IA-32 Architectures Software Developer's Manual, Volumes 1--4}},
   author       = {{Intel Corporation}},
@@ -80,12 +81,15 @@
   urldate = {2026-12-30},
 }
 
-% UNVERIFIED: intel.com returned 403. Confirm the document number and revision.
+% READ: 30 Dec 2026. Module Base Architecture Specification 348549-006US (April 2025), Sections 2.4.2,
+% 8.1-8.3, and 9.3. Verified PAMT ownership bookkeeping and Secure EPT vs Shared EPT translation.
 @manual{intel-tdx,
   title        = {{Intel Trust Domain Extensions Module Base Architecture Specification}},
   author       = {{Intel Corporation}},
   organization = {Intel Corporation},
-  url          = {https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html},
+  number       = {348549-006US},
+  year         = {2025},
+  url          = {https://cdrdv2-public.intel.com/853286/intel-tdx-module-base-spec-348549006.pdf},
 }
 
 % READ: 30 Dec 2026. Pub. 24593 Rev. 3.46 (October 2026), INVLPGB/TLBSYNC and EFER passages; Rev. 3.38 Section 7.3
@@ -138,14 +142,15 @@
   url          = {https://docs.amd.com/},
 }
 
-% UNVERIFIED: the white paper could not be opened. Title and year come from the syllabus.
+% READ: 30 Dec 2026. AMD white paper (January 2020), pp. 8-10. Verified reverse-map table (RMP) ownership,
+% guest physical mapping checks during translation walks, and TLB caching of check results.
 @techreport{amd-sev-snp-2020,
   title       = {{AMD SEV-SNP: Strengthening VM Isolation with Integrity Protection and More}},
   author      = {{Advanced Micro Devices}},
   institution = {Advanced Micro Devices},
   type        = {White Paper},
   year        = {2020},
-  url         = {https://www.amd.com/content/dam/amd/en/documents/epyc-business-docs/white-papers/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more.pdf},
+  url         = {https://docs.amd.com/api/khub/documents/atTablNxGjuR5pX3kM7WdQ/content},
 }
 
 % READ: 30 Dec 2026. DDI 0487 issue N.a, D8.2.9, D8.7.1, D8.16.3, and D8.17.8 (translation and TLBI);
@@ -234,8 +239,8 @@
   url         = {https://www.jedec.org/standards-documents/docs/jesd270-4},
 }
 
-% READ: 30 Dec 2026. Revision 3.1, Version 1.0 (7 August 2023), Section 2.3, p. 74: Type 3 memory expander
-% protocol support verified directly.
+% READ: 30 Dec 2026. Revision 3.1, Version 1.0 (7 August 2023), Introduction, Sections 2.3, 7.7-7.7.1,
+% and 9.13.3.2. Verified Type 3 expanders, multilevel switching, fabric manager, optional coherence, G-FAM.
 @techreport{cxl-spec,
   title       = {{Compute Express Link Specification, Revision 3.1, Version 1.0}},
   author      = {{Compute Express Link Consortium}},
@@ -244,7 +249,8 @@
   url         = {https://computeexpresslink.org/wp-content/uploads/2024/02/CXL-3.1-Specification.pdf},
 }
 
-% READ: 30 Dec 2026. dl.tex on master, GOT and PLT dynamic-linking sections verified directly.
+% READ: 30 Dec 2026. dl.tex (GOT/PLT) and low-level-sys-info.tex (fundamental types and aggregates).
+% Verified LP64 scalar alignment and aggregate padding/rounding.
 @manual{sysv-abi,
   title        = {{System V Application Binary Interface: AMD64 Architecture Processor Supplement}},
   author       = {{x86 psABI project}},
@@ -252,8 +258,8 @@
   url          = {https://gitlab.com/x86-psABIs/x86-64-ABI},
 }
 
-% READ: 30 Dec 2026. Committee Draft dated 12 April 2011. Sections 5.1.2.4, 6.2.6.1p9, 6.7.3p7, 7.14.1.1,
-% 7.17.1, 7.17.3, and 7.22.3.1 verified for data races, volatile, atomic ordering, and release sequences.
+% READ: 30 Dec 2026. Committee Draft dated 12 April 2011. Sections 5.1.2.4, 6.2.6.1p9, 6.7.2.1p14-17,
+% 6.7.3p7, 7.14.1.1, 7.17.1, 7.17.3, and 7.22.3.1 verified (ordering, struct layout, acquire/release).
 @techreport{c11-n1570,
   title       = {{Programming Languages --- C}},
   author      = {{ISO/IEC JTC1/SC22/WG14}},
@@ -409,7 +415,8 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. AArch64 Linux MTE userspace docs: 4-bit tags per 16-byte granule, PROT_MTE,
+% PR_SET_TAGGED_ADDR_CTRL, synchronous/asynchronous fault records, and asymmetric mode selection.
 @online{linux-mte,
   title   = {Memory Tagging Extension ({MTE}) in {AArch64} {Linux}},
   author  = {{The Linux Kernel documentation}},
@@ -417,8 +424,7 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: both page titles confirmed. The second page is
-% https://docs.kernel.org/arch/x86/amd-memory-encryption.html
+% READ: 30 Dec 2026. Linux TDX shared-memory conversions, AMD memory encryption RMP section, and SWIOTLB.
 @online{linux-coco,
   title   = {{Intel Trust Domain Extensions (TDX)} and {AMD} Memory Encryption},
   author  = {{The Linux Kernel documentation}},
@@ -453,7 +459,8 @@
   url         = {https://kernel.dk/io_uring.pdf},
 }
 
-% METADATA: perf-stat(1) and perf-c2c(1) page titles confirmed. Open perf-mem(1) before use.
+% READ: 30 Dec 2026. perf-stat(1), perf-mem(1), perf-c2c(1), perf-amd-ibs(1), perf-arm-spe(1), and
+% perf_event_open(2). Verified hybrid PMU selection, top-down groups, use-latency, HITM, and precise_ip.
 @online{perf-docs,
   title   = {perf-stat(1), perf-mem(1) and perf-c2c(1)},
   author  = {{Linux perf tools}},
@@ -461,12 +468,12 @@
   urldate = {2026-12-30},
 }
 
-% UNVERIFIED: man7.org has no such page, and git.kernel.org blocked the request.
+% READ: 30 Dec 2026. Debian dwarves/pahole 1.32-1 manual: debug formats, -C class selection, holes/padding.
 @manual{pahole-man,
   title        = {pahole(1)},
   author       = {{dwarves project}},
   organization = {dwarves project},
-  url          = {https://git.kernel.org/pub/scm/devel/pahole/pahole.git/plain/man-pages/pahole.1},
+  url          = {https://manpages.debian.org/unstable/pahole/pahole.1.en.html},
 }
 
 % READ: the file defines non_temporal_threshold and rep_movsb_threshold. Read from the GitHub mirror at its
@@ -557,7 +564,7 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: page title confirmed.
+% READ: 30 Dec 2026. Design notes and container guide: 57/7 hash split, 1-byte metadata, SSE candidate filtering.
 @online{abseil-swiss,
   title   = {{Swiss Tables} Design Notes},
   author  = {{Abseil}},
@@ -650,7 +657,8 @@
   urldate = {2026-12-30},
 }
 
-% READ: 30 Dec 2026. Nsight Compute v2026.4.1 Profiling Guide glossary & memory tables: 32 B sector, 4 per 128 B line.
+% READ: 30 Dec 2026. Nsight Compute Profiling Guide & CLI v2026.4.1 (MemoryWorkloadAnalysis, 32 B sector,
+% hierarchical rooflines, per-kernel summaries) and Nsight Systems User Guide (cuda_gpu_trace timestamps).
 @online{nvidia-nsight,
   title   = {{Nsight Compute} and {Nsight Systems} Documentation},
   author  = {{NVIDIA Corporation}},
@@ -658,15 +666,18 @@
   urldate = {2026-12-30},
 }
 
-% METADATA: documentation landing page title confirmed. No single white paper was identified.
-@online{nvidia-cc,
-  title   = {{NVIDIA} Confidential Computing},
-  author  = {{NVIDIA Corporation}},
-  url     = {https://docs.nvidia.com/confidential-computing/index.html},
-  urldate = {2026-12-30},
+% READ: 30 Dec 2026. NVIDIA Secure AI with Blackwell and Hopper GPUs, WP-12554-001 v1.3 (August 2025),
+% pp. 8-9, 13, 21. Verified authenticated bounce buffers and platform-dependent Blackwell TDISP/IDE option.
+@techreport{nvidia-cc,
+  title       = {{NVIDIA} Secure {AI} with {Blackwell} and {Hopper} {GPUs}},
+  author      = {{NVIDIA Corporation}},
+  institution = {NVIDIA Corporation},
+  number      = {WP-12554-001 v1.3},
+  year        = {2025},
+  url         = {https://docs.nvidia.com/nvidia-secure-ai-with-blackwell-and-hopper-gpus-whitepaper.pdf},
 }
 
-% READ: 30 Dec 2026. GPU hardware specs table & HIP hardware docs: CDNA 64-lane / RDNA 32-64 wavefront, LDS 32/64 banks.
+% READ: 30 Dec 2026. GPU hardware specs, HIP docs, ROCprofiler-SDK rocprofv3 tracing, and ROCm Compute Profiler 3.10.0.
 @online{amd-rocm,
   title   = {{AMD ROCm} Documentation},
   author  = {{Advanced Micro Devices}},
@@ -700,8 +711,9 @@
   url           = {https://arxiv.org/abs/1701.00854},
 }
 
-% READ: repository at c880e39 (9 June 2025), CC0 1.0 Universal. Sections 3-6 to 3-8, 4-9 to 4-11, 8-5, 8-6,
-% 10-0, 11-1, 11-3 to 11-9, 11-11, 12-2, and 12-7 inspected directly; copyright notice confirms 2024 second edition.
+% READ: repository at c880e39 (9 June 2025), CC0 1.0 Universal. Sections 3-6 to 3-8, 4-9 to 4-11, 5-3, 5-5,
+% 5-6, 6-1 to 6-4, 6-6, 6-7, 7-3, 7-4, 7-8, 8-1 to 8-6, 9-3, 10-0, 11-1, 11-3 to 11-9, 11-11, 12-2, 12-7.
+% Verified i5-8259U prefetch study and i7-1260P Stockfish Heaptrack study.
 @book{bakhvalov-2024,
   title     = {Performance Analysis and Tuning on Modern {CPUs}},
   author    = {Bakhvalov, Denis},
@@ -712,8 +724,8 @@
   url       = {https://github.com/dendibakh/perf-book},
 }
 
-% READ: clean-room factual brief verified 30 Dec 2026 via en.algorithmica.org/hpc/cpu-cache/ (All Rights
-% Reserved, Copyright 2021-2022 Sergey Slotin; mechanisms and methodology extracted clean-room, no text reused).
+% READ: clean-room factual brief verified 30 Dec 2026 via en.algorithmica.org/hpc/ (cpu-cache, binary-search,
+% s-tree, b-tree). All Rights Reserved, Copyright 2021-2022 Sergey Slotin; mechanisms only, no text reused.
 @online{slotin-hpc,
   title     = {Algorithms for Modern Hardware},
   author    = {Slotin, Sergey},
@@ -774,7 +786,8 @@
   url           = {https://arxiv.org/abs/2409.14317},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. ASPLOS author PDF, Sections 3, 4.4, and 6: stranding, 8-16 socket pools, emulated 64/140 ns
+% latency increments (43%/37% of 158 VMs within 5%), and 7% DRAM savings in the evaluated design.
 @inproceedings{li-pond-2023,
   title     = {Pond: {CXL}-Based Memory Pooling Systems for Cloud Platforms},
   author    = {Li, Huaicheng and Berger, Daniel S. and Hsu, Lisa and Ernst, Daniel and Zardoshti, Pantea and Novakovic, Stanko and Shah, Monish and Rajadnya, Samir and Lee, Scott and Agarwal, Ishwar and Hill, Mark D. and Fontoura, Marcus and Bianchini, Ricardo},
@@ -852,7 +865,7 @@
   url           = {https://arxiv.org/abs/2601.11786},
 }
 
-% METADATA: arXiv record confirmed.
+% READ: 30 Dec 2026. arXiv:1802.09517, AArch64 HWASan section: 8-bit tags, 1 shadow byte per 16 bytes (6.25%).
 @article{serebryany-hwasan-2018,
   title         = {Memory Tagging and How It Improves {C/C++} Memory Safety},
   author        = {Serebryany, Kostya and Stepanov, Evgenii and Shlyapnikov, Aleksey and Tsyrklevich, Vlad and Vyukov, Dmitry},
@@ -893,7 +906,8 @@
   archiveprefix = {arXiv},
 }
 
-% READ: 30 Dec 2026. Frontend Bound definition (latency vs bandwidth split) and server/client results.
+% READ: 30 Dec 2026. Author PDF Sections 3.1-3.7 and Figure 4: slot classification, Frontend/Backend/Memory
+% Bound hierarchy, Retiring limits, and latency vs bandwidth split.
 @inproceedings{yasin-2014,
   title     = {A Top-Down Method for Performance Analysis and Counters Architecture},
   author    = {Yasin, Ahmad},
@@ -1099,7 +1113,8 @@
 % Papers: algorithms and data structures
 % ---------------------------------------------------------------------------
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Full ASPLOS IV paper, Sections 2-3, 5-7, Table 2: stride interference, associativity,
+% block-size selection, and contiguous copying.
 @inproceedings{lam-1991,
   title     = {The Cache Performance and Optimizations of Blocked Algorithms},
   author    = {Lam, Monica D. and Rothberg, Edward E. and Wolf, Michael E.},
@@ -1110,7 +1125,8 @@
   doi       = {10.1145/106972.106981},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Author PDF Sections 4.2.1-4.2.4, 5, and 6: packed operands, L2 streaming, TLB coverage,
+% and register-block selection.
 @article{goto-2008,
   title   = {Anatomy of High-Performance Matrix Multiplication},
   author  = {Goto, Kazushige and {van de Geijn}, Robert A.},
@@ -1123,7 +1139,7 @@
   doi     = {10.1145/1356052.1356053},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Author manuscript rev. 3, Figure 11: cache blocking, packed micropanels, register micro-kernel.
 @article{blis-2015,
   title   = {{BLIS}: A Framework for Rapidly Instantiating {BLAS} Functionality},
   author  = {{Van Zee}, Field G. and {van de Geijn}, Robert A.},
@@ -1136,7 +1152,8 @@
   doi     = {10.1145/2764454},
 }
 
-% METADATA: Crossref record confirmed. This is a two-page paper, so check that it holds the detail the text needs.
+% READ: 30 Dec 2026. Full two-page ANCS paper, Figure 1 and Section 3: cached peer cursors and batched publication
+% (Xeon 5355, 64 B elements, batch 50: 4.9x shared L2 and 2.5x separate L2 throughput).
 @inproceedings{lee-mcring-2009,
   title     = {A Lock-Free, Cache-Efficient Shared Ring Buffer for Multi-Core Architectures},
   author    = {Lee, Patrick P. C. and Bu, Tian and Chandranmenon, Girish},
@@ -1147,7 +1164,7 @@
   doi       = {10.1145/1882486.1882508},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Full PPoPP paper, Sections 3.3-3.4: per-slot vacancy signaling and temporal separation.
 @inproceedings{giacomoni-ff-2008,
   title     = {{FastForward} for Efficient Pipeline Parallelism: A Cache-Optimized Concurrent Lock-Free Queue},
   author    = {Giacomoni, John and Moseley, Tipp and Vachharajani, Manish},
@@ -1158,7 +1175,7 @@
   doi       = {10.1145/1345206.1345215},
 }
 
-% METADATA: Crossref record confirmed.
+% READ: 30 Dec 2026. Acta Informatica 1, pp. 174-175, Sections 2-3: equal leaf depth, occupancy bounds, keys/children.
 @article{bayer-1972,
   title   = {Organization and Maintenance of Large Ordered Indexes},
   author  = {Bayer, Rudolf and McCreight, Edward M.},
@@ -1168,4 +1185,196 @@
   pages   = {173--189},
   year    = {1972},
   doi     = {10.1007/BF00288683},
+}
+
+% ---------------------------------------------------------------------------
+% Additional verified primary sources (Chapters 10-12)
+% ---------------------------------------------------------------------------
+
+% READ: 30 Dec 2026. glibc 2.39 malloc.c, MIN_CHUNK_SIZE, MINSIZE, request2size, and tcache_put.
+@online{glibc-malloc-239,
+  author  = {{GNU C Library contributors}},
+  title   = {{GNU C Library} 2.39 malloc Implementation},
+  year    = {2024},
+  url     = {https://github.com/bminor/glibc/blob/release/2.39/master/malloc/malloc.c},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Front-end per-CPU/per-thread caches, transfer cache, central free lists, and page heap.
+@online{tcmalloc-design,
+  author  = {{Google}},
+  title   = {{TCMalloc} Design},
+  url     = {https://github.com/google/tcmalloc/blob/master/docs/design.md},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Release 20250127.1: SSE2 width 16, AArch64 and portable width 8, triangular probing, ~7/8 load.
+@online{abseil-raw-2025,
+  author  = {{Abseil contributors}},
+  title   = {{Swiss Table} Raw Hash Set Implementation},
+  year    = {2025},
+  url     = {https://github.com/abseil/abseil-cpp/blob/20250127.1/absl/container/internal/raw_hash_set.h},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Sections 3.2 and 4.1: breadth-first Eytzinger placement and descendant prefetch.
+@article{khuong-morin-2017,
+  author        = {Khuong, Paul-Virak and Morin, Pat},
+  title         = {Array Layouts for Comparison-Based Searching},
+  journal       = {arXiv preprint arXiv:1509.05053},
+  year          = {2017},
+  eprint        = {1509.05053},
+  archiveprefix = {arXiv},
+  url           = {https://arxiv.org/abs/1509.05053},
+}
+
+% READ: 30 Dec 2026. Final table, ECC-enabled Tesla M2050 and K20c, 1024x1024 floats (historical transpose study).
+@online{harris-transpose-2013,
+  author  = {Harris, Mark},
+  title   = {An Efficient Matrix Transpose in {CUDA C/C++}},
+  year    = {2013},
+  month   = feb,
+  url     = {https://developer.nvidia.com/blog/efficient-matrix-transpose-cuda-cc/},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Golden Cove metrics v1.1 (17 June 2025): Memory_Bound children and PAUSE stall metrics.
+@online{intel-tma-adl,
+  author  = {{Intel Corporation}},
+  title   = {Performance Monitoring Metrics for 12th and 13th Generation {Intel Core} Processors},
+  year    = {2025},
+  url     = {https://github.com/intel/perfmon/blob/main/ADL/metrics/alderlake_metrics_goldencove_core.json},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Resource utilization, saturation (queued demand), and error metrics. Facts only.
+@online{gregg-use,
+  author  = {Gregg, Brendan},
+  title   = {The {USE} Method},
+  year    = {2017},
+  url     = {https://www.brendangregg.com/usemethod.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Instruments CPU Profiler, Time Profiler, Processor Trace, and CPU Counters.
+@online{apple-instruments-2025,
+  author  = {{Apple Inc.}},
+  title   = {Optimize {CPU} Performance with {Instruments}},
+  year    = {2025},
+  url     = {https://developer.apple.com/videos/play/wwdc2025/308/},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Heap and allocs profiles: alloc_objects, alloc_space, inuse_objects, inuse_space.
+@online{go-pprof-heap,
+  author  = {{The Go Authors}},
+  title   = {Package runtime/pprof},
+  url     = {https://pkg.go.dev/runtime/pprof},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. x86-64 protection key fields, thread-local PKRU, and data-only permission checks.
+@online{linux-pkeys,
+  author  = {{The Linux Kernel documentation}},
+  title   = {Memory Protection Keys},
+  url     = {https://docs.kernel.org/core-api/protection-keys.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. pkey_mprotect(2): protection flags and key allocation requirement.
+@online{linux-pkey-mprotect,
+  author  = {{Linux man-pages project}},
+  title   = {mprotect(2) and pkey\_mprotect(2)},
+  url     = {https://man7.org/linux/man-pages/man2/pkey_mprotect.2.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Confidential guest DMA through shared SWIOTLB bounce buffers and CPU copies.
+@online{linux-swiotlb,
+  author  = {{The Linux Kernel documentation}},
+  title   = {{DMA} and swiotlb},
+  url     = {https://docs.kernel.org/core-api/swiotlb.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Early-access v1.0, pp. 28-29: ~4 GB/s CPU-encrypted host-to-GPU transfer ceiling on H100.
+@techreport{nvidia-h100-cc-2023,
+  author      = {Nertney, Rob},
+  title       = {Confidential Compute on {NVIDIA Hopper H100}},
+  institution = {NVIDIA Corporation},
+  number      = {WP-11459-001},
+  year        = {2023},
+  url         = {https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf},
+}
+
+% READ: 30 Dec 2026. Official announcement confirms JESD270-4 HBM4 2,048-bit interface and 8 Gb/s per pin baseline.
+@online{jedec-hbm4-release-2025,
+  author  = {{JEDEC Solid State Technology Association}},
+  title   = {{JEDEC} and Industry Leaders Collaborate to Release {JESD270-4 HBM4} Standard},
+  year    = {2025},
+  month   = apr,
+  url     = {https://www.businesswire.com/news/home/20250416843598/en/},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Commercial shipment announcement (Feb 2026): 2,048 data I/Os and 11.7 Gb/s pin rate.
+@online{samsung-hbm4-2026,
+  author  = {{Samsung Electronics}},
+  title   = {Samsung Ships Industry-First Commercial {HBM4} With Ultimate Performance for {AI} Computing},
+  year    = {2026},
+  month   = feb,
+  url     = {https://news.samsung.com/global/samsung-ships-industry-first-commercial-hbm4-with-ultimate-performance-for-ai-computing},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Second-generation 3D V-Cache: 64 MB stacked cache die beneath Zen 5 CCD (96 MB total L3).
+@online{amd-9800x3d-launch,
+  author  = {{Advanced Micro Devices}},
+  title   = {{AMD} Introduces Next-Generation {AMD Ryzen 7 9800X3D} Processor},
+  year    = {2024},
+  month   = oct,
+  url     = {https://www.amd.com/en/newsroom/press-releases/2024-10-31-the-gaming-legend-continues--amd-introduces-next-.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. Product specifications confirm 96 MB L3 cache and November 2024 launch.
+@online{amd-9800x3d-spec,
+  author  = {{Advanced Micro Devices}},
+  title   = {{AMD Ryzen 7 9800X3D} Desktop Processor Specifications},
+  year    = {2024},
+  url     = {https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9800X3d.html},
+  urldate = {2026-12-30},
+}
+
+% READ: 30 Dec 2026. NSDI 2026 Sections 2.1-2.3: XConn Apollo CXL 2.0 switch, dual Xeon Gold 6530 (220.5 ns, 47.2 GB/s).
+@inproceedings{guo-cxl-2026,
+  author    = {Guo, Zerui and Shriver, Emily and Liu, Ming},
+  title     = {Building A {CSFQ}-Inspired Transport for Switched {CXL} Memory Pooling},
+  booktitle = {23rd USENIX Symposium on Networked Systems Design and Implementation (NSDI '26)},
+  pages     = {969--986},
+  publisher = {USENIX Association},
+  year      = {2026},
+  url       = {https://www.usenix.org/conference/nsdi26/presentation/guo-zerui},
+}
+
+% READ: 30 Dec 2026. NSDI 2026 Figure 2: random 64 B P50 latency on Xeon 6 & AMD Turin (230-270 ns expansion,
+% 260-300 ns multiported, 490-600 ns switched CXL).
+@inproceedings{zhong-octopus-2026,
+  author    = {Zhong, Yuhong and Kazhamiaka, Fiodar and Zardoshti, Pantea and Teng, Shuwei and Fonseca, Rodrigo and Hill, Mark D. and Berger, Daniel S.},
+  title     = {Octopus: Enhancing {CXL} Memory Pods via Sparse Topology},
+  booktitle = {23rd USENIX Symposium on Networked Systems Design and Implementation (NSDI '26)},
+  pages     = {1303--1322},
+  publisher = {USENIX Association},
+  year      = {2026},
+  url       = {https://www.usenix.org/conference/nsdi26/presentation/zhong},
+}
+
+% READ: 30 Dec 2026. CXL Consortium release announcement (18 November 2025) confirming public CXL 4.0 release.
+@online{cxl4-release-2025,
+  author  = {{Compute Express Link Consortium}},
+  title   = {{CXL} Consortium Releases the {Compute Express Link 4.0} Specification},
+  year    = {2025},
+  month   = nov,
+  url     = {https://computeexpresslink.org/wp-content/uploads/2025/11/CXL_4.0-Specification-Release_FINAL_Website-Copy.pdf},
+  urldate = {2026-12-30},
 }

@@ -655,40 +655,40 @@
       {
         "id": "9",
         "title": "Compiler Aliasing, Auto-Vectorization, and Language Memory Layouts",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 3274,
         "target_words": 3900,
-        "figures": 0,
+        "figures": 10,
         "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "clean_room_verified": true,
         "leaves": {
           "9.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 788,
+            "figures": ["lst-column-sum-c", "lst-column-sum-asm"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "9.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 1059,
+            "figures": ["lst-axpy-pair", "lst-axpy-x86", "lst-axpy-arm", "tab-vec-blockers"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "9.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 588,
+            "figures": ["fig-inline-string", "tab-sbo-sizes"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "9.4": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 839,
+            "figures": ["lst-go-escape", "tab-gc-scan"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       },

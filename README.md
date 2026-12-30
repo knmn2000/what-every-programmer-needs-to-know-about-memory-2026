@@ -1,7 +1,7 @@
 # What Every Programmer Needs to Know About Memory (2026)
 
 **Author:** Karan Mannan  
-**Status:** Version 2.0 Phase 3 in progress (Gate 1 & Gate 2 approved; Chapters 1–8 complete and stitched end-to-end — 38 pages)  
+**Status:** Version 2.0 Phase 3 in progress (Gate 1 & Gate 2 approved; Chapters 1–9 complete and stitched end-to-end)  
 **Licenses:** [`CC BY-SA 4.0`](LICENSE-TEXT) for prose and figures · [`MIT`](LICENSE-CODE) for code listings, benchmarks, scripts, and tooling
 
 This repository contains two deliverables built together:
@@ -25,7 +25,8 @@ This repository contains two deliverables built together:
     - Chapter 6 — Multicore Coherence, Memory Ordering, and NUMA ([`book/chapters/06-multicore-coherence-ordering-numa.typ`](book/chapters/06-multicore-coherence-ordering-numa.typ), `3,159` words, 14 figures/plots/tables/listings, Host A `b6` & `b13`)
     - Chapter 7 — The Operating System and Storage Boundary ([`book/chapters/07-os-and-storage-boundary.typ`](book/chapters/07-os-and-storage-boundary.typ), `2,753` words, 7 figures/tables/listings)
     - Chapter 8 — GPU and Accelerator Memory ([`book/chapters/08-gpu-and-accelerator-memory.typ`](book/chapters/08-gpu-and-accelerator-memory.typ), `2,217` words, 6 figures/tables)
-  - **In Progress:** Chapters 9–12 and Appendices A–B (rebuilt chapter-by-chapter into `book/v2-preview.typ`, then migrated into [`book/main.typ`](book/main.typ) for Gate 3).
+    - Chapter 9 — Compiler Aliasing, Auto-Vectorization, and Language Memory Layouts ([`book/chapters/09-compiler-aliasing-language-layouts.typ`](book/chapters/09-compiler-aliasing-language-layouts.typ), `3,274` words, 10 figures/tables/listings)
+  - **In Progress:** Chapters 10–12 and Appendices A–B (rebuilt chapter-by-chapter into `book/v2-preview.typ`, then migrated into [`book/main.typ`](book/main.typ) for Gate 3).
 
 ---
 
@@ -67,7 +68,7 @@ python3 tools/test_gates.py
 
 ```bash
 cd benchmarks
-make strict   # builds b1-b4, b6, b13 with strict C11 warnings
+make strict   # builds b1-b4, b6, b13, b16-b18 with strict C11 warnings
 ./run_host_a.sh   # Apple Silicon macOS runner
 ./run_host_b.sh   # Portable native Linux x86-64 runner
 ```

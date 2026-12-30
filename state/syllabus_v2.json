@@ -2121,7 +2121,7 @@
               "restyles_v1": ["tab-container-layout"]
             }
           ],
-          "primary_sources": ["bakhvalov-2024", "go-gc-guide"],
+          "primary_sources": ["bakhvalov-2024", "go-gc-guide", "glibc-malloc-239", "tcmalloc-design"],
           "opinions": ["play-pointer-graphs"],
           "v1_source_mapping": {
             "sections": ["8.5", "8.5.1"],
@@ -2438,7 +2438,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["bayer-1972", "abseil-swiss", "chou-mlp-2004", "intel-opt"],
+          "primary_sources": ["bayer-1972", "abseil-swiss", "abseil-raw-2025", "khuong-morin-2017", "slotin-hpc", "chou-mlp-2004", "intel-opt"],
           "opinions": ["play-ordered-tree-default"],
           "v1_source_mapping": {
             "sections": ["8.3", "8.3.1", "8.3.2", "8.3.3", "8.4.3"],
@@ -2522,7 +2522,7 @@
               "shows": "The host loop with two pinned buffers and explicit events"
             }
           ],
-          "primary_sources": ["nvidia-cuda", "nvidia-nsight", "austin-2025", "williams-2009"],
+          "primary_sources": ["nvidia-cuda", "nvidia-cuda-bpg", "nvidia-nsight", "harris-transpose-2013", "austin-2025", "williams-2009"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["8.8", "8.8.1", "8.8.2", "8.8.3"],
@@ -2591,7 +2591,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["yasin-2014", "perf-docs", "intel-sdm", "bakhvalov-2024"],
+          "primary_sources": ["yasin-2014", "perf-docs", "intel-sdm", "intel-tma-adl", "bakhvalov-2024", "gregg-use"],
           "opinions": ["prof-miss-counts", "prof-retiring-spin"],
           "v1_source_mapping": {
             "sections": ["9.0", "9.1"],
@@ -2640,7 +2640,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["perf-docs", "intel-sdm", "amd-ppr", "arm-arm"],
+          "primary_sources": ["perf-docs", "intel-sdm", "amd-ppr", "arm-arm", "apple-instruments-2025"],
           "opinions": [],
           "v1_source_mapping": {"sections": ["9.2"], "v1_words": 337, "action": "rewrite", "wikipedia_entries_retired": []},
           "verify_before_use": ["Events supported on P-cores and E-cores of host_b"]
@@ -2702,7 +2702,7 @@
               "data_status": "PENDING"
             }
           ],
-          "primary_sources": ["pahole-man", "nvidia-nsight", "amd-rocm", "go-gc-guide", "perf-docs"],
+          "primary_sources": ["pahole-man", "nvidia-nsight", "amd-rocm", "go-gc-guide", "go-pprof-heap", "perf-docs", "bakhvalov-2024"],
           "opinions": [],
           "v1_source_mapping": {
             "sections": ["9.3"],
@@ -2759,7 +2759,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["arm-arm", "linux-mte", "serebryany-hwasan-2018", "noh-mte-2026", "linux-pti", "intel-sdm"],
+          "primary_sources": ["arm-arm", "linux-mte", "serebryany-hwasan-2018", "noh-mte-2026", "linux-pti", "linux-pkeys", "linux-pkey-mprotect", "intel-sdm"],
           "opinions": ["sec-negligible-for-whom"],
           "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
           "verify_before_use": [
@@ -2803,7 +2803,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["amd-sev-snp-2020", "intel-tdx", "linux-coco", "nvidia-cc", "misono-2025"],
+          "primary_sources": ["amd-sev-snp-2020", "intel-tdx", "linux-coco", "linux-swiotlb", "nvidia-cc", "nvidia-h100-cc-2023", "misono-2025"],
           "opinions": ["sec-negligible-for-whom"],
           "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
           "verify_before_use": ["Every overhead figure, with its platform and workload; neither host can measure them"]
@@ -2833,7 +2833,7 @@
               "restyles_v1": []
             }
           ],
-          "primary_sources": ["cxl-spec", "jesd270-4", "liu-cxl-2024", "li-pond-2023"],
+          "primary_sources": ["cxl-spec", "cxl4-release-2025", "jesd270-4", "jedec-hbm4-release-2025", "samsung-hbm4-2026", "amd-9800x3d-launch", "amd-9800x3d-spec", "liu-cxl-2024", "li-pond-2023", "guo-cxl-2026", "zhong-octopus-2026"],
           "opinions": ["sec-cxl-3-physics"],
           "v1_source_mapping": {"sections": [], "v1_words": 0, "action": "new", "wikipedia_entries_retired": []},
           "verify_before_use": ["Shipping status of each item on the date of the final draft"]
@@ -3620,7 +3620,27 @@
     {"id": "schieffer-2024", "type": "paper", "title": "Harnessing Integrated CPU-GPU System Memory for HPC", "locator": "Schieffer et al., ICPP 2024"},
     {"id": "rust-noalias", "type": "source", "title": "Enable noalias Annotations (rust-lang/rust Issue 54878)", "locator": "Rust 1.54"},
     {"id": "gcc-optimize", "type": "manual", "title": "GCC Options That Control Optimization", "locator": "GCC"},
-    {"id": "go-1-26", "type": "manual", "title": "Go 1.26 Release Notes", "locator": "Go Project"}
+    {"id": "go-1-26", "type": "manual", "title": "Go 1.26 Release Notes", "locator": "Go Project"},
+    {"id": "glibc-malloc-239", "type": "source", "title": "GNU C Library 2.39 malloc Implementation", "locator": "glibc 2.39 malloc/malloc.c"},
+    {"id": "tcmalloc-design", "type": "manual", "title": "TCMalloc Design", "locator": "Google"},
+    {"id": "abseil-raw-2025", "type": "source", "title": "Swiss Table Raw Hash Set Implementation", "locator": "abseil-cpp 20250127.1"},
+    {"id": "khuong-morin-2017", "type": "paper", "title": "Array Layouts for Comparison-Based Searching", "locator": "Khuong, Morin, arXiv:1509.05053"},
+    {"id": "harris-transpose-2013", "type": "manual", "title": "An Efficient Matrix Transpose in CUDA C/C++", "locator": "Harris, NVIDIA 2013"},
+    {"id": "intel-tma-adl", "type": "manual", "title": "Performance Monitoring Metrics for 12th/13th Gen Intel Core", "locator": "Intel perfmon Golden Cove v1.1"},
+    {"id": "gregg-use", "type": "manual", "title": "The USE Method", "locator": "Gregg, 2017"},
+    {"id": "apple-instruments-2025", "type": "manual", "title": "Optimize CPU Performance with Instruments", "locator": "Apple WWDC 2025"},
+    {"id": "go-pprof-heap", "type": "manual", "title": "Package runtime/pprof", "locator": "Go Project"},
+    {"id": "linux-pkeys", "type": "kernel-doc", "title": "Memory Protection Keys", "locator": "Documentation/core-api/protection-keys.rst"},
+    {"id": "linux-pkey-mprotect", "type": "manual", "title": "mprotect(2) and pkey_mprotect(2)", "locator": "Linux man-pages"},
+    {"id": "linux-swiotlb", "type": "kernel-doc", "title": "DMA and swiotlb", "locator": "Documentation/core-api/swiotlb.rst"},
+    {"id": "nvidia-h100-cc-2023", "type": "whitepaper", "title": "Confidential Compute on NVIDIA Hopper H100", "locator": "NVIDIA WP-11459-001"},
+    {"id": "jedec-hbm4-release-2025", "type": "standard", "title": "JEDEC JESD270-4 HBM4 Standard Release", "locator": "JEDEC, Apr 2025"},
+    {"id": "samsung-hbm4-2026", "type": "manual", "title": "Samsung Commercial HBM4 Shipment", "locator": "Samsung, Feb 2026"},
+    {"id": "amd-9800x3d-launch", "type": "manual", "title": "AMD Ryzen 7 9800X3D Announcement", "locator": "AMD, Oct 2024"},
+    {"id": "amd-9800x3d-spec", "type": "manual", "title": "AMD Ryzen 7 9800X3D Specifications", "locator": "AMD, 2024"},
+    {"id": "guo-cxl-2026", "type": "paper", "title": "Building a CSFQ-Inspired Transport for Switched CXL Memory Pooling", "locator": "Guo, Shriver, Liu, NSDI 2026"},
+    {"id": "zhong-octopus-2026", "type": "paper", "title": "Octopus: Enhancing CXL Memory Pods via Sparse Topology", "locator": "Zhong et al., NSDI 2026"},
+    {"id": "cxl4-release-2025", "type": "standard", "title": "CXL 4.0 Specification Release", "locator": "CXL Consortium, Nov 2025"}
   ],
   "v1_figures_replaced": [
     {
