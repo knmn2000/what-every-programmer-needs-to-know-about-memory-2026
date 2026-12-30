@@ -27,7 +27,7 @@ RAW_COLUMNS = ["run_id", "bench", "host", "core_type", "variant", "param",
 SUMMARY_COLUMNS = ["bench", "host", "core_type", "variant", "param", "param_value",
                    "metric", "unit", "n", "median", "q1", "q3"]
 CONFIG_COLUMNS = SUMMARY_COLUMNS[:8]
-UNITS = {"ns", "GB/s", "GHz"}
+UNITS = {"ns", "GB/s", "GHz", "count"}
 
 # Theoretical DRAM peak in GB/s at the vendor's rated memory speed:
 # 192-bit LPDDR5-6400 on the M3 Pro, two 64-bit channels of DDR5-5600 on the
@@ -76,8 +76,8 @@ def read_raw(path):
                 value = float(row["value"])
             except ValueError:
                 value = math.nan
-            if not math.isfinite(value) or value <= 0:
-                raise SchemaError(f"{where}: value '{row['value']}' is not a positive number")
+            if not math.isfinite(value) or (value < 0 if row["unit"] == "count" else value <= 0):
+                raise SchemaError(f"{where}: value '{row['value']}' is out of range for unit '{row['unit']}'")
             row["param_value"] = int(row["param_value"])
             config = tuple(row[column] for column in CONFIG_COLUMNS)
             run_index = int(row["run_index"])

@@ -148,6 +148,7 @@
   show heading.where(level: 1): it => {
     counter(figure.where(kind: image)).update(0)
     counter(figure.where(kind: table)).update(0)
+    counter(figure.where(kind: raw)).update(0)
     block(above: 1.45em, below: 0.68em, sticky: true)[
       #set par(justify: false, leading: 0.45em)
       #set text(font: "Libertinus Serif", size: 12.2pt, weight: "bold", fill: heading-blue)

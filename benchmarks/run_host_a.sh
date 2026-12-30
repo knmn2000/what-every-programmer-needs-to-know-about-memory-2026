@@ -38,7 +38,7 @@ command_line="run_host_a.sh $*"
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 if [ -e ../.git ]; then artifacts=$(cd .. && pwd)/artifacts; else artifacts=$PWD/artifacts; fi
-all_benches="b1-latency-staircase b2-mlp-chains b3-set-conflicts b4-copy-bandwidth"
+all_benches="b1-latency-staircase b2-mlp-chains b3-set-conflicts b4-copy-bandwidth b6-line-pingpong b13-store-buffer-litmus"
 benches=$all_benches
 action=run host=host_a runs=11 seed=1 cores=pcore,ecore out_root='' smoke='' dram_peak=''
 session=$(date -u +%Y%m%dT%H%M%SZ)

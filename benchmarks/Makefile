@@ -4,7 +4,7 @@
 CC      ?= cc
 CFLAGS  ?= -O3 -std=c11 -Wall -Wextra
 BUILD   ?= build
-BENCHES := b1-latency-staircase b2-mlp-chains b3-set-conflicts b4-copy-bandwidth
+BENCHES := b1-latency-staircase b2-mlp-chains b3-set-conflicts b4-copy-bandwidth b6-line-pingpong b13-store-buffer-litmus
 
 ifeq ($(shell uname -s),Darwin)
 RUNNER := ./run_host_a.sh
@@ -54,7 +54,7 @@ $(BUILD)/.gitignore:
 
 define bench_rule
 $(BUILD)/$(1): $(subst -,_,$(1)).c common.h Makefile | $(BUILD)/.gitignore
-	$$(CC) $$(CFLAGS) -DBENCH_CFLAGS='"$$(CFLAGS)"' -o $$@ $$<
+	$$(CC) $$(CFLAGS) -pthread -DBENCH_CFLAGS='"$$(CFLAGS)"' -o $$@ $$<
 endef
 $(foreach bench,$(BENCHES),$(eval $(call bench_rule,$(bench))))
 
@@ -77,6 +77,7 @@ $(SHADOW)/ready: | $(BUILD)/.gitignore
 	@mkdir -p $(SHADOW)/bits $(SHADOW)/gnu
 	@echo '#define __WORDSIZE 64' > $(SHADOW)/bits/wordsize.h
 	@echo '#include <gnu/stubs-64.h>' > $(SHADOW)/gnu/stubs.h
+	@printf '#include_next <bits/pthreadtypes-arch.h>\n#undef __cleanup_fct_attribute\n#define __cleanup_fct_attribute\n' > $(SHADOW)/bits/pthreadtypes-arch.h
 	@touch $@
 
 define arm64_rule

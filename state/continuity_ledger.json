@@ -434,87 +434,87 @@
       {
         "id": "4",
         "title": "Virtual Memory",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 3351,
         "target_words": 4300,
-        "figures": 0,
+        "figures": 6,
         "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "clean_room_verified": true,
         "leaves": {
           "4.1": {
-            "status": "not_started",
-            "prose_words": 0,
+            "status": "complete",
+            "prose_words": 484,
             "figures": [],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "4.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 758,
+            "figures": ["fig-page-walk", "fig-pte-bits"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "4.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 931,
+            "figures": ["tab-tlb-reach", "lst-mthp"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "4.4": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 491,
+            "figures": ["fig-parallel-lookup"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "4.5": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 687,
+            "figures": ["fig-shootdown"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       },
       {
         "id": "5",
         "title": "Instruction Caches, Frontend Stalls, and Code Layout",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 3333,
         "target_words": 3800,
-        "figures": 0,
+        "figures": 6,
         "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "clean_room_verified": true,
         "leaves": {
           "5.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 933,
+            "figures": ["fig-frontend-path", "tab-code-footprints"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "5.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 687,
+            "figures": ["lst-jump-chain"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "5.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 774,
+            "figures": ["lst-plt-call"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "5.4": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 939,
+            "figures": ["fig-hot-cold-layout", "lst-cold-split"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       },

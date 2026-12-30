@@ -16,7 +16,7 @@
   title: "What Every Programmer Needs to Know About Memory in 2026",
   author: "Karan Mannan",
   date: "December 2026",
-  version: "Version 2.0 (Phase 3 Progress — Chapters 1–3)",
+  version: "Version 2.0 (Phase 3 Progress — Chapters 1–5)",
   abstract: [
     Edition 2.0 empirical systems monograph covering modern memory hierarchies from DRAM physics and CPU caches through virtual memory, instruction frontends, multicore coherence, operating-system storage boundaries, GPUs, compiler aliasing, performance tooling, and hardware memory security. This cumulative preview stitches all completed v2.0 chapters end-to-end.
   ],
@@ -29,15 +29,6 @@
 
 // Stubs for not-yet-rebuilt v2.0 chapters (removed chapter-by-chapter as Phase 3 completes).
 #box(height: 0pt, width: 0pt)[
-  #metadata([Section 4.1]) <sec-private-address-space>
-  #metadata([Section 4.2]) <sec-page-walk>
-  #metadata([Section 4.3]) <sec-tlb-reach>
-  #metadata([Section 4.4]) <sec-parallel-translation>
-  #metadata([Section 4.5]) <sec-shootdowns>
-  #metadata([Section 5.1]) <sec-instruction-supply>
-  #metadata([Section 5.2]) <sec-branch-targets>
-  #metadata([Section 5.3]) <sec-itlb-text>
-  #metadata([Section 5.4]) <sec-code-layout>
   #metadata([Section 6.1]) <sec-coherence-directory>
   #metadata([Section 6.2]) <sec-false-sharing>
   #metadata([Section 6.3]) <sec-store-buffers>
@@ -78,5 +69,7 @@
 #include "chapters/01-introduction.typ"
 #include "chapters/02-main-memory.typ"
 #include "chapters/03-cpu-caches.typ"
+#include "chapters/04-virtual-memory.typ"
+#include "chapters/05-instruction-caches-frontend.typ"
 
 #bibliography("references.bib", title: [References], style: "ieee")

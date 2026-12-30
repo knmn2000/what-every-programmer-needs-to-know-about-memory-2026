@@ -1,273 +1,228 @@
-#import "../template.typ": (
-  ink, ink-muted, heading-blue, rule-black, mp-cpu, mp-cache,
-  mp-pastel-green, mp-pastel-tan, mp-pastel-blue, mp-red,
-  mp-block, mp-harrow, mp-varrow,
-)
+#import "../memfig.typ": *
 
 = Virtual Memory
 
-Start two copies of the same program with address randomization off. Have each print the address of the same global variable. Both print `0x7F1234605A9C`. The first process stores 7 there and the second stores 8. Each reads back its own value.
+Every address in a program is a virtual address that the processor must translate into a physical DRAM address before the memory controller can read a byte. Chapter 3 already leaned on one boundary of that translation, because virtually indexed L1 caches draw their set index from bits inside the page offset (@sec-vipt-strides). This chapter follows the translation path from a process's private address map down to page-table walks, Translation Lookaside Buffer (TLB) reach, and cross-core invalidation.
 
-The number the program prints is a _virtual address_. The CPU translates it to a different physical address in each process. The same translation mechanism applies to every instruction fetch, load and store.
+== A private address space <sec-private-address-space>
 
-== What a private address space buys
+Running two programs on shared physical memory without hardware translation would force every binary either to relocate its pointers at load time or to trust every other process not to overwrite its stack and heap. Virtual memory solves both problems by interposing a per-process mapping from virtual pages to physical frames. Two processes can both place code at the exact same virtual address while pointing to distinct physical frames, and a large buffer that looks contiguous to user code can sit across scattered frames in DRAM.
 
-The kernel gives each process its own set of virtual addresses, its _address space_. It divides that space into _pages_ and physical memory into _frames_ of the same size. We will use 4 KiB pages. A _page table_ records which frame, if any, backs each page and what the process may do with it.
+Linux represents a process's address space through a shared `mm_struct` (shared by all threads of the process) that tracks contiguous virtual ranges with uniform permissions as Virtual Memory Areas (VMAs), stored in a maple tree for lookup and modification @linux-process-addrs. Hardware enforces those permissions on every access through read, write, execute, and user-mode bits in the page tables @intel-sdm. Leaving an unmapped _guard page_ directly below a thread stack or beside a heap arena turns an out-of-bounds access into a hardware fault at zero per-load software cost.
 
-=== Isolation and contiguity
+Address translation also turns process creation and allocation into lazy promises. Calling `fork(2)` does not immediately duplicate a process's gigabytes of private memory; instead, the kernel copies the page tables and task metadata while marking shared writable pages read-only for both parent and child @man-pages. Reads continue at full speed against the shared frames, and only the first store to a shared page triggers a copy-on-write fault that allocates a fresh physical frame, copies 4 KiB (or 16 KiB on Host A), updates the writing process's page-table entry to writable, and resumes execution. Even so, duplicating large page tables on `fork(2)` is not free, which is why huge processes with millions of small-page mappings notice fork latency before touching a single copied page.
 
-A stray pointer in a text editor cannot reach the password manager's heap because the editor's page table gives it no access to those frames. The kernel can also leave an inaccessible _guard page_ next to a thread's stack. If recursion pushes the stack into that page, the CPU raises a _page fault_ and passes control to the kernel with the offending address.
+Ordinary anonymous allocations follow the same deferred contract. A `mmap(2)` call reserves a virtual range in the kernel's VMA tree without backing those addresses with physical frames until the program touches them @bakhvalov-2024 @man-pages. Passing `MAP_POPULATE` asks the kernel to prefault pages ahead of time, though `mmap(2)` still succeeds if some pages cannot be populated immediately; passing `MAP_NORESERVE` skips swap-space reservation altogether, which means a later write can raise `SIGSEGV` if physical memory runs out @man-pages. Calling `malloc` for 2 GiB therefore finishes in microseconds, while the real allocation cost arrives later as thousands of page faults when the program first writes each page (@sec-folios-faults).
 
-A program can allocate a contiguous 1 GiB array even when physical memory has no free stretch that large. The kernel can map the array's 262,144 successive pages to scattered frames. Adding the element size to the virtual address still gives the address of the next element.
+== Page tables and the cost of a walk <sec-page-walk>
 
-=== Sharing and copying
+A single load whose translation misses every cache can turn into five memory accesses: four page-table reads to find the physical frame, followed by the load itself. If all five reads miss the CPU caches and reach 75 ns DRAM in our timing model, one 4-byte load stretches to 375 ns, or 1,500 cycles on a 4 GHz core.
 
-Two page tables can also point to the same frame. Two hundred processes using the same library can share one read-only copy of its code. Even if they load the library at different virtual addresses, its instructions have the same physical addresses and can share lines in L3.
+Why organize translations as four nested tables rather than one flat array indexed directly by virtual page number? On a 48-bit virtual address space with 4 KiB pages, $2^36$ virtual pages exist per process. Storing one 8-byte Page Table Entry (PTE) for every page in a flat array would consume 512 GiB of RAM for every single running process, even a shell holding a few megabytes of memory. A nested radix tree avoids allocating a contiguous array and creates lower-level tables only for virtual ranges that the process actually maps @bakhvalov-2024.
 
-After `fork`, a child process can modify its private data without changing the parent's. Copying a 1 GiB heap at every `fork` would waste time if the child immediately starts another program. Instead, the kernel lets both processes share the frames and marks their private writable pages read-only.
+On x86-64 with 4-level paging and 4 KiB pages, hardware slices bits 47 through 12 of a virtual address into four 9-bit indices, each selecting one of 512 eight-byte entries inside a 4 KiB table: Page Map Level 4 (PML4, Linux `PGD`), Page Directory Pointer Table (PDPT, Linux `PUD`), Page Directory (PD, Linux `PMD`), and Page Table (PT, Linux `PTE`) @intel-sdm. Bits 11 through 0 pass straight through as the byte offset inside the 4 KiB page.
 
-The first store to one of these pages now raises a page fault. The kernel copies that page into a new frame, maps the writer's page to the copy with write permission, and restarts the store. Under this _copy-on-write_ policy, the kernel copies about 4 MiB if the child changes 1,000 distinct pages. Private mappings of files use the same mechanism to leave the file untouched.
+Trace our running virtual address `0x7F1234606A9C` mapping to physical address `0x123456A9C` under both 4 KiB and 16 KiB pages (@fig-page-walk). For 4 KiB pages, the low 12 bits give offset `0xA9C` (decimal 2,716), while the four 9-bit slices above bit 11 decode as PML4 index `254`, PDPT index `72`, PD index `419`, and PT index `6`. The hardware page-table walker reads the root table pointer from control register `CR3`, adds `254 * 8` to fetch the PML4 entry, follows its frame address through indices `72`, `419`, and `6`, and combines the resulting physical frame `0x123456` with offset `0xA9C` to form `0x123456A9C`.
 
-=== Allocating frames on demand
-
-A call to `malloc(1 << 30)` can reserve a fresh 1 GiB range before the kernel assigns frames to its pages. When a program first writes to a fresh page, the CPU faults. The kernel supplies a zeroed frame and restarts the instruction. If the program fills only the first 10 MiB, it needs about 10 MiB of data frames. A second pass over those pages avoids the cost of allocating and clearing them.
-
-== Page tables and hardware page walks
-
-With 48 virtual address bits and 4 KiB pages, the low 12 bits give the byte offset within a page. The remaining 36 bits give the virtual page number. If that number indexed a single array of 8-byte entries, each process would need a table of
-
-$ 2^36 times 8 "bytes" = 512 "GiB." $
-
-Most of those entries would describe unused addresses. A tree lets the kernel omit whole branches of the table.
-
-=== Four levels of tables
-
-A 4 KiB frame holds $4096 \/ 8 = 512$ entries. Selecting one takes 9 bits. Four such selections use exactly the 36 bits of the page number.
-
-$ 9 + 9 + 9 + 9 + 12 = 48 "bits." $
+On ARM64 with a 16 KiB page granule (as on Host A), each 16 KiB table holds 2,048 eight-byte descriptors, so each level consumes 11 address bits instead of 9 @arm-arm. The low 14 bits of `0x7F1234606A9C` form the 16 KiB page offset `0x2A9C`, which matches the low 14 bits of `0x123456A9C` so the same address pair illustrates both page sizes. (Notice a subtle boundary: those two addresses share their low bits only up to 64 KiB, not at 2 MiB, so a 2 MiB superpage mapping would require a 2 MiB-aligned pair.) Above bit 13, a 48-bit ARM64 virtual address uses bit 47 alone as a 1-bit level 0 index (`0`), followed by three 11-bit indices: level 1 index `2033`, level 2 index `282`, and level 3 index `385`; a 47-bit virtual address space skips level 0 and starts its walk directly at level 1 @arm-arm.
 
 #figure(
-  align(center)[
-    #box(width: 504pt, height: 214pt)[
-      #set text(font: "Libertinus Serif", size: 8pt, fill: ink)
-      #let cx = (135pt, 213pt, 291pt, 369pt) // table centers
-      #let tw = 52pt // table width
-      #let ty = 66pt // table top
-      #let rh = 12pt // row height
-      #let base = ty + 6.5 * rh // entry 0, where every table begins
-      #let sel = (3, 5, 1, 5) // drawn row of the selected entry
-      #let rowy(r) = ty + (r + 0.5) * rh
+  mf-canvas(504pt, 168pt)[
+    // Top panel: x86-64 4 KiB walk (y = 0..76)
+    #mf-at(0pt, 0pt, text(size: 7.5pt, weight: "bold")[(a) x86-64 4-level walk (4 KiB pages): 0x7F1234606A9C → 0x123456A9C])
+    #mf-at(2pt, 14pt, mf-node(44pt, 22pt, [CR3], sub: [root], neutral: true, font-size: 7.2pt))
+    #mf-ortho(46pt, 25pt, 62pt, 25pt, arrow: true)
+    #mf-at(62pt, 14pt, mf-node(66pt, 22pt, [PML4], sub: [idx 254 (b47–39)], font-size: 7pt))
+    #mf-ortho(128pt, 25pt, 144pt, 25pt, arrow: true)
+    #mf-at(144pt, 14pt, mf-node(66pt, 22pt, [PDPT], sub: [idx 72 (b38–30)], font-size: 7pt))
+    #mf-ortho(210pt, 25pt, 226pt, 25pt, arrow: true)
+    #mf-at(226pt, 14pt, mf-node(66pt, 22pt, [PD], sub: [idx 419 (b29–21)], font-size: 7pt))
+    #mf-ortho(292pt, 25pt, 308pt, 25pt, arrow: true)
+    #mf-at(308pt, 14pt, mf-node(72pt, 22pt, [PT (leaf PTE)], sub: [idx 6 (b20–12)], accent: true, font-size: 7pt))
+    #mf-ortho(380pt, 25pt, 398pt, 25pt, arrow: true, accent: true)
+    #mf-at(398pt, 14pt, mf-node(104pt, 22pt, [0x123456A9C], sub: [frame 0x123456 | 0xA9C], neutral: true, font-size: 7pt))
+    #mf-at(62pt, 42pt, box(width: 230pt, height: 14pt, stroke: (paint: mf-grid, thickness: 0.5pt, dash: (2pt, 2pt)), align(center + horizon, text(size: 6.4pt, fill: mf-muted)[Upper levels cached in paging-structure caches])))
+    #mf-at(308pt, 42pt, box(width: 72pt, align(center, text(size: 6.4pt, weight: "bold", fill: mf-accent)[leaf frame + flags])))
 
-      // Virtual address register, sliced as in Figure 3.2
-      #place(top + left, dx: 2pt, dy: 16.5pt, text(weight: "bold", size: 8.2pt)[Virtual address])
-      #for (ax, aw, col, lbl, hi, lo) in (
-        (96pt, 78pt, mp-pastel-green, [Entry 254], [47], [39]),
-        (174pt, 78pt, mp-pastel-green, [Entry 72], [38], [30]),
-        (252pt, 78pt, mp-pastel-green, [Entry 419], [29], [21]),
-        (330pt, 78pt, mp-pastel-green, [Entry 5], [20], [12]),
-        (408pt, 96pt, mp-pastel-blue, [Offset = 0xA9C], [11], [0]),
-      ) {
-        place(top + left, dx: ax, dy: 12pt, rect(width: aw, height: 18pt, fill: col, stroke: 0.7pt + rule-black, inset: 0pt, align(center + horizon, text(weight: "bold", size: 8.2pt, lbl))))
-        place(top + left, dx: ax + 3pt, dy: 2pt, text(size: 7.2pt, hi))
-        place(top + left, dx: ax, dy: 2pt, box(width: aw - 3pt, align(right, text(size: 7.2pt, lo))))
-      }
+    // Divider
+    #place(top + left, line(start: (0pt, 72pt), end: (504pt, 72pt), stroke: (paint: mf-grid, thickness: 0.5pt, dash: (2pt, 2pt))))
 
-      // The root points to the start of the first table.
-      #place(top + left, dx: 6pt, dy: base - 10pt, mp-block(79pt, 20pt, mp-cpu, [Page-table root], font-size: 8.2pt))
-      #mp-harrow(87pt, base, cx.at(0) - tw / 2, both: false, head: 4pt, col: heading-blue, stroke-w: 0.85pt)
-
-      // Four table levels
-      #for (i, name, entry, span) in (
-        (0, [Level 1], [0x08A41], [512 GiB per entry]),
-        (1, [Level 2], [0x3C7D2], [1 GiB per entry]),
-        (2, [Level 3], [0x19F06], [2 MiB per entry]),
-        (3, [Level 4], [0x123456], [4 KiB per entry]),
-      ) {
-        let c = cx.at(i)
-        let lx = c - tw / 2
-        place(top + left, dx: lx, dy: 54pt, box(width: tw, align(center, text(weight: "bold", size: 8.2pt, name))))
-        for r in range(7) {
-          let lab = if r == sel.at(i) { entry } else if r == 0 { text(fill: ink-muted)[511] } else if r == 6 { text(fill: ink-muted)[0] } else if r == 2 and sel.at(i) != 2 { text(fill: ink-muted, size: 7pt)[...] } else if r == 4 and sel.at(i) != 4 { text(fill: ink-muted, size: 7pt)[...] } else { [] }
-          place(top + left, dx: lx, dy: ty + r * rh, rect(width: tw, height: rh, fill: if r == sel.at(i) { mp-pastel-tan } else { white }, stroke: 0.55pt + rule-black, inset: 0pt, align(center + horizon, text(size: 7.4pt, lab))))
-        }
-        place(top + left, dx: lx, dy: ty + sel.at(i) * rh, rect(width: tw, height: rh, stroke: 1.1pt + mp-red))
-        // Index bits select the entry (red)
-        place(top + left, dx: c - 34pt, dy: 30pt, line(end: (0pt, rowy(sel.at(i)) - 30pt), stroke: 0.85pt + mp-red))
-        mp-harrow(c - 34pt, rowy(sel.at(i)), lx, both: false, head: 3.6pt, col: mp-red, stroke-w: 0.85pt)
-        // Entry points to the base of the next table or frame (blue)
-        let px = c + tw / 2 + 9pt
-        let nx = if i < 3 { cx.at(i + 1) - tw / 2 } else { 426pt }
-        place(top + left, dx: c + tw / 2, dy: rowy(sel.at(i)), line(end: (9pt, 0pt), stroke: 0.85pt + heading-blue))
-        place(top + left, dx: px, dy: rowy(sel.at(i)), line(end: (0pt, base - rowy(sel.at(i))), stroke: 0.85pt + heading-blue))
-        mp-harrow(px, base, nx, both: false, head: 4pt, col: heading-blue, stroke-w: 0.85pt)
-        place(top + left, dx: c - 39pt, dy: 154pt, box(width: 78pt, align(center, text(weight: "bold", size: 7.8pt)[Load #(i + 1)])))
-        place(top + left, dx: c - 39pt, dy: 164pt, box(width: 78pt, align(center, text(size: 7.4pt, span))))
-      }
-
-      // 4 KiB frame with the addressed byte
-      #place(top + left, dx: 420pt, dy: 54pt, box(width: 72pt, align(center, text(weight: "bold", size: 8.2pt)[4 KiB frame])))
-      #place(top + left, dx: 426pt, dy: ty, rect(width: 60pt, height: 7 * rh, fill: white, stroke: 0.7pt + rule-black))
-      #place(top + left, dx: 426pt, dy: ty + 2 * rh, rect(width: 60pt, height: rh, fill: mp-pastel-blue, stroke: 1.1pt + mp-red, inset: 0pt, align(center + horizon, text(size: 7.4pt)[byte 0xA9C])))
-      #place(top + left, dx: 415pt, dy: 30pt, line(end: (0pt, rowy(2) - 30pt), stroke: 0.75pt + rule-black))
-      #mp-harrow(415pt, rowy(2), 426pt, both: false, head: 3.6pt)
-      #place(top + left, dx: 408pt, dy: 154pt, box(width: 96pt, align(center, text(weight: "bold", size: 7.8pt)[Load 5])))
-      #place(top + left, dx: 408pt, dy: 164pt, box(width: 96pt, align(center, text(size: 7.4pt)[the program's data])))
-
-      // Physical address assembled from the last entry and the untouched offset
-      #mp-varrow(369pt, 175pt, 193pt, both: false, head: 4pt, col: heading-blue, stroke-w: 0.85pt)
-      #mp-varrow(491pt, 30pt, 193pt, both: false, head: 4pt)
-      #place(top + left, dx: 2pt, dy: 197.5pt, text(weight: "bold", size: 8.2pt)[Physical address])
-      #for (ax, aw, col, lbl, hi, lo) in (
-        (96pt, 312pt, mp-pastel-tan, [Frame \# = 0x123456], [47], [12]),
-        (408pt, 96pt, mp-pastel-blue, [Offset = 0xA9C], [11], [0]),
-      ) {
-        place(top + left, dx: ax, dy: 193pt, rect(width: aw, height: 18pt, fill: col, stroke: 0.7pt + rule-black, inset: 0pt, align(center + horizon, text(weight: "bold", size: 8.2pt, lbl))))
-        place(top + left, dx: ax + 3pt, dy: 183pt, text(size: 7.2pt, hi))
-        place(top + left, dx: ax, dy: 183pt, box(width: aw - 3pt, align(right, text(size: 7.2pt, lo))))
-      }
-    ]
+    // Bottom panel: ARM64 16 KiB walk (y = 80..162)
+    #mf-at(0pt, 80pt, text(size: 7.5pt, weight: "bold")[(b) ARM64 16 KiB granule (48-bit VA): 0x7F1234606A9C → 0x123456A9C])
+    #mf-at(2pt, 96pt, mf-node(44pt, 22pt, [TTBR0], sub: [root], neutral: true, font-size: 7.2pt))
+    #mf-ortho(46pt, 107pt, 62pt, 107pt, arrow: true)
+    #mf-at(62pt, 96pt, mf-node(66pt, 22pt, [Level 0], sub: [idx 0 (bit 47)], font-size: 7pt))
+    #mf-ortho(128pt, 107pt, 144pt, 107pt, arrow: true)
+    #mf-at(144pt, 96pt, mf-node(66pt, 22pt, [Level 1], sub: [idx 2033 (b46–36)], font-size: 7pt))
+    #mf-ortho(210pt, 107pt, 226pt, 107pt, arrow: true)
+    #mf-at(226pt, 96pt, mf-node(66pt, 22pt, [Level 2], sub: [idx 282 (b35–25)], font-size: 7pt))
+    #mf-ortho(292pt, 107pt, 308pt, 107pt, arrow: true)
+    #mf-at(308pt, 96pt, mf-node(72pt, 22pt, [Level 3 (leaf)], sub: [idx 385 (b24–14)], accent: true, font-size: 7pt))
+    #mf-ortho(380pt, 107pt, 398pt, 107pt, arrow: true, accent: true)
+    #mf-at(398pt, 96pt, mf-node(104pt, 22pt, [0x123456A9C], sub: [frame 0x048D15 | 0x2A9C], neutral: true, font-size: 7pt))
+    #mf-at(62pt, 126pt, box(width: 440pt, align(left, text(size: 6.5pt, fill: mf-muted)[Each 16 KiB table holds 2,048 entries (11 index bits); a 47-bit virtual address space skips Level 0 and starts directly at Level 1. Offset 0x2A9C spans bits 13–0.])))
+    #mf-at(0pt, 150pt, box(width: 504pt, align(center, text(size: 6.4pt, style: "italic", fill: mf-muted)[4 KiB leaf entry carries frame 0x123456 (bits 47–12); 16 KiB leaf entry carries frame 0x048D15 (bits 47–14); both yield 0x123456A9C.])))
   ],
   kind: image,
   scope: "parent",
   placement: top,
-  caption: [Four table loads translate 0x7F1234605A9C. The fifth load reads the data at 0x123456A9C.],
+  caption: [Walking the running virtual address `0x7F1234606A9C` to physical address `0x123456A9C` under (a) x86-64 4 KiB pages and (b) ARM64 16 KiB pages, with the leaf entry accented in each.],
 ) <fig-page-walk>
 
-A register in the CPU holds the _page-table root_, the physical address of the first table. Figure 4.1 follows the first process's load. Bits 47 through 39 of `0x7F1234605A9C` select entry 254 in the level 1 table. That entry gives the frame number of the level 2 table. The next nine bits select entry 72 there.
+Each leaf entry stores more than a physical frame number (@fig-pte-bits). Hardware checks the Present (`P`), Writable (`W`), User, and No-Execute (`NX`) bits before permitting the access, and sets the Accessed (`A`) bit on any read and the Dirty (`D`) bit on any write. The operating system scans those Accessed and Dirty bits during memory reclaim to identify cold pages and find pages that must be written back to disk before eviction (@sec-reclaim-mglru). On x86-64, the CPU will not install a TLB entry unless the page is present and the Accessed bits are set at every level along the walk @intel-sdm.
 
-Entry 72 points to the level 3 table, where entry 419 points to the level 4 table. Its entry 5 supplies frame number `0x123456`. Appending the unchanged offset `0xA9C` gives physical address `0x123456A9C`, the address that selected set 42 in Figure 3.2.
+#figure(
+  mf-bytefield(
+    (
+      (name: [NX], hi: 63, lo: 63, neutral: true),
+      (name: [OS/Resv], hi: 62, lo: 52, neutral: true),
+      (name: [Physical frame], hi: 51, lo: 12),
+      (name: [OS], hi: 11, lo: 7, neutral: true),
+      (name: [D], hi: 6, lo: 6, accent: true),
+      (name: [A], hi: 5, lo: 5, accent: true),
+      (name: [U/W/P], hi: 4, lo: 0),
+    ),
+    total-width: 240pt,
+    row-height: 24pt,
+    unit: "bit",
+    min-width: 22pt,
+  ),
+  kind: image,
+  caption: [An x86-64 4 KiB last-level page-table entry (64 bits), highlighting the Accessed (`A`) and Dirty (`D`) bits updated by hardware and inspected by kernel reclaim.],
+) <fig-pte-bits>
 
-A single empty entry at level 1 covers 512 GiB of unused addresses. For one aligned 1 GiB region the kernel needs just one table at each of the first three levels and 512 tables at level 4. Together they occupy a little over 2 MiB. Large servers can use a fifth level at the cost of one more step in a full walk.
+In practice, most page walks cost far less than four DRAM trips for two reasons. First, page-table entries reside in the regular L1, L2, and L3 data caches just like program data, and cores add small dedicated _paging-structure caches_ that remember recent PML4, PDPT, and PD entries @intel-sdm. A walk whose upper levels hit in those caches needs only a single leaf PTE read from L2, L3, or DRAM. Second, modern out-of-order cores run multiple hardware page-table walkers simultaneously: Intel's Golden Cove core supports four concurrent data-side walks @intel-opt, and AMD's Zen 4 and Zen 5 cores deploy six hardware walkers @amd-sog-zen4 @amd-sog-zen5. Parallel walkers keep translation misses from serializing independent loads until the leaf PTE table itself overflows L2 and L3.
 
-=== Permissions and page use
+== TLB reach, 16 KiB pages, and huge pages in between <sec-tlb-reach>
 
-A page-table entry records whether the mapping is present. Permission bits control access by user code and allow or forbid writes. An execute-disable bit prevents the CPU from running instructions on a data page. The processor checks permissions on every access, including the first store after `fork`.
+Randomly probing a 4 GiB hash table mapped with 4 KiB pages touches 1,048,576 distinct virtual pages. Even if upper page-table levels stay warm in hardware caches, the 1,048,576 leaf PTEs alone occupy 8 MiB of memory, four times our reference model's 2 MiB L2 cache, forcing repeated page-table reads out to L3 or DRAM on top of every data cache miss.
 
-Hardware can report use back to the kernel. It sets an _accessed_ bit when it uses an entry and a _dirty_ bit when it writes the page. By clearing accessed bits and checking them later, the kernel can find pages that have gone unused. A dirty page in a shared file mapping may need a write to storage before the kernel can reuse its frame.
-
-=== The cost of a walk
-
-The hardware that follows the tree, the _page walker_, must finish each table load to learn where to issue the next. The four loads form a pointer chain. If every table load and the program's data load go to DRAM, the total wait is
-
-$ 4 times 300 + 300 = "1,500 cycles" = 375 "ns." $
-
-The walker can reuse recent entries from the upper levels in a _page-walk cache_. If it already knows where the level 4 table lies, it needs just one table load. That load can hit in the ordinary data caches. Each 64-byte line contains eight entries covering 32 KiB of adjacent virtual addresses.
-
-Even the last level alone can outgrow the caches. For a 64 GiB heap, its entries occupy
-
-$ (64 "GiB") / (4 "KiB") times 8 "bytes" = 128 "MiB." $
-
-That is four times the capacity of a 32 MiB L3. A random load that needs DRAM for both the last entry and the data waits about 600 cycles.
-
-== The translation lookaside buffer and huge pages
-
-Even one extra table load would be expensive in front of a four-cycle L1 hit. The CPU keeps completed translations in a _translation lookaside buffer_ (TLB). Given a virtual page number, the TLB returns a frame number and access permissions. One entry serves every byte on the page.
-
-=== How much memory the TLB covers
-
-Instruction fetches and data accesses have separate L1 translation buffers. A miss in either goes to a larger second-level TLB. If both levels miss, the walker looks up the mapping. A valid mapping with the right permissions lets the hardware refill the TLB without a page fault or a call to the kernel.
-
-The _reach_ of a TLB is the number of entries times the page size. In Table 4.1, the 64 entries in the L1 data TLB cover 256 KiB with 4 KiB pages. The 2,048 entries at the second level cover 8 MiB. The table holds the entry counts fixed to isolate the effect of page size. Processors often provide fewer entries for large pages.
+Processors avoid walking page tables on every memory access by caching recent virtual-to-physical mappings in a hierarchy of Translation Lookaside Buffers (TLBs). A TLB's _reach_ is the maximum memory span it can cover without taking a miss: the number of entries multiplied by the page size each entry maps. In our reference model (matching AMD Zen 3's hierarchy), a 64-entry L1 data TLB covers only 256 KiB under 4 KiB pages, and a 2,048-entry shared L2 TLB covers 8 MiB (@tab-tlb-reach). Recent microarchitectures widen those tables (Golden Cove provides 96 L1 load TLB entries and 2,048 L2 entries @bakhvalov-2024, AMD Zen 4 provides 72 L1 and 3,072 L2 entries @amd-sog-zen4, and Zen 5 reaches 96 L1 and 4,096 L2 entries @amd-sog-zen5), yet doubling TLB entry count still buys only a factor of two, whereas enlarging the page size multiplies reach by 4×, 16×, or 512×.
 
 #figure(
   {
-    set text(size: 8pt)
+    set text(size: 8.0pt)
+    set par(justify: false, leading: 0.42em)
     table(
-      columns: (1fr, auto, auto, auto, auto, auto),
-      inset: (x: 2.8pt, y: 3.2pt),
-      align: (left, right, right, right, right, right),
-      table.header(
-        [*TLB*], [*Entries*], [*Cycles*], [*4 KiB*], [*2 MiB*], [*1 GiB*],
-      ),
-      [L1 code], [128], [0], [512 KiB], [256 MiB], [128 GiB],
-      [L1 data], [64], [0], [256 KiB], [128 MiB], [64 GiB],
-      [Second level], [2,048], [+7], [8 MiB], [4 GiB], [2 TiB],
+      columns: (auto, auto, auto, auto),
+      align: (left, right, right, left),
+      stroke: none,
+      inset: (x: 2.5pt, y: 3pt),
+      table.hline(stroke: 0.6pt + mf-stroke),
+      table.header([Page size], [64 L1], [2,048 L2], [Hardware note]),
+      table.hline(stroke: 0.4pt + mf-stroke),
+      [4 KiB], [256 KiB], [8 MiB], [x86-64 & Linux default],
+      [16 KiB], [1 MiB], [32 MiB], [Host A; AMD 4-PTE merge],
+      [64 KiB], [4 MiB], [128 MiB], [Arm Contiguous (16 × 4 KiB)],
+      [2 MiB], [128 MiB], [4 GiB], [PMD huge page (1 entry)],
+      table.hline(stroke: 0.6pt + mf-stroke),
     )
   },
-  caption: [Extra cycles on a TLB hit and reach for three page sizes.],
+  kind: table,
+  caption: [Model TLB reach across page sizes for 64 L1 and 2,048 L2 entries. Coalesced 16 KiB (AMD Zen 4/5) and 64 KiB (ARM64 Contiguous bit) rows apply only when hardware merges aligned contiguous entries @amd-sog-zen4 @arm-arm.],
 ) <tab-tlb-reach>
 
-Count the pages a loop visits as well as its cache lines. In a random pointer chain, the time per link can rise even while the data still fits in a cache. Beyond 256 KiB, a second-level TLB hit can add 7 cycles to a 15-cycle hit in the second-level data cache. Beyond 8 MiB, page walks can begin while the data still fits in L3.
+Moving from 4 KiB to 16 KiB base pages (as on Host A) immediately quadruples TLB reach without special allocator support, lifting 2,048 entries from 8 MiB to 32 MiB. Stepping up to 2 MiB huge pages stops the x86-64 walk one level early at the Page Directory (`PMD`), eliminating the entire leaf PT layer and stretching 2,048 entries to 4 GiB. On 29 SPEC CPU2006 benchmarks compiled and measured with 2 MiB huge pages, 15 stayed within 1 percent of 4 KiB performance because their working sets fit inside the small-page TLB or streamed sequentially, while six gained 1 to 4 percent, four gained 4 to 8 percent, two gained 10 percent, and two random-access workloads jumped 22 and 27 percent @bakhvalov-2024.
 
-=== One line per page
+If 2 MiB pages eliminate an entire page-table level and stretch TLB reach 512-fold, why not enable them everywhere? Large pages carry three concrete penalties. First, on initial allocation the kernel must zero-clear every byte before handing the frame to user space: clearing 2 MiB at our model's #box[60 GB/s] takes roughly 35 µs (compared with 1 to 3 µs for a 4 KiB fault or 1.1 µs to clear 64 KiB). Second, internal fragmentation pins an entire 2 MiB frame in RAM even if a sparse allocator keeps only one 64-byte object alive inside it. Third, when free memory is fragmented, allocating a contiguous 2 MiB chunk can stall the faulting thread while the kernel compacts physical pages @linux-thp.
 
-Suppose a pointer chain visits one 64-byte line on each 4 KiB page of a 4 GiB heap in random order. It reads 64 MiB of lines but needs $2^20$ distinct translations. Each page appears only once in a pass, so even the second-level TLB sees little reuse.
+Setting Linux Transparent Huge Pages (THP) to `always` is therefore a benchmark configuration rather than a safe production default. Run latency-sensitive services under `madvise` (with defragmentation set to `defer+madvise` so background compaction handles non-advised regions while explicit hints still compact when needed @linux-thp), and request 2 MiB mappings only for large, dense, long-lived heaps such as database buffer pools or hash arenas. Batch jobs that allocate and fill their full heap up front can reasonably keep `always`, because one-time fault clearing amortizes over minutes of compute.
 
-The last-level entries occupy 8 MiB of DRAM. If the walker has the upper levels cached and each last-level load hits in L3 at 60 cycles, translation adds 15 ns at 4 GHz. That delay comes before each 75 ns DRAM access. Over the whole chain it adds 15.7 ms, or one fifth of the original time. Using the two costs rounded to tenths of a millisecond gives
-
-$ T_"data" &= 2^20 times 75 "ns" approx 78.6 "ms" \ T_"data + walks" &approx 78.6 "ms" + 15.7 "ms" = 94.3 "ms." $
-
-The entries compete with the data for L3 space. A walk that has to go to DRAM takes 75 ns in place of 15 ns. With 4 KiB pages, the entries alone fill a 32 MiB L3 when the heap reaches 16 GiB.
-
-=== What a larger page changes
-
-A level 3 entry can point straight to a 2 MiB frame. The nine bits that would have selected a level 4 entry now belong to the offset. This _huge page_ saves one load on a full walk and covers 512 times as much memory per TLB entry. Ending the walk at level 2 maps 1 GiB and saves two loads.
-
-With 2 MiB pages the chain through the 4 GiB heap needs 2,048 translations, exactly the capacity of the second-level TLB in Table 4.1. For the 64 GiB heap, the level 3 entries now take 256 KiB in place of the 128 MiB of level 4 entries.
-
-=== When a huge page wastes memory
-
-Suppose a process writes to 1,000 small objects, each in a different 2 MiB region. If each object fits in one base page, the process needs about 4 MiB of frames in total. Backing every region with a huge page takes nearly 2 GiB. The unused space inside allocated pages is _internal fragmentation_.
-
-The kernel must also clear a fresh frame before giving it to the process. At 60 GB/s, clearing 4 KiB takes about 0.07 µs. Clearing 2 MiB takes 35 µs. A program that fills the whole page pays the same clearing cost per byte and can avoid 511 faults. A program that writes a single small object waits for the kernel to clear all 2 MiB.
-
-A 2 MiB page needs 512 consecutive frames starting on a 2 MiB boundary. Even with enough free memory, the kernel may have to move other pages to make room, a process called _compaction_. Large, long-lived arrays with frequent TLB misses benefit most when the program uses much of each page.
-
-== Parallel lookups, shootdowns, and devices
-
-=== Parallel cache and TLB lookup
-
-On a 4 KiB page, translation leaves the low 12 address bits unchanged. In the 32 KiB L1 of Figure 3.2, the low six bits select the byte within a line and the next six select one of 64 sets. The cache can start reading set 42 as soon as the CPU computes the virtual address.
+Linux _multi-size Transparent Huge Pages_ (mTHP) fill the gap between 4 KiB and 2 MiB with intermediate power-of-two folios such as 16 KiB and 64 KiB @linux-thp. On Linux 7.4, PMD-sized 2 MiB pages default to `inherit` while smaller mTHP sizes default to `never`; operators opt in per size through `/sys/kernel/mm/transparent_hugepage/hugepages-<size>kB/enabled` or the `thp_anon=` boot parameter. `madvise(2)` takes no page size. Calling `MADV_HUGEPAGE` simply marks the VMA eligible so the kernel chooses the largest enabled size that fits (@lst-mthp) @man-pages @linux-thp. Because `AnonHugePages` in `/proc/self/smaps` counts PMD-sized mappings only, verify smaller mTHP allocations through the system-wide `anon_fault_alloc` and `anon_fault_fallback` sysfs counters.
 
 #figure(
-  align(center)[
-    #box(width: 240pt, height: 154pt)[
-      #set text(font: "Libertinus Serif", size: 7.8pt, fill: ink)
-      #place(top + left, dx: 1pt, dy: 0pt, mp-block(236pt, 17pt, mp-cpu, [Virtual address 0x7F1234605A9C]))
-      #for (x, field, value, unit, action, result, col) in (
-        (1pt, [Page number], [0x7F1234605], [L1 data TLB], [Translate the page], [Frame number 0x123456], mp-pastel-tan),
-        (123pt, [Low 12 offset bits], [0xA9C], [L1 set index], [Bits 6 through 11 select set 42], [Eight tags and lines], mp-pastel-green),
-      ) {
-        let mid = x + 57pt
-        mp-varrow(mid, 19pt, 29pt, both: false, head: 3.5pt)
-        place(top + left, dx: x, dy: 29pt, mp-block(114pt, 21pt, col, field, sub: value))
-        mp-varrow(mid, 52pt, 62pt, both: false, head: 3.5pt)
-        place(top + left, dx: x, dy: 62pt, mp-block(114pt, 22pt, mp-cache, unit, sub: action))
-        mp-varrow(mid, 86pt, 107pt, both: false, head: 3.5pt)
-        place(top + left, dx: x, dy: 91pt, box(width: 114pt, align(center, box(fill: white, inset: (x: 3pt, y: 1pt), text(size: 7.5pt, result)))))
-      }
-      #place(top + left, dx: 1pt, dy: 107pt, mp-block(236pt, 17pt, mp-pastel-tan, [Match the frame number to a valid tag]))
-      #mp-varrow(119pt, 126pt, 137pt, both: false, head: 3.5pt)
-      #place(top + left, dx: 50pt, dy: 137pt, mp-block(138pt, 15pt, mp-pastel-blue, [L1 data at bytes 28 through 31], font-size: 7.8pt))
-    ]
+  mf-code(```c
+  size_t len = 256UL << 20;
+  void *p = mmap(NULL, len,
+    PROT_READ | PROT_WRITE,
+    MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  /* Mark VMA eligible; sysfs sets mTHP sizes */
+  madvise(p, len, MADV_HUGEPAGE);
+  /* Prefault first; check smaps and sysfs */
+  memset(p, 0, len);
+  ```),
+  kind: raw,
+  caption: [Marking an anonymous arena eligible for transparent huge pages. `madvise(2)` carries no size argument; enabled mTHP sizes are selected by sysfs or `thp_anon=` @linux-thp @man-pages.],
+) <lst-mthp>
+
+Hardware determines what 64 KiB mTHP actually speeds up. Unlike 2 MiB PMD mappings, mTHP allocations stay mapped through ordinary 4 KiB PTEs: one page fault populates 16 adjacent entries at once (cutting fault count up to 16× with only ~1.1 µs of clearing) and kernel reclaim tracks one folio instead of 16 individual pages. Extending TLB reach, however, requires the core to coalesce adjacent PTEs into one TLB slot. ARM64 exposes an explicit Contiguous hint (bit 52 of the descriptor), allowing hardware to merge 16 aligned 4 KiB entries into one 64 KiB TLB entry (or 128 entries of 16 KiB into 2 MiB) @arm-arm. AMD Zen 4 and Zen 5 opportunistically coalesce four aligned 4 KiB entries into a 16 KiB group (provided virtual alignment, physical alignment, permissions, and Accessed/Dirty bits all match), meaning a 64 KiB folio occupies four TLB entries rather than one, though coalescing still quadruples Zen 4's 3,072-entry L2 reach from 12 MiB to 48 MiB and Zen 5's 4,096 entries to 64 MiB @amd-sog-zen4 @amd-sog-zen5 @solomon-pte-2023. Intel documents no equivalent PTE coalescing in the manuals checked @intel-sdm @intel-opt. Where the TLB does not coalesce entries, treat 64 KiB mTHP as a page-fault and folio-reclaim optimization; promise fewer TLB misses only on ARM64 with its Contiguous bit or (at 16 KiB coalescing granularity) on AMD Zen cores.
+
+== Translating while the cache looks up <sec-parallel-translation>
+
+An L1 data hit returns a word to the execution units in four or five cycles, leaving no slack to finish a TLB lookup before starting the cache array access. Cores hide translation latency by launching both lookups in parallel on the same cycle (@fig-parallel-lookup).
+
+#figure(
+  mf-canvas(240pt, 128pt)[
+    // Top virtual address bar
+    #mf-at(4pt, 2pt, mf-node(116pt, 20pt, [Virtual Page Number], sub: [bits 47–12 (4 KiB)], neutral: true, font-size: 7pt))
+    #mf-at(120pt, 2pt, mf-node(116pt, 20pt, [Page Offset (untranslated)], sub: [set index + byte offset], font-size: 7pt))
+
+    // Left path: TLB -> Physical Frame
+    #mf-ortho(62pt, 22pt, 62pt, 40pt, arrow: true)
+    #mf-at(12pt, 40pt, mf-node(100pt, 24pt, [L1 Data TLB], sub: [64–96 entries (PCID/ASID)], font-size: 7.2pt))
+    #mf-ortho(62pt, 64pt, 62pt, 84pt, arrow: true, accent: true)
+    #mf-at(66pt, 68pt, text(size: 6.3pt, fill: mf-accent)[physical frame])
+
+    // Right path: L1d SRAM array lookup
+    #mf-ortho(178pt, 22pt, 178pt, 40pt, arrow: true)
+    #mf-at(128pt, 40pt, mf-node(100pt, 24pt, [L1d SRAM Ways], sub: [read tags + data for set], font-size: 7.2pt))
+    #mf-ortho(178pt, 64pt, 178pt, 84pt, arrow: true, accent: true)
+    #mf-at(182pt, 68pt, text(size: 6.3pt, fill: mf-accent)[way tags])
+
+    // Tag compare (accented)
+    #mf-at(32pt, 84pt, mf-node(176pt, 22pt, [Physical Tag Compare (all ways)], sub: [hit selects matching way's bytes], accent: true, font-size: 7.2pt))
+    #mf-at(0pt, 112pt, box(width: 240pt, align(center, text(size: 6.4pt, fill: mf-muted)[No alias hazard while set index fits inside page offset])))
   ],
   kind: image,
-  placement: auto,
-  caption: [The TLB translates the page while L1 reads the set.],
+  caption: [Parallel virtually indexed, physically tagged L1 lookup: the TLB translates the page number while the L1d array reads candidate tags using untranslated page-offset bits, meeting at the physical tag compare.],
 ) <fig-parallel-lookup>
 
-At the same time, the L1 data TLB looks up page `0x7F1234605`. Its result, frame number `0x123456`, is exactly the physical tag the cache needs. As Figure 4.2 shows, the two results meet at the tag comparison. If the permissions allow the load and a tag matches, the four cycles for an L1 hit cover both lookups.
+Because the bits inside the page offset do not change during translation, the core can feed the cache's set index directly into the L1 data SRAM while the TLB simultaneously translates the upper virtual page number into a physical frame. By the time the SRAM sense amplifiers return the tags and data for all ways of that set, the TLB has supplied the physical frame number, and comparators match that physical frame against every way's physical tag in one step.
 
-=== Switching address spaces
+That overlap is the translation-side reason behind the L1 capacity rule derived in @sec-vipt-strides: `sets * line size <= page size`. With 4 KiB pages and 64-byte lines, only 6 untranslated bits (bits 11 through 6) remain above the byte offset, capping an alias-free cache at 64 sets (32 KiB at 8 ways, or 48 KiB at 12 ways). With 16 KiB pages, 8 untranslated bits supply 256 sets (128 KiB at 8 ways, or 192 KiB at 12 ways). If a cache takes set-index bits from above the page offset without extra anti-aliasing hardware, two distinct virtual addresses mapped to the same physical frame (_synonyms_) can hash into different L1 sets, leaving two inconsistent copies of the same physical cache line on one core. Either the operating system must enforce page coloring so shared virtual addresses match on those upper index bits, or hardware must add reverse-lookup / aliasing checks across all candidate sets.
 
-The two processes that printed the same address must never use each other's translations. Without _address-space tags_, switching page tables requires discarding cached translations specific to the old address space. With a tag, a TLB entry matches only when both the page number and the address space match. Switching processes can then leave both sets of translations in the TLB.
+Parallel translation stays fast only if TLB entries survive routine thread switches. On older x86 designs, writing a new page-table root into `CR3` flushed every non-global TLB entry, forcing the incoming process to rebuild its working-set translations from scratch. Modern x86-64 adds a 12-bit Process-Context Identifier (PCID) to each TLB tag: setting bit 63 when loading `CR3` switches address spaces without discarding cached entries belonging to other PCIDs @intel-sdm. ARM64 achieves the same persistence by tagging non-global (`nG`) entries with an Address Space Identifier (ASID) @arm-arm. Linux maintains up to 4,096 active PCIDs on x86-64, dropping to 2,048 when Kernel Page Table Isolation (PTI) splits every process into a user PCID and a kernel PCID @linux-pti. Even with PCID enabled, switching page tables at every system call under PTI adds a `CR3` write costing on the order of a hundred cycles on kernel entry and exit (while sacrificing global kernel TLB entries costs under 1 percent); without PCID, every system call would flush the user TLB @linux-pti. That boundary cost returns when we examine hardware isolation and confidential virtual machines in @sec-confidential-memory.
 
-=== Changing a mapping on several cores
+== TLB shootdowns and device translation <sec-shootdowns>
 
-When a process calls `munmap` to remove a mapping, any core running that process may still have the old translation. The tag still matches, so the core could keep using it. Before reusing the frame, the kernel must make sure that no core can use the stale entry. Withdrawing write permission requires the same care.
+Unmapping one 4 KiB page on a 64-core server can interrupt the other 63 cores, spending 31.5 µs of aggregate CPU time (at 0.5 µs per interrupted core in our reference model) before the kernel may safely hand that physical frame to another process.
 
-The kernel can interrupt the other active cores and wait for each to confirm that it has discarded the entry. This is a _TLB shootdown_. On a 64-core machine, if each of the other 63 cores spends 2,000 cycles handling the interrupt, the combined CPU time at 4 GHz is
+Hardware keeps every core's L1 and L2 data caches coherent automatically, so why must software invalidate remote TLBs by hand? Page-table entries change far less frequently than ordinary program variables, and broadcasting every translation edit across high-core-count cache-coherence meshes historically added routing complexity that x86 designers declined to pay. Intel's architecture manual states the contract bluntly: the processor does not keep cached translations consistent with page tables in memory, so software must invalidate stale entries on every CPU using those tables before reusing a freed frame @intel-sdm.
 
-$ (63 times "2,000 cycles") / (4 "GHz") = 31.5 "µs." $
+On x86-64 Linux, that software invalidation takes the form of a _TLB shootdown_ (@fig-shootdown). Suppose Core 0 unmaps a range via `munmap(2)` or changes a page's permissions. Core 0 clears the leaf PTE in memory, sends an Inter-Processor Interrupt (IPI) to every other CPU actively running the same `mm_struct`, and spins until every target core traps into its interrupt handler, executes `INVLPG` (which clears both the target TLB entry and any cached paging-structure entries for the current PCID @intel-sdm), and writes back an acknowledgment. Linux skips cores idling in lazy TLB mode (letting them flush on their next context switch), converts flushes wider than 33 pages into a single full-TLB flush, and batches page-reclaim shootdowns through `arch_tlbbatch_flush` rather than interrupting cores one page at a time. Single-page unmaps and unbatched memory-mapped file eviction remain the worst case (@sec-mmap-collapse).
 
-Each core loses 0.5 µs. The handlers can run in parallel, so elapsed time depends on when the last core answers. The kernel can batch several pages into one shootdown, and some processors broadcast the invalidation in hardware.
+#figure(
+  mf-canvas(240pt, 122pt)[
+    // Initiating core
+    #mf-at(4pt, 4pt, mf-node(82pt, 24pt, [Core 0], sub: [edits PTE in RAM], font-size: 7.2pt))
+    // Peer cores on right
+    #mf-at(146pt, 4pt, mf-node(90pt, 20pt, [Core 1 (active)], sub: [IPI → INVLPG], neutral: true, font-size: 6.9pt))
+    #mf-at(146pt, 34pt, mf-node(90pt, 20pt, [Core 2 (active)], sub: [IPI → INVLPG], neutral: true, font-size: 6.9pt))
+    #mf-at(146pt, 64pt, mf-node(90pt, 24pt, [Core N (slowest)], sub: [delayed interrupt], accent: true, font-size: 6.9pt))
 
-=== Device addresses
+    // Outbound IPI distribution bus cleanly down x = 112pt (zero overlap with Core 0 waits or ack)
+    #mf-ortho(86pt, 14pt, 146pt, 14pt, arrow: true)
+    #place(top + left, line(start: (112pt, 14pt), end: (112pt, 70pt), stroke: 0.6pt + mf-stroke))
+    #mf-ortho(112pt, 44pt, 146pt, 44pt, arrow: true)
+    #mf-ortho(112pt, 70pt, 146pt, 70pt, arrow: true)
+    #mf-at(92pt, 2pt, text(size: 6.3pt, fill: mf-muted)[IPI broadcast])
 
-A network card can write a packet into memory by _direct memory access_ (DMA). The driver maps a buffer for DMA and gives the card the resulting device address. Passing a pointer from `malloc` instead would require explicit support for sharing the process's address space.
+    // Wait box on Core 0 and separate return ack below the IPI line
+    #mf-ortho(45pt, 28pt, 45pt, 64pt, arrow: true, accent: true)
+    #mf-at(4pt, 64pt, mf-node(82pt, 24pt, [Core 0 waits], sub: [blocked on slowest], accent: true, font-size: 7pt))
+    #mf-ortho(146pt, 81pt, 86pt, 81pt, arrow: true, accent: true)
+    #mf-at(92pt, 84pt, box(width: 48pt, align(center, text(size: 6.3pt, weight: "bold", fill: mf-accent)[last ack])))
 
-An _input/output memory management unit_ (IOMMU) translates device addresses and checks permissions. The IOMMU uses the device's identity to select a page table, so the same address from two devices can reach different frames. The IOMMU can also map scattered frames to one contiguous DMA buffer.
+    #mf-at(0pt, 104pt, box(width: 240pt, align(center, text(size: 6.4pt, fill: mf-muted)[Frame cannot be reused until every active core acknowledges])))
+  ],
+  kind: image,
+  caption: [An x86-64 TLB shootdown: Core 0 updates the page table, interrupts peer cores sharing the address space, and stalls until the slowest core completes its invalidation.],
+) <fig-shootdown>
 
-The IOMMU caches translations in its own TLB. When a driver removes a DMA mapping, it must also invalidate any entries the IOMMU cached for that mapping. A busy driver can avoid repeated invalidations by recycling buffers with their DMA mappings intact.
+Published measurements show how steeply IPI shootdowns grow with socket count. On Linux 4.10, Kumar et al. measured shootdown latency at 6 µs across 16 cores on two sockets and up to 80 µs across 120 cores on eight sockets, with raw IPI delivery alone consuming 2.7 µs and 6.6 µs @kumar-latr-2018. Worse, the initiating core waits on the tail latency of whichever peer core is masked inside a kernel critical section or virtual-machine exit.
 
-Page mappings change seldom enough for the kernel to interrupt cores when necessary. Ordinary stores change shared cache lines far too often for software to coordinate each change.
+Hardware broadcast invalidation removes the interrupt handler from that critical path. ARM64 processors invalidate remote cores directly in hardware using Inner-Shareable broadcast `TLBI` instructions followed by a `DSB ISH` completion barrier, with no IPI required (falling back to a full flush only on very large ranges) @arm-arm. AMD introduced an analogous x86 extension, `INVLPGB` paired with `TLBSYNC`, allowing a core to broadcast invalidations across the coherence fabric without trapping peer cores @amd-apm2. Linux added `INVLPGB` support in kernel 6.15 for processes active across multiple CPUs; on a 36-core AMD Milan server running `tlb_flush2_threads`, enabling `INVLPGB` cut TLB invalidation from 40 percent to roughly 4 percent of CPU time, although throughput remained flat at 527,000 loops/s until a newly exposed LRU-lock bottleneck was also fixed, lifting throughput to 1,157,000 loops/s @linux-invlpgb-v14.
+
+Peripheral devices performing direct memory access need their own translation layer. An Input-Output Memory Management Unit (IOMMU) sits between PCIe devices and DRAM, translating the DMA addresses programmed by a device driver into physical frames while confining each device to its authorized buffers @linux-dma-api. Like CPU cores, IOMMUs cache translations internally, and PCIe devices supporting Address Translation Services may cache translations on the device itself (which AMD's IOMMU specification calls a device-side _IOTLB_ @amd-iommu-spec). Tearing down a DMA mapping therefore requires issuing an invalidate command to the IOMMU and, where enabled, invalidating device-side IOTLB entries before reusing the page. Because per-operation map and unmap calls stall on those invalidations and kernel page pinning, high-throughput storage and network engines allocate long-lived pinned buffer pools once and reuse them across millions of transfers (@sec-io-uring).
+
+Everything in Chapters 2 through 4 examined how data reaches load and store units, from DRAM banks through L1/L2/L3 caches and data TLBs. Yet an out-of-order core stops executing just as abruptly when its instruction fetch pipeline stalls waiting on code lines, branch targets, or instruction translations, the subject of @sec-instruction-supply.
