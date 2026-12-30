@@ -656,7 +656,7 @@
         "id": "9",
         "title": "Compiler Aliasing, Auto-Vectorization, and Language Memory Layouts",
         "status": "complete",
-        "prose_words": 3274,
+        "prose_words": 3281,
         "target_words": 3900,
         "figures": 10,
         "benchmarks_linked": [],
@@ -685,7 +685,7 @@
           },
           "9.4": {
             "status": "complete",
-            "prose_words": 839,
+            "prose_words": 846,
             "figures": ["lst-go-escape", "tab-gc-scan"],
             "benchmarks_linked": [],
             "clean_room_verified": true
@@ -695,68 +695,68 @@
       {
         "id": "10",
         "title": "What Programmers Can Do",
-        "status": "not_started",
-        "prose_words": 0,
+        "status": "complete",
+        "prose_words": 6249,
         "target_words": 8650,
-        "figures": 0,
-        "benchmarks_linked": [],
-        "clean_room_verified": false,
+        "figures": 27,
+        "benchmarks_linked": ["b2-mlp-chains", "b3-set-conflicts", "b6-line-pingpong"],
+        "clean_room_verified": true,
         "leaves": {
           "10.1": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 645,
+            "figures": ["lst-tiled-passes", "tab-budget"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "10.2": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 545,
+            "figures": ["lst-quote-compact", "lst-hot-cold", "fig-record-layouts"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "10.3": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "complete",
+            "prose_words": 568,
+            "figures": ["lst-edge-arena", "lst-prepare", "tab-node-layouts"],
+            "benchmarks_linked": ["b2-mlp-chains"],
+            "clean_room_verified": true
           },
           "10.4": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 479,
+            "figures": ["lst-prefault", "tab-file-access"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           },
           "10.5": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "complete",
+            "prose_words": 934,
+            "figures": ["lst-columns-rows", "lst-blocked", "fig-three-tiles", "lst-microkernel-asm", "tab-gemm-stages"],
+            "benchmarks_linked": ["b3-set-conflicts"],
+            "clean_room_verified": true
           },
           "10.6": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "complete",
+            "prose_words": 870,
+            "figures": ["lst-spsc-ring", "lst-spsc-push", "lst-spsc-pop", "fig-spsc-ring", "tab-spsc-stages"],
+            "benchmarks_linked": ["b6-line-pingpong"],
+            "clean_room_verified": true
           },
           "10.7": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
-            "benchmarks_linked": [],
-            "clean_room_verified": false
+            "status": "complete",
+            "prose_words": 844,
+            "figures": ["fig-swiss-group", "lst-group-probe", "lst-batch-lookup", "tab-lookup-stages"],
+            "benchmarks_linked": ["b2-mlp-chains"],
+            "clean_room_verified": true
           },
           "10.8": {
-            "status": "not_started",
-            "prose_words": 0,
-            "figures": [],
+            "status": "complete",
+            "prose_words": 1364,
+            "figures": ["fig-fusion", "tab-pipeline-stages", "lst-fused-transpose"],
             "benchmarks_linked": [],
-            "clean_room_verified": false
+            "clean_room_verified": true
           }
         }
       },
@@ -830,7 +830,7 @@
         "id": "A",
         "title": "Testbeds and Method",
         "status": "complete",
-        "prose_words": 770,
+        "prose_words": 773,
         "target_words": 1600,
         "figures": 2,
         "benchmarks_linked": ["b1-latency-staircase", "b2-mlp-chains", "b3-set-conflicts", "b4-copy-bandwidth", "b6-line-pingpong"],
@@ -845,7 +845,7 @@
           },
           "A.2": {
             "status": "complete",
-            "prose_words": 540,
+            "prose_words": 543,
             "figures": ["tab-noise-floor"],
             "benchmarks_linked": ["b1-latency-staircase", "b2-mlp-chains", "b3-set-conflicts", "b4-copy-bandwidth", "b6-line-pingpong"],
             "clean_room_verified": true

@@ -132,8 +132,8 @@ Every emerging memory tier in 2026 trades along one of three physical axes: stac
       table.header([Tier], [Status], [Measured / spec], [Primary source]),
       table.hline(stroke: 0.4pt + mf-stroke),
       [3D-stacked L3], [Shipping], [96 MB slice, L3 latency], [@amd-9800x3d-spec],
-      [HBM4 stack], [Shipping 2026], [2,048b, 2.0–3.0 TB/s], [@jedec-hbm4-release-2025 @samsung-hbm4-2026],
-      [Direct CXL 1.1], [Shipping], [214–394 ns, 18–52 GB/s], [@liu-cxl-2024],
+      [HBM4 stack], [Shipping 2026], [2,048b, #box[2.0–3.0 TB/s]], [@jedec-hbm4-release-2025 @samsung-hbm4-2026],
+      [Direct CXL 1.1], [Shipping], [214–394 ns, #box[18–52 GB/s]], [@liu-cxl-2024],
       [Switched CXL], [Measured 2.0], [221–600 ns (platform-dep.)], [@guo-cxl-2026 @zhong-octopus-2026],
       table.hline(stroke: 0.6pt + mf-stroke),
     )
