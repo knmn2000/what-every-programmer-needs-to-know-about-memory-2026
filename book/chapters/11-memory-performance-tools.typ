@@ -2,15 +2,19 @@
 
 = Memory Performance Tools
 
-The earlier chapters explained why a program might wait for memory. Showing that a particular program does wait, and finding the load, record, or allocation responsible, takes measurement. Host A runs macOS and lacks the Linux tools described here, so apart from one result repeated from @sec-false-sharing, the numbers in this chapter come from published studies, the reference models, and compile-time layouts.
+The earlier chapters explained why a program might wait for memory. Showing that a particular program does wait, and finding the load, record, or allocation responsible, takes measurement. Host A runs macOS and lacks the Linux tools described here, so apart from one result repeated from @sec-false-sharing, the numbers in this chapter come from published studies, the reference models, compile-time layouts, and one Go heap profile captured on our Linux build host.
 
 == Is it memory? <sec-is-it-memory>
 
-Suppose a profiler reports 400 million last-level cache misses. On the reference machine, that count is consistent with 30 seconds of waiting and also with less than half a second. If each miss supplies the address of the next, they run one at a time at 75 ns apiece, which adds up to 30 s. If they are independent and enough of them overlap to fill the #box[60 GB/s] memory system (@sec-littles-law), the same 25.6 GB arrives in 0.43 s, and a prefetcher that requests the lines early can hide much of that as well. The miss rate per load says even less, because extra loads that hit in L1 improve it while adding work.
+Suppose a profiler reports 400 million last-level cache misses. On the reference machine, that count fits both 30 seconds of waiting and under half a second. If each miss supplies the next address, they run one at a time at 75 ns apiece, adding up to 30 s.
 
-A raw miss count therefore tells you almost nothing about time. Start from the issue slots the core lost, and use miss counts only to explain a stall you have already found. They are still useful for comparing two layouts of the same loop, where the amount of overlap stays roughly the same and only the number of misses changes.
+If the misses are independent and overlap enough to fill the #box[60 GB/s] memory system (@sec-littles-law), those same 25.6 GB arrive in 0.43 s, and a prefetcher requesting lines early can hide much of that too. The miss rate per load says even less, because extra loads hitting in L1 improve it while adding work.
 
-The reference core can issue four micro-operations per cycle, so every cycle offers four slots, and a 300-cycle DRAM load that stops the core costs 1,200 of them. Yasin's Top-Down method assigns each slot to one of four categories @yasin-2014. A slot that issued an operation counts as Retiring if the operation completed and as Bad Speculation if it was discarded, together with the slots lost while the core recovers from a wrong guess. An empty slot counts as Backend Bound if the core had no room to accept an operation, and as Frontend Bound if it had room but nothing arrived. Backend Bound then divides into Core Bound, where execution units or long operations set the pace, and Memory Bound, where loads and stores do (@fig-stall-diagnosis).
+A raw miss count tells you almost nothing about time. Start from the issue slots the core lost, and use miss counts only to explain a stall you already found. They stay useful when comparing two layouts of the same loop, where overlap stays roughly constant and only the miss count changes.
+
+The reference core can issue four micro-operations per cycle, offering four slots every cycle, so a 300-cycle DRAM load that stalls the core costs 1,200 slots. Yasin's Top-Down method assigns each slot to one of four categories @yasin-2014.
+
+An issue slot counts as Retiring if its operation completes and retires. Bad Speculation includes slots that issued discarded operations and slots lost while the core recovers from a wrong guess. An empty slot counts as Backend Bound when the core had no room to accept an operation, and Frontend Bound when it had room yet nothing arrived. Backend Bound then splits into Core Bound, where execution units or long operations set the pace, and Memory Bound, where loads and stores do (@fig-stall-diagnosis).
 
 #figure(
   mf-canvas(240pt, 154pt)[
@@ -50,9 +54,11 @@ The reference core can issue four micro-operations per cycle, so every cycle off
 
 Start with the largest branch and drill down there first, while checking overall work per second. A deep node means something only if every node above it is also large, and only siblings can be compared @yasin-2014. Yasin's example is a loop that divides numbers read from DRAM: its Divider value may look alarming, but Core Bound above it is small, so the divider is not the limit.
 
-The units change on the way down too. The first two levels count slots, whereas deeper ones may count cycles or stalls @bakhvalov-2024, so percentages from different levels must never be added. Names also vary by generation. The 2014 paper had nodes called External Memory Bound and Stores Bound, and Intel's current metrics for its Golden Cove cores divide Memory Bound into L1, L2, L3, DRAM, and Store Bound @intel-tma-adl. @app-pmu-map lists the nearest equivalents on AMD and Arm.
+The units change on the way down too. The first two levels count slots, whereas deeper ones may count cycles or stalls @bakhvalov-2024, so never add percentages from different levels.
 
-@lst-topdown shows the first two steps on a hybrid Intel processor. The option `--cputype core` selects the counters of the P-cores but does not keep the program on one, so `taskset` has to pin it separately. Requesting more events than the core has counters makes `perf` rotate them and scale up each partial count, and the percentage printed beside an event is the share of the run during which it was really counted @perf-docs. If that share is low, ask for fewer events and run the program again.
+Names also shift by generation. The 2014 paper had nodes called External Memory Bound and Stores Bound; Intel's current Golden Cove metrics divide Memory Bound into L1, L2, L3, DRAM, and Store Bound @intel-tma-adl. @app-pmu-map lists the nearest equivalents on AMD and Arm.
+
+@lst-topdown shows the first two steps on a hybrid Intel processor. The flag `--cputype core` picks P-core counters without pinning your program there, so `taskset` must pin it separately. Requesting more events than the core has counters makes `perf` rotate them and scale up each partial count. The percentage printed beside an event is the share of the run during which it was really counted @perf-docs; if that share is low, request fewer events and rerun.
 
 #figure(
   mf-code(
@@ -74,9 +80,9 @@ The units change on the way down too. The first two levels count slots, whereas 
   caption: [Two short runs that follow one branch need fewer counters than one run that requests every level.],
 ) <lst-topdown>
 
-Memory Bound still covers two problems that need opposite repairs. A loop that chases pointers waits for one line at a time and leaves most of the bandwidth idle, so it needs more misses in flight (@sec-case-lookups) or a shorter chain. Loops that stream arrays on every core run close to the measured bandwidth ceiling, where another request only lengthens the queue, and their repair is to move fewer bytes. A prefetch hint can rescue the first kind of loop and slow down the second.
+Memory Bound still covers two problems that need opposite fixes. A loop chasing pointers waits on one line at a time and leaves most bandwidth idle, so it needs more misses in flight (@sec-case-lookups) or a shorter chain. Loops streaming arrays on every core run near the measured bandwidth ceiling, where another request only lengthens the queue, so their fix is moving fewer bytes. A prefetch hint can rescue the first loop and slow down the second.
 
-Achieved bandwidth usually separates the two, provided the ceiling comes from a streaming benchmark on the same machine rather than a data sheet.#footnote[Keep units aligned: a payload copy benchmark reports bytes copied per second, whereas bidirectional DRAM traffic counts both reads and writes.] @tab-one-knob gives a second test, which is to change one thing and watch throughput. Pin the threads and fix the clock frequency before trying it, because a processor that lowers its clock as more cores wake up will bend a scaling curve on its own.
+Achieved bandwidth usually separates the two, provided the ceiling comes from a streaming benchmark on the same machine rather than a data sheet.#footnote[Keep units aligned: a payload copy benchmark reports bytes copied per second, whereas bidirectional DRAM traffic counts both reads and writes.] @tab-one-knob gives a second test: change one thing and watch throughput. Pin threads and fix the clock frequency first, because a processor that lowers its clock as more cores wake up bends a scaling curve on its own.
 
 #figure(
   {
@@ -101,17 +107,25 @@ Achieved bandwidth usually separates the two, provided the ceiling comes from a 
   caption: [Expected change in elements processed per second when a loop is limited by DRAM latency, DRAM bandwidth, or the core itself.],
 ) <tab-one-knob>
 
-Top-Down describes one core, while the memory channels may be full of another program's traffic. Gregg's USE method covers that gap with a checklist: for every resource, look at utilization, at saturation, meaning demand that had to wait, and at errors @gregg-use. Memory belongs on the list twice. Its capacity saturates when threads have to wait for the kernel to reclaim or swap pages, which pressure stall information reports (@sec-cgroups-psi). A channel saturates when requests queue for it, and that can happen while most of the memory is free, so adding capacity fixes the first problem and leaves the second alone.
+Top-Down describes one core, while memory channels may be full of another program's traffic. Gregg's USE method covers that gap with a checklist: for every resource, check utilization, saturation (demand that had to wait), and errors @gregg-use.
 
-High Retiring can mislead in the opposite direction, because it shows a busy core rather than useful work. Yasin points out that scalar code with high Retiring may simply need vectorizing @yasin-2014. Spin-waiting offers a drier joke at the profiler's expense. A thread polling a flag in its own L1 hits every time and predicts its branch cleanly, retiring instructions at full tilt while accomplishing nothing, so a contended spin-lock looks like the cleanest tight loop in your service. Locks that wait with a `pause` instruction look different, since Intel's newer metrics report `pause` stalls separately @intel-tma-adl. Always read Retiring beside application throughput, such as requests or elements per second, and check which function holds those slots.
+Memory belongs on that list twice. Capacity saturates when threads wait for the kernel to reclaim or swap pages, reported by pressure stall information (@sec-cgroups-psi). A channel saturates when requests queue for it, which can happen while most RAM sits free, so adding capacity fixes the first problem and leaves the second untouched.
 
-A case published by Bakhvalov shows the whole procedure. His benchmark reads a 200 MiB array at 100 million random positions, with other work before each read, on an Intel Core i5-8259U with 16 GB of DDR4-2400. Backend Bound took 53.39% of the slots and Memory Bound 44.59%, and a deeper run reported DRAM Bound at 47.11%, larger than its own parent because it is a share of stalls instead of slots @bakhvalov-2024. The program knows each address before the other work begins, so a prefetch hint placed there lets the miss and the work overlap. The hint cut the cycles stalled on L3 misses from about 19 billion to 2 billion, or 89.5%, yet the run time fell only from 8.5 s to 6.5 s, or 23.5%. A stall counter can confirm why a change helped, but only elapsed time says by how much.
+High Retiring can mislead in the opposite direction, showing a busy core rather than useful work. Yasin notes that scalar code with high Retiring may simply need vectorizing @yasin-2014.
+
+A thread spinning on a contended lock can retire instructions at full speed without completing a request if every poll hits in L1 and the core predicts the branch correctly. Locks that wait with a `pause` instruction look different, since Intel's newer metrics break out `pause` stalls separately @intel-tma-adl. Always read Retiring beside application throughput, such as requests or elements per second, and check which function holds those slots.
+
+In one benchmark, the program reads a 200 MiB array at 100 million random positions, with other work before each read. The test ran on an Intel Core i5-8259U with 16 GB of DDR4-2400 @bakhvalov-2024. Backend Bound took 53.39% of slots and Memory Bound 44.59%; a deeper run reported DRAM Bound at 47.11%, larger than its parent because it measures a share of stalls instead of slots.
+
+Because the program knows each address before the other work starts, a prefetch hint there can overlap the miss with that work @bakhvalov-2024. The hint cut cycles stalled on L3 misses from about 19 billion to 2 billion (89.5%), yet run time fell only from 8.5 s to 6.5 s (23.5%). A stall counter can help explain a speedup, but only elapsed time tells you how much faster the program ran.
 
 == Which level, and which line? <sec-which-line>
 
-The loop in `gather` adds `x[idx[i]]` to a sum, so one line of source contains two loads. The indices are consecutive 4-byte integers that a prefetcher follows easily, whereas the elements of `x` are scattered across memory. DRAM Bound says that something in the loop is waiting, and an ordinary time profile may charge the wait to neither load.
+The loop in `gather` adds `x[idx[i]]` to a sum, packing two loads into one line of source. Consecutive 4-byte indices let a prefetcher follow `idx` easily, while elements of `x` sit scattered across memory. DRAM Bound says something in the loop is waiting, yet an ordinary time profile may charge the wait to neither load.
 
-Such a profile sets a counter to overflow every so many events and interrupts the core when it does. By the time the interrupt arrives, an out-of-order core has moved on, and the recorded address belongs to a later instruction, often the addition that needed the loaded value. This displacement is called skid. The `precise_ip` field of `perf_event_open(2)` states how much of it a tool will accept: 0 allows any amount, 1 requires a constant amount, 2 requests none, and 3 insists on none @perf-docs. Removing skid takes hardware that follows one operation and records its details, and each vendor builds that differently (@tab-sampling-facilities).
+Such a profile sets a counter to overflow every so many events and interrupts the core when it does. By the time the interrupt arrives, an out-of-order core has moved on, and the recorded address belongs to a later instruction, often the addition needing the loaded value.
+
+That displacement is skid. The `precise_ip` field of `perf_event_open(2)` sets how much skid a tool accepts: 0 allows any amount, 1 requires a constant amount, 2 requests none, and 3 insists on none @perf-docs. Removing skid takes hardware that follows one operation and logs its details, and each vendor builds it differently (@tab-sampling-facilities).
 
 #figure(
   {
@@ -148,7 +162,7 @@ Such a profile sets a counter to overflow every so many events and interrupts th
   caption: [Hardware sampling facilities behind Linux `perf`, the first three of which attach a data address to a load @perf-docs.],
 ) <tab-sampling-facilities>
 
-The differences matter when reading a report. On Intel, `perf` by default samples only loads that take at least 30 cycles, so a loop full of L1 hits can produce a report made entirely of slow ones. The latency it prints also includes any time the load spent queued inside the core, which makes it an upper bound on the time the memory system took @perf-docs. AMD and Arm select from micro-operations or instructions in general, and then filter. A percentage from one vendor's machine therefore cannot be set against a percentage from another's.
+On Intel, the default load event in `perf mem` samples only loads taking at least 30 cycles, so a loop full of L1 hits can produce a report made solely of slow ones. The printed latency also includes time queued inside the core, making it an upper bound on memory-system time @perf-docs. AMD and Arm sample from micro-operations or instructions in general and then filter, so a percentage from one vendor's machine cannot be compared directly against one from another's.
 
 #figure(
   mf-code(
@@ -169,7 +183,11 @@ The differences matter when reading a report. On Intel, `perf` by default sample
   caption: [Load sampling answers the first question, and grouping the samples by cache line answers the second.],
 ) <lst-perf-lines>
 
-In @lst-perf-lines, `perf mem report` weights each sample by its latency, so a few slow loads outrank thousands of fast ones @perf-docs. Its data-source column can be read as a map of the hierarchy (@tab-data-source). When `x` is much larger than L3, samples from `x` should come from DRAM. Sixteen indices share each line of `idx`, so most of its loads are too quick to be sampled on Intel, and the rest should name L1 or a line already on its way. An array on the heap has no symbol for the report to print. Have the program print where `x` and `idx` begin, and compare those ranges with the sampled addresses that `perf mem report -D` lists one per line.
+In @lst-perf-lines, `perf mem report` weights each sample by latency, so a few slow loads outrank thousands of fast ones @perf-docs. The data-source column identifies the level that supplied each sampled load (@tab-data-source). When `x` is much larger than L3, you should see mostly DRAM accesses among the samples from `x`.
+
+Sixteen indices share each line of `idx`, so most index loads should be too fast for the default Intel threshold. If prefetch keeps up, the remaining samples should show L1 or a line already in flight.
+
+An array on the heap has no symbol for the report to print. Have your program print where `x` and `idx` start, and match those ranges against the sampled addresses listed one per line by `perf mem report -D`.
 
 #figure(
   {
@@ -197,7 +215,9 @@ In @lst-perf-lines, `perf mem report` weights each sample by its latency, so a f
   caption: [Reading the data source of a sampled load as a position in the hierarchy.],
 ) <tab-data-source>
 
-The last row needs a different grouping. In `struct packed` (@lst-packed-padded), one thread increments the counter at offset 0 and another the counter at offset 8, and each source line looks cheap when read alone. Yasin's false-sharing test appeared under Stores Bound @yasin-2014, so a large Store Bound value in a program with several threads is a good reason to run `perf c2c`. It collects samples by cache line and ranks the lines by loads that found the data modified in another core's cache, which `perf` abbreviates as HITM. For each line it then lists the offsets touched, with the thread and code address behind each @perf-docs.
+The last row points to a cache line that another core modified. In `struct packed` (@lst-packed-padded), one thread increments the counter at offset 0 and another increments the counter at offset 8. Each source line looks cheap on its own. Yasin's false-sharing test showed up under Stores Bound @yasin-2014, so a large Store Bound share in a multithreaded program is a clear reason to run `perf c2c`.
+
+`perf c2c` groups samples by cache line and ranks lines by loads finding data modified in another core's cache, abbreviated HITM. For each reported line, you can match sampled offsets to the threads and instruction addresses that accessed them @perf-docs.
 
 #figure(
   mf-canvas(240pt, 148pt)[
@@ -231,13 +251,19 @@ The last row needs a different grouping. In `struct packed` (@lst-packed-padded)
   caption: [`perf c2c` lists the offsets touched in a contended line (accented); two offsets call for padding, and one offset calls for a different algorithm.],
 ) <fig-c2c-offsets>
 
-The offsets decide the repair (@fig-c2c-offsets). Two threads at different offsets are sharing falsely, and `struct padded`, which places the counters at 0 and 128, should remove the line from the report. Two threads at the same offset are really sharing the value. Padding cannot help them, and the update itself has to be split, as with the sharded counters of @sec-false-sharing. The counts are samples and miss many transfers, so compare lines within one report and do not read a total as the number of handoffs. Two options change what is grouped or ranked: `--double-cl` treats a pair of adjacent lines as one, which suits processors that prefetch lines in pairs, and on Arm the report ranks by snoops answered by a peer cache unless told otherwise @perf-docs.
+In this example, writes to separate counters in one line indicate false sharing (@fig-c2c-offsets). Moving the counters to offsets 0 and 128 in `struct padded` should remove the line from the report. Two threads at the same offset are really sharing the value: padding cannot help, and the threads must split the updates, as with the sharded counters in @sec-false-sharing.
 
-macOS has no equivalent of `perf mem` or of the HITM report. Its Instruments application does offer a guided form of Top-Down on Apple Silicon, in which the CPU Counters instrument shows the share lost to each kind of bottleneck and suggests the mode to record next. For a loop limited by its loads, that path ends in a mode that samples L1 data-cache misses, and the CPU Profiler and Time Profiler instruments add the call tree @apple-instruments-2025. False sharing has to be shown by experiment instead. Change only the padding and run the program again: on Host A, moving two counters from 8 bytes apart to 128 raised each thread's throughput 3.8 times in `b6-line-pingpong` (@sec-false-sharing). If padding changes nothing, the experiment found no measurable line contention under those conditions.
+Because the counts are samples and miss many transfers, compare lines within one report and do not read a total as the number of handoffs. Two options change grouping or ranking: `--double-cl` treats adjacent line pairs as one (for cores prefetching lines in pairs), and on Arm the report ranks by snoops answered by a peer cache unless told otherwise @perf-docs.
+
+macOS has no equivalent of `perf mem` or the HITM report. Its Instruments application does provide a guided Top-Down workflow on Apple Silicon, where the CPU Counters instrument shows the share lost to each bottleneck class and points to the next mode to record. For a load-bound loop, that path ends in L1 data-cache miss sampling, while CPU Profiler and Time Profiler add the call tree @apple-instruments-2025.
+
+On macOS, false sharing has to be shown by experiment instead. Change only the padding and rerun: on Host A, moving two counters from 8 bytes apart to 128 raised per-thread throughput 3.8 times in `b6-line-pingpong` (@sec-false-sharing). If padding changes nothing, the experiment found no measurable line contention under those conditions.
 
 == Layout, heap, and GPU evidence <sec-layout-heap-gpu>
 
-Some problems show up without running the program at all. Compile a file with `-g` for the application binary interface (ABI) it will ship on, and #box[`pahole -C quote layout.o`] reads the debug information and prints the offset of every field and the size of every hole @pahole-man. When `pahole` is not installed on the build host, Clang's #box[`-Xclang -fdump-record-layouts`] prints the exact same byte offsets directly during compilation (@lst-quote-layout). On x86-64, `struct quote` spends 40 bytes on 23 bytes of fields (@fig-quote-holes). It has a 7-byte hole after `live`, a 6-byte hole after `venue`, and 4 unused bytes at the end, because each field has to start at a multiple of its own alignment and the whole record at a multiple of eight @sysv-abi.
+You can check a record for wasted space before running the program. Compile a file with `-g` for its target application binary interface (ABI), and #box[`pahole -C quote layout.o`] reads debug info to print every field's offset and every hole's size @pahole-man. Without `pahole`, Clang's #box[`-Xclang -fdump-record-layouts`] prints the same offsets during compilation (@lst-quote-layout).
+
+On x86-64, `struct quote` spends 40 bytes on 23 bytes of fields (@fig-quote-holes). It has a 7-byte hole after `live`, a 6-byte hole after `venue`, and 4 unused bytes of tail padding. Each field must start at a multiple of its own alignment, and the record must start at a multiple of eight @sysv-abi.
 
 #figure(
   mf-code(
@@ -306,7 +332,7 @@ Some problems show up without running the program at all. Compile a file with `-
   caption: [Unused bytes (accented, not to scale) in `struct quote`, and in `struct compact` after a 4-byte field is appended, under the x86-64 alignment rules @sysv-abi.],
 ) <fig-quote-holes>
 
-`struct compact` holds the same five fields in 24 bytes with one to spare (@sec-play-layout). Suppose a later change appends a 4-byte field. The spare byte cannot hold it, so it starts at offset 24, and rounding brings the record to 32 bytes. Every scan of the array now reads a third more memory, and no functional test fails. A static assertion turns that silent growth into a compile error, and a second one protects the padding between the two counters (@lst-static-assert).
+`struct compact` fits the same five fields into 24 bytes with one to spare (@sec-play-layout). Suppose a later edit appends a 4-byte field: the spare byte cannot hold it, so it starts at offset 24 and rounding brings the record to 32 bytes. Every scan of the array now reads a third more memory, and no functional test fails. A static assertion turns that silent growth into a compile error, and a second one guards the padding between the two counters (@lst-static-assert).
 
 #figure(
   mf-code(
@@ -324,7 +350,11 @@ Some problems show up without running the program at all. Compile a file with `-
 
 Heap profiles need two numbers for each allocation site: how much it has allocated since the program started, and how much is still live. Go's heap profile holds both, in objects and in bytes, as `alloc_objects` and `alloc_space` against `inuse_objects` and `inuse_space` @go-pprof-heap.
 
-Suppose a graph service builds a new array of 16 four-byte indices for `gather` at each of $2^20$ vertices. That site allocates 1,048,576 objects and 64 MiB, yet only 64 bytes are live at any moment, so the default view of a Go heap profile, which shows live bytes, barely registers it. Asking for the other view with #box[`go tool pprof -top`] #box[`-sample_index=alloc_space heap.pb.gz`] puts it at the top (@lst-pprof-alloc).#footnote[Captured on our Linux build host under stock Go 1.22.2; @sec-gc-scan used Go 1.26.9 for its deterministic heap-scan accounting.] A site that allocates far more than it keeps is a candidate for a reused buffer (@sec-play-allocation), and in Go it also sets how often the collector runs (@sec-gc-scan) @go-gc-guide. The profile aggregates sampled allocations at Go's default 512 KiB rate, reporting 61.50 MB for 64 MiB of churn and exposing hot sites without tracking individual lifetimes. Other ecosystems expose the same split between churn and retention: Java Flight Recorder records allocation rate alongside live heap dumps, Python's `tracemalloc` compares allocation snapshots by traceback, and Rust's `dhat` separates total allocated bytes from peak live bytes.
+Suppose a graph service builds a new array of 16 four-byte indices for `gather` at each of $2^20$ vertices. That site allocates 1,048,576 objects and 64 MiB, yet only 64 bytes stay live at once. Go's default heap view reports live bytes, and in this sample the count is zero.
+
+Switching to #box[`go tool pprof -top`] #box[`-sample_index=alloc_space heap.pb.gz`] puts the site at the top (@lst-pprof-alloc).#footnote[Captured on our Linux build host under stock Go 1.22.2; @sec-gc-scan used Go 1.26.9 for its deterministic heap-scan accounting.]
+
+A site that allocates far more than it keeps is a candidate for buffer reuse (@sec-play-allocation), and in Go it also sets how often the collector runs (@sec-gc-scan) @go-gc-guide. The profile aggregates sampled allocations at Go's default 512 KiB rate, reporting 61.50 MB for 64 MiB of churn and flagging hot sites without tracking individual lifetimes. Other ecosystems track churn and retention through separate views: you can compare Java Flight Recorder allocation rates with live heap dumps, and Rust's `dhat` separates total allocated bytes from peak live bytes. Python's `tracemalloc` compares live allocation snapshots by traceback.
 
 #figure(
   mf-code(
@@ -351,7 +381,7 @@ Suppose a graph service builds a new array of 16 four-byte indices for `gather` 
   caption: [Stock Go 1.22.2 heap profile of 1,048,576 16-element `uint32` slice allocations (whitespace tightened to column width): `inuse_space` is empty while `alloc_space` isolates `main.gatherBuf`.],
 ) <lst-pprof-alloc>
 
-Removing allocations can also make a program slower. Bakhvalov ran the Stockfish chess engine under Heaptrack on an Intel Core i7-1260P and counted 10,614 allocations, 4,800 of them temporary, meaning freed right after they were made @bakhvalov-2024. Peak heap was 204 MB, of which a single site held 182 MB. Most of the temporary allocations came from the scratch buffer inside `std::stable_sort`, and replacing it with a stable sort that works in place got rid of them. The program then ran 8% slower, so he discarded the change. Time every allocation fix with the profiler detached before keeping it.
+Removing allocations can also make a program slower. Profiling the Stockfish chess engine with Heaptrack on an Intel Core i7-1260P, Bakhvalov counted 10,614 allocations, including 4,800 temporary ones freed right after allocation @bakhvalov-2024. One site accounted for 182 MB of the 204 MB peak heap. Most temporary allocations came from `std::stable_sort`'s scratch buffer; replacing it with an in-place stable sort removed them and made Stockfish 8% slower, so Bakhvalov discarded the change @bakhvalov-2024. Time every allocation fix with the profiler detached before keeping it.
 
 On a GPU, first check whether copies and kernels overlap at all. A pipeline with two buffers should transfer the next batch while the current one computes (@sec-host-links-uma), and a table of total copy time and total kernel time looks the same whether it does or not. Only the start time and duration of each event can settle the question, which is what the `cuda_gpu_trace` report in @lst-gpu-profile prints @nvidia-nsight. `rocprofv3` records the same timeline on AMD hardware @amd-rocm.
 
@@ -378,11 +408,13 @@ On a GPU, first check whether copies and kernels overlap at all. A pipeline with
   caption: [Collect the timeline first, and then the memory counters of the kernels that fill it.],
 ) <lst-gpu-profile>
 
-Once a kernel dominates the timeline, find the roof it is under. Nsight Compute can draw separate ceilings for L1, L2, and device memory (@sec-roofline), and ROCm Compute Profiler measures the ceilings of the installed AMD GPU and plots each kernel against them @nvidia-nsight @amd-rocm. A kernel on the device-memory slope has to move fewer bytes, for example by fusing two passes over the same input (@sec-case-gpu-pipeline).
+Once one kernel dominates the timeline, its throughput relative to each bandwidth ceiling tells you where to look for a limit. Nsight Compute can draw separate ceilings for L1, L2, and device memory (@sec-roofline), and ROCm Compute Profiler measures the ceilings of the installed AMD GPU and plots each kernel against them @nvidia-nsight @amd-rocm. A kernel on the device-memory slope has to move fewer bytes, for example by fusing two passes over the same input (@sec-case-gpu-pipeline).
 
-For a kernel far below every roof, look at two other counters. Occupancy reports how many warps were resident, and too few cannot cover the latency of each load (@sec-warps-occupancy). Sectors per request shows how well the lanes coalesced: with 32 active lanes reading consecutive, aligned elements, the figure should be 4 for 32-bit elements, 8 for 64-bit, and 16 for 128-bit @nvidia-nsight. A kernel that loads 32-bit floats and reports 32 has every lane in its own sector, so 1,024 bytes move to deliver 128, an efficiency of 12.5% (@sec-sectors-scratchpad).
+A kernel far below every roof may have too few resident warps or issue too many memory transactions. Occupancy reports how many warps were resident, and too few cannot cover the latency of each load (@sec-warps-occupancy). Sectors per request shows how well the lanes coalesced: with 32 active lanes reading consecutive, aligned elements, the figure should be 4 for 32-bit elements, 8 for 64-bit, and 16 for 128-bit @nvidia-nsight. A kernel that loads 32-bit floats and reports 32 has every lane in its own sector, so 1,024 bytes move to deliver 128, an efficiency of 12.5% (@sec-sectors-scratchpad).
 
-Each of these findings can come back with the next change unless a check guards it (@tab-finding-checks). Struct sizes, field offsets, and the presence of packed instructions in a compiled function (@sec-restrict-mut) come out the same on every build, so test them in the normal build and let a violation fail it. Run time does not behave that way. On a shared build machine, a tight threshold fires on noise and a loose one lets real regressions through. Reserve timing checks for controlled hardware, repeat each run, and set the threshold from the spread between runs of an unchanged program.
+Each of these findings can return with the next change unless a check guards it (@tab-finding-checks). Struct sizes, field offsets, and the presence of packed instructions in a compiled function (@sec-restrict-mut) come out the same on every build, so test them in the normal build and let a violation fail it.
+
+Run times vary on a shared build machine. A tight threshold flags noise while a loose one lets real regressions through. Reserve timing checks for controlled hardware, repeat each run, and set the threshold from the spread between runs of an unchanged program.
 
 #figure(
   {
@@ -409,4 +441,4 @@ Each of these findings can come back with the next change unless a check guards 
   caption: [The first four checks give a repeatable answer and can fail an ordinary build; the last two need a controlled machine.],
 ) <tab-finding-checks>
 
-Every counter in this chapter assumes the hardware lets a load proceed as soon as its address resolves. Modern CPUs and cloud racks increasingly pause that path to enforce isolation: checking pointer tags on each load, copying I/O packets across encrypted guest boundaries, or crossing a switched fabric to reach pooled memory. Chapter 12 measures what those boundaries add, beginning with tagged memory in @sec-tagging-isolation.
+On a tagged mapping, the processor can compare the pointer tag with the allocation tag before completing a load (@sec-tagging-isolation). Copying a packet into encrypted guest memory adds work on the I/O path, while fetching a line from a switched memory pool adds distance; Chapter 12 collects published measurements of what those boundaries add.
