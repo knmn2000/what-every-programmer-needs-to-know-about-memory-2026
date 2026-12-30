@@ -1,7 +1,8 @@
 # What Every Programmer Needs to Know About Memory (2026)
 
 **Author:** knmn2000  
-**Status:** Version 2.2 (in progress — Beej + DDIA/OSTEP editorial rollout)  
+**Status:** Version 2.2 (70 pages · 42,161 words · 122 figures, tables, and listings)  
+**Download:** [`docs/memory-2026-v2.2.pdf`](docs/memory-2026-v2.2.pdf) · [GitHub Release `v2.2`](https://github.com/knmn2000/what-every-programmer-needs-to-know-about-memory-2026/releases/tag/v2.2)  
 **Licenses:** [`CC BY-SA 4.0`](LICENSE-TEXT) for prose and figures · [`MIT`](LICENSE-CODE) for code listings, benchmarks, scripts, and tooling
 
 This repository contains two deliverables built together:
@@ -11,24 +12,25 @@ This repository contains two deliverables built together:
 
 ---
 
-## Edition 2.1 Chapters
+## Version 2.2 Chapters
 
 | # | Chapter | Source | Words | Figures |
 |---|---|---|---:|---:|
-| 1 | Introduction | [`book/chapters/01-introduction.typ`](book/chapters/01-introduction.typ) | 1,909 | 1 |
-| 2 | Main Memory | [`book/chapters/02-main-memory.typ`](book/chapters/02-main-memory.typ) | 1,915 | 4 |
-| 3 | CPU Caches *(Host A `b1`–`b4`)* | [`book/chapters/03-cpu-caches.typ`](book/chapters/03-cpu-caches.typ) | 6,022 | 14 |
-| 4 | Virtual Memory *(Host A `b5`)* | [`book/chapters/04-virtual-memory.typ`](book/chapters/04-virtual-memory.typ) | 4,064 | 8 |
-| 5 | Instruction Caches, Frontend Stalls, and Code Layout | [`book/chapters/05-instruction-caches-frontend.typ`](book/chapters/05-instruction-caches-frontend.typ) | 3,438 | 6 |
-| 6 | Multicore Coherence, Memory Ordering, and NUMA *(Host A `b6`, `b13`)* | [`book/chapters/06-multicore-coherence-ordering-numa.typ`](book/chapters/06-multicore-coherence-ordering-numa.typ) | 3,465 | 16 |
-| 7 | The Operating System and Storage Boundary | [`book/chapters/07-os-and-storage-boundary.typ`](book/chapters/07-os-and-storage-boundary.typ) | 2,865 | 7 |
-| 8 | GPU and Accelerator Memory | [`book/chapters/08-gpu-and-accelerator-memory.typ`](book/chapters/08-gpu-and-accelerator-memory.typ) | 2,604 | 6 |
-| 9 | Compiler Aliasing, Auto-Vectorization, and Language Memory Layouts | [`book/chapters/09-compiler-aliasing-language-layouts.typ`](book/chapters/09-compiler-aliasing-language-layouts.typ) | 3,355 | 11 |
-| 10 | What Programmers Can Do *(Host A `b16`–`b18` + GPU Case 4)* | [`book/chapters/10-what-programmers-can-do.typ`](book/chapters/10-what-programmers-can-do.typ) | 7,207 | 27 |
-| 11 | Memory Performance Tools | [`book/chapters/11-memory-performance-tools.typ`](book/chapters/11-memory-performance-tools.typ) | 3,064 | 13 |
-| 12 | Hardware Security, Virtualization, and Emerging Memory Tiers | [`book/chapters/12-security-virtualization-emerging-tiers.typ`](book/chapters/12-security-virtualization-emerging-tiers.typ) | 2,311 | 5 |
-| A | Testbeds and Method | [`book/chapters/A-testbeds-and-method.typ`](book/chapters/A-testbeds-and-method.typ) | 898 | 2 |
-| B | Cross-Vendor Events and Tools | [`book/chapters/B-cross-vendor-tools.typ`](book/chapters/B-cross-vendor-tools.typ) | 328 | 2 |
+| 1 | Introduction | [`book/chapters/01-introduction.typ`](book/chapters/01-introduction.typ) | 1,900 | 1 |
+| 2 | Main Memory | [`book/chapters/02-main-memory.typ`](book/chapters/02-main-memory.typ) | 2,008 | 4 |
+| 3 | CPU Caches *(Host A `b1`–`b4`)* | [`book/chapters/03-cpu-caches.typ`](book/chapters/03-cpu-caches.typ) | 5,910 | 14 |
+| 4 | Virtual Memory *(Host A `b5`)* | [`book/chapters/04-virtual-memory.typ`](book/chapters/04-virtual-memory.typ) | 4,167 | 8 |
+| 5 | Instruction Caches, Frontend Stalls, and Code Layout | [`book/chapters/05-instruction-caches-frontend.typ`](book/chapters/05-instruction-caches-frontend.typ) | 3,261 | 6 |
+| 6 | Multicore Coherence, Memory Ordering, and NUMA *(Host A `b6`, `b13`)* | [`book/chapters/06-multicore-coherence-ordering-numa.typ`](book/chapters/06-multicore-coherence-ordering-numa.typ) | 3,349 | 16 |
+| 7 | The Operating System and Storage Boundary | [`book/chapters/07-os-and-storage-boundary.typ`](book/chapters/07-os-and-storage-boundary.typ) | 2,811 | 7 |
+| 8 | GPU and Accelerator Memory | [`book/chapters/08-gpu-and-accelerator-memory.typ`](book/chapters/08-gpu-and-accelerator-memory.typ) | 2,492 | 6 |
+| 9 | Compiler Aliasing, Auto-Vectorization, and Language Memory Layouts | [`book/chapters/09-compiler-aliasing-language-layouts.typ`](book/chapters/09-compiler-aliasing-language-layouts.typ) | 3,089 | 11 |
+| 10 | What Programmers Can Do *(Host A `b16`–`b18` + GPU Case 4)* | [`book/chapters/10-what-programmers-can-do.typ`](book/chapters/10-what-programmers-can-do.typ) | 6,706 | 27 |
+| 11 | Memory Performance Tools | [`book/chapters/11-memory-performance-tools.typ`](book/chapters/11-memory-performance-tools.typ) | 2,900 | 13 |
+| 12 | Hardware Security, Virtualization, and Emerging Memory Tiers | [`book/chapters/12-security-virtualization-emerging-tiers.typ`](book/chapters/12-security-virtualization-emerging-tiers.typ) | 2,347 | 5 |
+| A | Testbeds and Method | [`book/chapters/A-testbeds-and-method.typ`](book/chapters/A-testbeds-and-method.typ) | 888 | 2 |
+| B | Cross-Vendor Events and Tools | [`book/chapters/B-cross-vendor-tools.typ`](book/chapters/B-cross-vendor-tools.typ) | 333 | 2 |
+| | **Total** | **12 chapters + 2 appendices (70 pages)** | **42,161** | **122** |
 
 ---
 
@@ -39,11 +41,13 @@ With Typst (`0.13+`, installed on `PATH` or at `~/.local/bin/typst`) and Python 
 ```bash
 mkdir -p book/build
 
-# Compile the full Edition 2.1 PDF (all 12 chapters + Appendices A-B + References + Index)
-typst compile --root . book/main.typ book/build/memory-2026.pdf
+# Compile the full Version 2.2 PDF (all 12 chapters + Appendices A-B + References + Index)
+typst compile --root . book/main.typ book/build/memory-2026-v2.2.pdf
 
 # Run prose, anti-slop, figure, and cross-file state gates across all 14 files
 python3 tools/slop_linter.py --with-detect --strict-ungrounded --strict-style \
+  book/chapters/0*.typ book/chapters/1*.typ book/chapters/A-*.typ book/chapters/B-*.typ
+python3 tools/check_prose.py \
   book/chapters/0*.typ book/chapters/1*.typ book/chapters/A-*.typ book/chapters/B-*.typ
 python3 tools/check_figure.py --allow-tall-plot \
   book/chapters/0*.typ book/chapters/1*.typ book/chapters/A-*.typ book/chapters/B-*.typ
