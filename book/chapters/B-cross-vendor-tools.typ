@@ -6,7 +6,7 @@
 
 Start every profiling session from a diagnostic question rather than from a raw hardware counter name. Vendor Performance Monitoring Units (PMUs) expose hundreds of microarchitecture-specific events whose names shift across generations, and two similarly named counters on different processors rarely count the exact same hardware transaction @perf-docs @intel-sdm @amd-ppr @arm-arm.
 
-Cache-miss counters illustrate that trap clearly. One processor's last-level cache miss event includes hardware prefetch requests alongside demand loads, whereas another counts only demand loads that retired after missing the cache. An L1 instruction-cache refill counter on an ARM64 core tracks 64-byte fetches from L2 into L1i @arm-arm, while an x86-64 core splits instruction supply between L1i and a decoded micro-operation cache so L1i misses alone understate frontend stalls @intel-opt @amd-sog-zen4. Even on one vendor's hybrid CPU, P-cores and E-cores expose separate PMU types (`cpu_core` versus `cpu_atom` on Linux), requiring explicit PMU selection and separate task pinning (@sec-is-it-memory) @perf-docs.
+Cache-miss counters illustrate that trap clearly. One processor's last-level cache miss event includes hardware prefetch requests alongside demand loads, whereas another counts only demand loads that retired after missing the cache. An L1 instruction-cache refill counter on an ARM64 core tracks line fills from L2 into L1i @arm-arm, while an x86-64 core splits instruction supply between L1i and a decoded micro-operation cache so L1i misses alone understate frontend stalls @intel-opt @amd-sog-zen4. Even on one vendor's hybrid CPU, P-cores and E-cores expose separate PMU types (`cpu_core` versus `cpu_atom` on Linux), requiring explicit PMU selection and separate task pinning (@sec-is-it-memory) @perf-docs.
 
 Where no hardware equivalent exists, leave the gap explicit rather than stretching an unrelated counter. Apple Silicon exposes hardware counters inside Instruments CPU Counters and Processor Trace @apple-instruments-2025, yet macOS does not expose Linux `perf mem` load-latency sampling or `perf c2c` modified-line HITM attribution to user space. On macOS, controlled A/B microbenchmarks such as `b6-line-pingpong` in @sec-false-sharing answer false-sharing and stride questions that `perf c2c` answers on native Linux. Always verify exact event availability on the target machine with `perf list` on Linux, `ncu --list-sections` on NVIDIA, or `rocprof-compute --help` on AMD before building automated scripts.
 
@@ -26,32 +26,32 @@ Where no hardware equivalent exists, leave the gap explicit rather than stretchi
       table.hline(stroke: 0.4pt + mf-stroke),
       [Top-down slots & Memory Bound],
       [`perf stat --topdown --td-level 2 --cputype core` (`tma_memory_bound_group`) @intel-tma-adl],
-      [`perf stat -M` Pipeline Utilization / TopDown metrics (Zen 4+, family-specific) @amd-ppr],
+      [`perf stat -M PipelineL1` / `PipelineL2` (Zen 4+, verify via `perf list metricgroup`) @amd-ppr],
       [`STALL_SLOT_BACKEND`, `STALL_BACKEND_MEM` (Topdown Stage 1/2) @arm-arm],
-      [Instruments CPU Counters (no Linux `perf` topdown) @apple-instruments-2025],
+      [Instruments CPU Counters (browse guided Bottlenecks; no Linux `perf`) @apple-instruments-2025],
 
       [Data-cache misses (L1d / L2 / LLC)],
       [`MEM_LOAD_RETIRED.L1_MISS`, `L2_MISS`, `LONGEST_LAT_CACHE.MISS` @intel-sdm],
-      [`ls_dc_accesses`, `l2_cache_req_stat`, `l3_comb_clstr_state` (PPR family) @amd-ppr],
+      [`ls_dc_fills_from_sys` / `l2_cache_req_stat` / `l3_comb_clstr_state` (PPR family) @amd-ppr],
       [`L1D_CACHE_REFILL`, `L2D_CACHE_REFILL`, `LL_CACHE_MISS_RD` @arm-arm],
-      [Instruments CPU Counters (`L1D_CACHE_MISS_LD`, L2 miss events)],
+      [Instruments CPU Counters (`L1D_CACHE_MISS_LD`; browse L2 misses)],
 
       [Instruction supply & ITLB],
       [`ICACHE_DATA.STALLS`, `IDQ.DSB_UOPS`, `ITLB_MISSES.WALK_COMPLETED` @intel-opt],
       [`ic_cache_fill_l2`, `de_src_op_disp.op_cache`, `bp_l1_tlb_miss_l2_tlb_miss` @amd-sog-zen4],
       [`L1I_CACHE_REFILL`, `L1I_TLB_REFILL`, `STALL_FRONTEND` @arm-arm],
-      [Instruments CPU Counters (L1i miss & fetch stall events)],
+      [Instruments CPU Counters (browse L1i miss & fetch stalls)],
 
       [DTLB misses & page walks],
       [`DTLB_LOAD_MISSES.WALK_ACTIVE`, `WALK_COMPLETED` @intel-sdm],
       [`ls_l1_d_tlb_miss.all`, `ls_tablewalker.dside` @amd-ppr],
       [`L1D_TLB_REFILL`, `DTLB_WALK` @arm-arm],
-      [Instruments CPU Counters (DTLB miss events)],
+      [Instruments CPU Counters (browse DTLB miss events)],
 
       [Slow-load address, source & latency],
       [PEBS (`perf mem record`, `LOAD_LATENCY`; includes pipeline queue) @perf-docs],
       [IBS Op (`perf mem record -e ibs_op//`) @perf-docs],
-      [SPE (`perf mem record -e arm_spe_0//`) @arm-arm @perf-docs],
+      [SPE (`perf mem record` or `perf record -e arm_spe_0//`) @arm-arm @perf-docs],
       [None (no user-space hardware load-address latency sampler)],
 
       [False sharing & contested lines],
@@ -63,7 +63,7 @@ Where no hardware equivalent exists, leave the gap explicit rather than stretchi
       [Branch traces (PGO / BOLT)],
       [LBR (`perf record -j any,u`) @intel-sdm],
       [LBR v2 (Zen 4+) / BRS (`perf record -b`) @amd-ppr],
-      [BRBE (`perf record -j`, Armv9.2+) @arm-arm],
+      [BRBE (`perf record -j any,u`, Armv9.2+) @arm-arm],
       [Instruments Processor Trace @apple-instruments-2025],
 
       [Off-core DRAM & NUMA traffic],

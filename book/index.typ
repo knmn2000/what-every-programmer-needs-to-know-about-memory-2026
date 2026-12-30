@@ -23,11 +23,10 @@
     let pairs = ()
     for lbl in labels.pos() {
       let matches = query(lbl)
-      if matches.len() > 0 {
-        let loc = matches.first().location()
-        let p = counter(page).at(loc).first()
-        pairs.push((p, loc))
-      }
+      assert(matches.len() > 0, message: "Missing index label: " + repr(lbl))
+      let loc = matches.first().location()
+      let p = counter(page).at(loc).first()
+      pairs.push((p, loc))
     }
     let sorted = pairs.sorted(key: x => x.at(0))
     let unique = ()
@@ -161,7 +160,7 @@
 #idx-entry([Ring buffer (SPSC)], <sec-case-spsc>)
 #idx-entry([Roofline model], <sec-roofline>, <sec-layout-heap-gpu>)
 #idx-entry([Row buffer (hit / empty / conflict)], <sec-banks-bank-groups>)
-#idx-entry([Rowhammer and TRR / RFM], <sec-refresh-ecc>)
+#idx-entry([Rowhammer and refresh mitigation], <sec-refresh-ecc>)
 
 #idx-letter("S")
 #idx-entry([Sectors, GPU memory (32-byte)], <sec-sectors-scratchpad>, <sec-layout-heap-gpu>)

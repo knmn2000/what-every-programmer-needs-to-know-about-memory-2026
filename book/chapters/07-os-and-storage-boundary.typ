@@ -6,7 +6,7 @@ Hardware caches and translation buffers keep hot working sets inside DRAM, yet e
 
 == Folios, faults, and the first pass over memory <sec-folios-faults>
 
-Writing through a fresh 1 GiB anonymous allocation on 4 KiB pages triggers 262,144 page faults. At a hypothetical 2 µs per fault in our reference model, that first pass spends 0.52 s inside the kernel before the loop finishes, whereas streaming the exact same 1 GiB (1.074 GB) once backed takes only 17.9 ms at #box[60 GB/s].
+Writing through a fresh 1 GiB anonymous allocation on 4 KiB pages triggers 262,144 page faults. At a model 2 µs per 4 KiB fault, that first pass spends 0.52 s inside the kernel before the loop finishes, whereas streaming that 1 GiB (1.074 GB) once backed takes only 17.9 ms at #box[60 GB/s]. On Host A's native 16 KiB pages, live `b5-translation` runs measured 0.75 to 0.84 µs per first-touch fault, or roughly 50 ms per GiB, cutting trap cost tenfold yet still taking nearly three times longer than a warmed pass.
 
 Linux defers backing frames on `mmap(2)` and large `malloc` calls so programs can reserve sparse virtual address spaces without immediately consuming physical RAM (@sec-private-address-space). That deferral works until a thread touches each page for the first time (@fig-fault-path). On a first write to an unbacked anonymous page, the processor raises a page fault, traps into the kernel, allocates a physical frame, zeroes every byte so data from prior processes cannot leak, writes the physical frame into the leaf page-table entry, and restarts the faulting store @linux-src-7-4.
 
@@ -66,9 +66,9 @@ Large page sizes cut fault counts sharply, trading trap count for larger per-fau
 
 == The page cache and the collapse of mapped files <sec-mmap-collapse>
 
-Memory-map a 2 TB file on a server with 100 GB of RAM and turn 100 threads loose reading random 4 KiB records. For the first 27 seconds, `mmap` looks effortless: it matches asynchronous direct NVMe I/O at roughly 900,000 reads per second with zero buffer-pool code. At second 27, the page cache fills. Throughput drops near zero for five seconds and recovers to only half the direct-I/O rate @crotty-2022.#footnote[Measured by Crotty, Leis, and Pavlo on a 64-core AMD EPYC 7713 running Linux 5.11 (`MADV_RANDOM` vs. `fio` `O_DIRECT`); sequential scans collapsed even earlier near 17 seconds, and across ten NVMe drives in software RAID 0, 20 mapped-reader threads trailed four asynchronous `fio` threads at queue depth 256 by roughly 20× @crotty-2022.]
+Memory-map a 2 TB raw NVMe address space inside a 100 GB page-cache budget and turn 100 threads loose reading random 4 KiB records. For the first 27 seconds, `mmap` looks effortless: it matches 100-thread direct `pread` NVMe I/O at roughly 900,000 reads per second with zero buffer-pool code. At second 27, the page cache fills. Throughput drops near zero for five seconds and recovers to only half the direct-I/O rate @crotty-2022.#footnote[Measured by Crotty, Leis, and Pavlo on a 64-core AMD EPYC 7713 server with 512 GB RAM capped at a 100 GB page cache running Linux 5.11 (`MADV_RANDOM` vs. `O_DIRECT` `pread`); sequential scans collapsed even earlier near 17 seconds, and across ten NVMe drives in software RAID 0, 20 mapped-reader threads trailed four asynchronous `fio` threads at queue depth 256 by roughly 20× @crotty-2022.]
 
-Ordinarily, buffered file I/O routes through the kernel's _page cache_: `read(2)` copies cached folios into user buffers, and `write(2)` copies bytes into dirty page-cache folios and returns long before storage sees them @linux-page-cache @man-pages. Durability arrives only when `fsync(2)` flushes modified data and metadata to the device, plus syncing the parent directory for newly created directory entries @man-pages. Memory-mapping a file with `mmap(2)` exposes those exact same page-cache folios directly inside the process's page tables, removing both the system call and the kernel-to-user copy on every hit.
+Ordinarily, buffered file I/O routes through the kernel's _page cache_: `read(2)` copies cached folios into user buffers, and `write(2)` copies bytes into dirty page-cache folios and returns long before storage sees them @linux-page-cache @man-pages. Durability arrives only when `fsync(2)` flushes modified data and metadata to the device, plus syncing the parent directory for newly created directory entries @man-pages. Memory-mapping a file with `mmap(2)` exposes those page-cache folios directly inside the process's page tables, removing both the system call and the kernel-to-user copy on every hit.
 
 If `mmap` avoids system calls and memory copies on hits, why does throughput collapse once the working set outgrows RAM? Once every access can miss in the page cache, a single ordinary load instruction hides a potential 100 µs NVMe read, blocking the thread with no mechanism to switch to independent work. Worse, three shared kernel bottlenecks collide as soon as eviction begins (@fig-mapped-read) @crotty-2022:
 
@@ -102,7 +102,7 @@ If `mmap` avoids system calls and memory copies on hits, why does throughput col
     #mf-ortho(222pt, 94pt, 248pt, 94pt, arrow: true)
     #mf-at(248pt, 82pt, mf-node(104pt, 24pt, [NVMe DMA queue], sub: [~90+ reads in flight], neutral: true, font-size: 7pt))
     #mf-ortho(352pt, 94pt, 378pt, 94pt, arrow: true)
-    #mf-at(378pt, 82pt, mf-node(124pt, 24pt, [Pinned user buffer], sub: [errors return cleanly as errno], font-size: 6.9pt))
+    #mf-at(378pt, 82pt, mf-node(124pt, 24pt, [Pinned user buffer], sub: [explicit error in return/cqe], font-size: 6.9pt))
     #mf-at(2pt, 112pt, text(size: 6.4pt, fill: mf-muted)[No page-cache eviction locks and no cross-core TLB shootdowns; write-ahead log ordering stays under app control])
   ],
   kind: image,
@@ -111,15 +111,15 @@ If `mmap` avoids system calls and memory copies on hits, why does throughput col
   caption: [Comparing a memory-mapped read past RAM capacity against an explicit user-space buffer pool using direct I/O, with cross-core eviction shootdowns accented @crotty-2022.],
 ) <fig-mapped-read>
 
-Correctness hazards reinforce the performance collapse. For a writable storage engine, the kernel may flush any dirty mapped page back to disk at any moment, preventing the engine from holding a modified data page in RAM until its write-ahead log record is durable @man-pages. On the read side, a failed storage block read or access beyond end-of-file does not return an error code; it kills or interrupts the thread with `SIGBUS` at whichever machine instruction dereferenced the mapped pointer @man-pages @linux-src-7-4.
+Correctness hazards reinforce the performance collapse. For a writable storage engine, the kernel may flush any dirty mapped page back to disk at any moment, preventing the engine from holding a modified data page in RAM until its write-ahead log record is durable @man-pages. On the read side, a failed storage block read or a dereference to a page wholly beyond end-of-file does not return an error code; it kills or interrupts the thread with `SIGBUS` at whichever machine instruction touched the mapped pointer @man-pages @linux-src-7-4.
 
 `mmap` is an operational trap for any storage engine that writes heavily or outgrows RAM: it demos cleanly only because the demo fits in memory. Reserve `mmap` for read-mostly files that stay resident in RAM, such as static lookup tables, shared libraries, or compact read-only indexes. Copy-on-write engines can work around dirty-writeback ordering by writing only to unused disk pages, yet they still inherit page-table contention, reclaim overhead, and TLB shootdowns whenever the working set spills past memory.
 
 == Direct I/O, `io_uring`, and registered buffers <sec-io-uring>
 
-A single thread issuing one synchronous `pread(2)` at a time against our reference NVMe drive (100 µs read latency, 900,000 reads per second capacity) completes at most 10,000 reads per second, leaving 98.9 percent of the drive idle.
+A single thread issuing one synchronous `pread(2)` at a time against our reference NVMe drive (100 µs read latency, 900,000 reads per second capacity) finishes at most 10,000 reads per second, using barely 1.1 percent of the drive's throughput.
 
-Little's Law sets the concurrency floor just as it did for DRAM misses (@sec-littles-law). Sustaining 900,000 reads per second at 100 µs per read requires $900,000 times 100 "µs" = 90$ concurrent reads in flight at all times (moving 3.69 GB/s at 4 KiB per read in our model). Spawning 90 threads that each block inside `pread(2)` keeps the drive busy, yet every request pays a syscall entry, scheduler wakeups, and cross-thread context switches. Asynchronous I/O lets one thread hold dozens or hundreds of requests in flight simultaneously without multiplying threads.
+Little's Law sets the concurrency target just as it did for DRAM misses (@sec-littles-law). Sustaining 900,000 reads per second at 100 µs per read requires an average of $900,000 times 100 "µs" = 90$ concurrent reads in flight (moving 3.69 GB/s at 4 KiB per read in our model). Spawning 90 threads that each block inside `pread(2)` keeps the drive busy, yet every request pays a syscall entry, scheduler wakeups, and cross-thread context switches. Asynchronous I/O lets one thread hold dozens or hundreds of requests in flight simultaneously without multiplying threads.
 
 Linux's `io_uring` interface exchanges requests and results through two lock-free ring buffers mapped into shared memory between the application and the kernel: a _Submission Queue_ (SQ) and a _Completion Queue_ (CQ) (@fig-uring-rings) @axboe-2019 @man-iouring. The application writes submission entries, advances the SQ tail with a release store, and notifies the kernel in batches; the kernel consumes submissions, drives the NVMe queue, writes results into the CQ, and advances the CQ tail for the application to reap with an acquire load, using the exact single-producer, single-consumer ordering examined in @sec-acquire-release. Because storage devices complete requests out of order, the application attaches an opaque `user_data` tag to each submission to identify which buffer finished.
 
@@ -157,32 +157,37 @@ Linux's `io_uring` interface exchanges requests and results through two lock-fre
 
 High-performance storage engines pair `io_uring` with `O_DIRECT` so reads and writes bypass the OS page cache and land directly in the application's own aligned buffer pool @man-pages @linux-page-cache. Direct I/O requires buffer addresses, file offsets, and transfer lengths to obey device sector alignment, and `O_DIRECT` alone still requires `fsync(2)` or `O_DSYNC` for power-loss durability @man-pages.#footnote[Device sector alignment requirements are queryable via `STATX_DIOALIGN` since Linux 6.1; misaligned direct I/O requests either fail with `EINVAL` or fall back to buffered I/O depending on the filesystem @man-pages.]
 
-Even with `O_DIRECT`, unregistered transfers pay a hidden per-request kernel cost: before starting DMA, the kernel must walk user page tables and temporarily pin the target pages so reclaim cannot move them while the drive writes, then unpin them on completion @linux-pin-pages @axboe-2019. Registering a fixed buffer pool once via `IORING_REGISTER_BUFFERS` installs long-term pins up front so subsequent `io_uring_prep_read_fixed` operations skip repeated page pinning (@lst-uring-fixed) @man-iouring @linux-src-7-4.#footnote[Unregistered direct I/O uses short-lived `FOLL_PIN` pins, whereas `IORING_REGISTER_BUFFERS` takes `FOLL_WRITE | FOLL_LONGTERM` pins charged against `RLIMIT_MEMLOCK` unless the process holds `CAP_IPC_LOCK` @linux-pin-pages @linux-src-7-4. Linux 7.2 raised the per-buffer cap on 64-bit kernels from 1 GiB (through Linux 7.1) to 1 TiB @axboe-buffer-limit-2026.]
+Even with `O_DIRECT`, unregistered transfers pay a hidden per-request kernel cost. Because an NVMe controller writes directly to physical RAM addresses via DMA, the kernel cannot allow memory reclaim to free or compaction to migrate a target frame mid-transfer without corrupting another process's data. Before starting DMA, the kernel walks user page tables and temporarily pins the target pages, then unpins them on completion @linux-pin-pages @axboe-2019. Registering a fixed buffer pool once via `IORING_REGISTER_BUFFERS` installs long-term pins up front so subsequent `io_uring_prep_read_fixed` operations skip repeated page pinning (@lst-uring-fixed) @man-iouring @linux-src-7-4.#footnote[Unregistered direct I/O uses short-lived `FOLL_PIN` pins, whereas `IORING_REGISTER_BUFFERS` takes `FOLL_WRITE | FOLL_LONGTERM` pins charged against `RLIMIT_MEMLOCK` unless the process holds `CAP_IPC_LOCK` @linux-pin-pages @linux-src-7-4. Linux 7.2 raised the per-buffer cap on 64-bit kernels from 1 GiB (through Linux 7.1) to 1 TiB @axboe-buffer-limit-2026.]
 
 #figure(
   mf-code(```c
   struct iovec iov = { pool, pool_bytes };
-  io_uring_register_buffers(&ring, &iov, 1);
+  if (io_uring_register_buffers(
+        &ring, &iov, 1) < 0) return -1;
   for (int i = 0; i < depth; i++) {
     struct io_uring_sqe *s =
       io_uring_get_sqe(&ring);
+    if (!s) return -1;
     io_uring_prep_read_fixed(s, fd,
       pool + i * 4096, 4096, off[i], 0);
     io_uring_sqe_set_data64(s, i);
   }
-  io_uring_submit(&ring);
-  struct io_uring_cqe *c;
-  for (int i = 0; i < depth; i++) {
-    io_uring_wait_cqe(&ring, &c);
-    /* read pool + c->user_data * 4096 */
+  int sub = io_uring_submit(&ring);
+  for (int i = 0; i < sub; i++) {
+    struct io_uring_cqe *c;
+    if (io_uring_wait_cqe(&ring, &c) < 0)
+      break;
+    if (c->res == 4096) {
+      /* read pool + c->user_data * 4096 */
+    } /* else handle -errno / EOF / short */
     io_uring_cqe_seen(&ring, c);
   }
   ```),
   kind: raw,
-  caption: [Registering a fixed direct-I/O buffer pool once, submitting a batch of `read_fixed` operations, and reaping out-of-order completions via `user_data` @man-iouring.],
+  caption: [Registering a fixed direct-I/O buffer pool once, submitting `read_fixed` requests, and checking `c->res` for negative error codes, EOF, or short reads before consuming data @man-iouring.],
 ) <lst-uring-fixed>
 
-If a storage engine runs direct I/O at high queue depth through `io_uring` without registering its buffers, it is paying CPU cycles to pin and unpin the exact same user pages on every request. Below that rate, where the storage device rather than CPU submission overhead sets the ceiling, skip buffer registration and keep the simpler path (registration saves pinning work, not device latency or all DMA mapping overhead). Watch queue depth as well: pushing outstanding requests past the drive's internal parallelism stops raising throughput and instead turns the extra queue depth directly into higher tail latency (`p99`).
+If a storage engine runs direct I/O at hundreds of thousands of operations per second through `io_uring` without registering its buffers, it spends CPU cycles pinning and unpinning the same user pages on every request. At lower IOPS, where the storage device rather than CPU submission overhead sets the ceiling, skip buffer registration and keep the simpler path (registration saves pinning work, not device latency or all DMA mapping overhead). Watch queue depth as well: pushing outstanding requests past the drive's internal parallelism stops raising throughput and instead turns the extra queue depth directly into higher tail latency (`p99`).
 
 == Reclaim, multi-generational LRU, and medium-size folios <sec-reclaim-mglru>
 
@@ -190,7 +195,7 @@ Mapping dense anonymous heaps with 64 KiB folios removes up to 15 of every 16 pa
 
 When free physical memory runs low, the kernel must choose which folios to evict back to storage or swap. Tracking every load in exact least-recently-used order is impossible because hardware serves TLB hits without trapping, and intercepting every memory reference in software would slow execution by orders of magnitude. Linux approximates recency instead by periodically clearing and scanning the hardware Accessed bit in each page-table entry (@sec-page-walk) @linux-mglru-design.
 
-Reclaim happens along two paths with sharply different latency profiles @linux-mm-concepts. While free memory stays above the minimum watermark, `kswapd` runs asynchronously in the background, freeing clean file cache and writing back dirty pages without pausing application threads. Once allocation demand outruns `kswapd` and crosses the minimum watermark, the allocating application thread itself enters _direct reclaim_, pausing its own execution to scan and free pages before its allocation can proceed. Direct reclaim is one of the primary causes of the 20 to 100 µs and multi-millisecond latency spikes that application teams frequently blame on DRAM refresh (@sec-refresh-ecc).
+Reclaim happens along two paths with sharply different latency profiles @linux-mm-concepts. Once free memory dips below the low watermark, `kswapd` wakes asynchronously in the background and reclaims clean file cache or writes back dirty pages until free memory returns to the high watermark, without pausing application threads. If allocation demand outruns `kswapd` and crosses the minimum watermark, the allocating thread itself enters _direct reclaim_, pausing its own execution to scan and free pages before its allocation can proceed. Direct reclaim is a classic cause of multi-microsecond and millisecond latency spikes that get misattributed to hardware refresh (@sec-refresh-ecc).
 
 To improve victim selection under heavy workloads, Linux introduced _Multi-Gen LRU_ (MGLRU) @linux-mglru @linux-mglru-design. Rather than maintaining only two coarse active and inactive lists, MGLRU organizes folios into age generations where anonymous and file folios share the youngest generation sequence while tracking separate oldest sequences. Background page-table walks and reverse-mapping scans promote recently accessed folios into younger generations, eviction harvests from the oldest generation, and refault feedback protects active working sets from being pushed out by one-off streaming file reads @linux-mglru-design.#footnote[MGLRU groups generations inside each `lruvec`; activation depends on `CONFIG_LRU_GEN_ENABLED` and bit `0x0001` of `/sys/kernel/mm/lru_gen/enabled` @linux-mglru @linux-src-7-4.]
 
@@ -223,7 +228,7 @@ Before evicting anonymous pages to slow disks, Linux also offers two in-RAM comp
 
 == Control groups and pressure stall information <sec-cgroups-psi>
 
-Consider two hypothetical containers both sitting at 99 percent of their configured `memory.max` limit. One serves requests at baseline latency because 40 percent of its charged usage is cold file cache that the kernel can drop instantly; the other spends a third of its wall time stalled in reclaim because its active working set no longer fits inside the cap.
+Two containers both sit at 99 percent of their configured `memory.max` limit. One serves requests at baseline latency because 40 percent of its charged usage is cold file cache that the kernel can drop instantly; the other spends a third of its wall time stalled in reclaim because its active working set no longer fits inside the cap.
 
 Linux control groups v2 (`cgroup v2`) govern per-container memory through a small set of hierarchical files (@fig-group-limits) @linux-cgroup2. `memory.current` reports total charged bytes across the cgroup and its descendants, combining anonymous heap (`anon` in `memory.stat`), filesystem page cache (`file`), and kernel slab allocations.#footnote[In `memory.stat`, the `file` bucket includes `tmpfs` and shared-memory pages alongside regular filesystem page cache @linux-cgroup2.] Two thresholds shape behavior as usage climbs:
 
@@ -263,10 +268,10 @@ Linux control groups v2 (`cgroup v2`) govern per-container memory through a smal
   caption: [Linux cgroup v2 memory limits: `memory.current` includes reclaimable file cache alongside anonymous memory, while crossing `memory.high` enters the accented throttling and direct-reclaim band ahead of `memory.max` @linux-cgroup2.],
 ) <fig-group-limits>
 
-Separating a healthy full cache from active thrashing requires measuring _time lost waiting for memory_, not raw occupancy. Pressure Stall Information (PSI) exposes that wait directly in each cgroup's `memory.pressure` file as smoothed percentages over 10-, 60-, and 300-second windows alongside cumulative stalled microseconds (`total`) @linux-psi @linux-src-7-4.#footnote[The three smoothed windows appear as `avg10`, `avg60`, and `avg300`. A high `some` percentage does not automatically mean total service throughput dropped by the exact same fraction, because unblocked threads can keep running while one thread stalls @linux-psi.] The `some` line tracks wall time when at least one runnable task waits on memory. The `full` line tracks wall time during which _every_ non-idle task in the cgroup stalls simultaneously, giving a direct signal of lost compute capacity.
+Separating a healthy full cache from active thrashing requires measuring _time lost waiting for memory_, not raw occupancy. Pressure Stall Information (PSI) exposes that wait directly in each cgroup's `memory.pressure` file as smoothed percentages over 10-, 60-, and 300-second windows alongside cumulative stalled microseconds (`total`) @linux-psi @linux-src-7-4.#footnote[The three smoothed windows appear as `avg10`, `avg60`, and `avg300`. A high `some` percentage does not automatically mean total service throughput dropped by the same fraction, because unblocked threads can keep running while one thread stalls @linux-psi.] The `some` line tracks wall time when at least one task is stalled waiting on memory. The `full` line tracks wall time during which _every_ non-idle task in the cgroup stalls simultaneously, giving a direct signal of lost compute capacity.
 
-Pair `memory.pressure` with two cumulative counters in `memory.stat`: `workingset_refault_file` and `workingset_refault_anon`, which increment by each refaulted folio's base-page count whenever a previously evicted page has to be fetched right back in @linux-cgroup2 @linux-src-7-4. Watch their delta rate per second rather than raw totals. Rising refault rates alongside sustained `memory.pressure` prove that reclaim is cutting into the active working set.
+Pair `memory.pressure` with two cumulative counters in `memory.stat`: `workingset_refault_file` and `workingset_refault_anon`, which increment by each refaulted folio's base-page count whenever a previously evicted page has to be fetched right back in @linux-cgroup2 @linux-src-7-4. Watch their delta rate per second rather than raw totals. Rising refault rates alongside sustained `memory.pressure` are strong diagnostic evidence that reclaim is cutting into the active working set.
 
-In Kubernetes clusters, Grafana dashboards routinely show `container_memory_working_set_bytes` or `memory.current` pinned at 98 percent and page on-call engineers for a healthy pod full of droppable file cache. Meanwhile, a pod memory-mapping a database index larger than container RAM can stay below its hard ceiling yet suffer severe tail-latency cliffs as eviction thrashing drives refaults and TLB shootdowns. Paging an engineer because `memory.current` is near its limit is a false alarm by design, though dirty, pinned, or `tmpfs`-backed pages inside `file` are not freely reclaimable @linux-cgroup2. Alert on sustained `memory.pressure` (`some` and `full`), rising refault rates, and `memory.events` limit counts, and monitor `anon` in `memory.stat` directly whenever swap is disabled, because anonymous memory pressing against `memory.max` leaves the kernel no clean file cache to drop before the OOM killer fires.
+In Kubernetes clusters, dashboards alerting on raw `memory.current` routinely page engineers for healthy pods full of droppable file cache. Kubernetes's `container_memory_working_set_bytes` metric subtracts `inactive_file` from `memory.current`, yet still includes active file pages, dirty buffers, and `tmpfs` @linux-cgroup2. Meanwhile, a pod memory-mapping a database index larger than container RAM can stay below its hard cap while hitting severe tail-latency cliffs from eviction thrashing and TLB shootdowns. Alert on sustained `memory.pressure`, rising refault rates, and `memory.events` limit counts instead. Whenever swap is disabled, watch `anon` in `memory.stat` directly: anonymous memory pressing against `memory.max` leaves the kernel no clean file cache to drop before the OOM killer fires.
 
-Chapters 2 through 7 traced how general-purpose CPUs and the Linux kernel fight memory latency with deep caches, virtual address translation, and asynchronous storage queues. Graphics processors and AI accelerators attack the memory wall from an almost opposite direction: @sec-warps-occupancy examines how thousands of concurrent hardware threads keep terabytes per second of stacked memory saturated without giant per-thread caches.
+Everything from DRAM cells through Linux reclaim assumed general-purpose CPU cores fighting latency with deep caches and out-of-order pipelines. Graphics processors and AI accelerators make the opposite trade: @sec-warps-occupancy examines how thousands of concurrent hardware threads saturate terabytes per second of stacked memory without giant per-thread caches.

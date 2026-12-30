@@ -20,7 +20,7 @@ Cache coherence operates at cache-line granularity and enforces one simple invar
 
 1. Both cores start with the line _Invalid_ (`I`). Core A reads `0x123456A9C`; because no other core holds the line, Core A loads it from memory in _Exclusive_ (`E`), clean and sole owner.
 2. Core A writes to offset 28. Because it already holds `E`, Core A silently upgrades to _Modified_ (`M`) without notifying the interconnect; main memory is now stale.
-3. Core B reads `0x123456A9C`. Under strict MESI, Core A must supply the current bytes, write the clean line back to the backing cache or DRAM, and downgrade to _Shared_ (`S`), while Core B also enters `S`.
+3. Core B reads `0x123456A9C`. Under strict MESI, Core A must supply the current bytes, write the dirty line back to the backing cache or DRAM so it becomes clean, and downgrade to _Shared_ (`S`), while Core B also enters `S`.
 4. Core B now writes to offset 28. Holding only `S`, Core B requests ownership, forcing Core A to invalidate its copy (`I`) before Core B upgrades to `M`.
 
 #figure(
@@ -172,7 +172,7 @@ Lock-free code still waits in line for the cache line. Removing a mutex replaces
   caption: [Measured on Host A (Apple M3 Pro P-cores, 11-run medians, `b6-line-pingpong`): aggregate atomic increments per second collapse as threads contend on one shared line (accented), while 128-byte-sharded per-thread counters scale 12.5× higher at 4 threads.],
 ) <plt-atomic-scaling>
 
-When many cores update a shared metric or reference count, split the counter into per-thread slots (`struct slot`) and sum across slots only on read, or accumulate locally and flush every $B$ events @mckenney-perfbook. Readers trade exact instantaneous consistency (seeing up to $B - 1$ unpublished updates per worker under batching) for eliminating cross-core invalidation traffic on the hot path.
+When many cores update a shared metric or counter, split it into per-thread slots (`struct slot`) and sum across slots only on read, or accumulate locally and flush every $B$ events @mckenney-perfbook. Readers trade exact instantaneous consistency (seeing up to $B - 1$ unpublished updates per worker under batching) for eliminating cross-core invalidation traffic on the hot path. Do not apply plain batching to a reference count that governs object destruction: freeing an object safely requires exact zero detection or a deferred-reclamation protocol so no worker can dereference a freed slot while another holds an unpublished increment.
 
 Even when threads write completely separate variables, placing those variables inside the same coherence block triggers identical ping-pong traffic, a hazard called _false sharing_ (@lst-packed-padded, @fig-packed-padded). In `struct packed`, counters `a` and `b` sit at offsets 0 and 8, sharing the same 64-byte cache line. Every time Core 0 increments `a`, it steals exclusive ownership of the line and invalidates Core 1's copy of `b`, forcing Core 1 to stall on a coherence miss before incrementing `b`.
 
@@ -204,16 +204,16 @@ Even when threads write completely separate variables, placing those variables i
     // Bottom: struct padded (offsets 0 and 128)
     #mf-at(0pt, 42pt, text(size: 7.2pt, weight: "bold")[struct padded: `_Alignas(128)` separates two full 128 B granules])
     #mf-at(4pt, 54pt, rect(width: 24pt, height: 18pt, fill: mf-bg-white, stroke: 0.65pt + mf-stroke, align(center + horizon, text(size: 7pt, weight: "bold")[a])))
-    #mf-at(28pt, 54pt, rect(width: 90pt, height: 18pt, fill: mf-bg-neutral, stroke: 0.55pt + mf-stroke, align(center + horizon, text(size: 6.4pt, fill: mf-muted)[120 B padding (0..127)])))
+    #mf-at(28pt, 54pt, rect(width: 90pt, height: 18pt, fill: mf-bg-neutral, stroke: 0.55pt + mf-stroke, align(center + horizon, text(size: 6.4pt, fill: mf-muted)[120 B padding (8..127)])))
     #mf-at(120pt, 54pt, rect(width: 24pt, height: 18pt, fill: mf-bg-white, stroke: 0.65pt + mf-stroke, align(center + horizon, text(size: 7pt, weight: "bold")[b])))
-    #mf-at(144pt, 54pt, rect(width: 90pt, height: 18pt, fill: mf-bg-neutral, stroke: 0.55pt + mf-stroke, align(center + horizon, text(size: 6.4pt, fill: mf-muted)[120 B padding (128..255)])))
+    #mf-at(144pt, 54pt, rect(width: 90pt, height: 18pt, fill: mf-bg-neutral, stroke: 0.55pt + mf-stroke, align(center + horizon, text(size: 6.4pt, fill: mf-muted)[120 B padding (136..255)])))
     #mf-at(0pt, 75pt, box(width: 240pt, align(center, text(size: 6.3pt, fill: mf-muted)[Clears 64 B L1d lines, 128 B L2/fabric lines, and x86-64 128 B spatial prefetch pairs])))
   ],
   kind: image,
   caption: [False sharing in `struct packed` (accented) versus isolated 128-byte slots in `struct padded` (two full 128-byte blocks at offsets 0 and 128).],
 ) <fig-packed-padded>
 
-Testing counter spacing on Host A reveals an instructive hardware detail (@plt-false-sharing). Inside Apple M3 Pro's 5-core performance cluster, where all five cores share one 16 MiB L2 cache, two threads incrementing separate counters collide severely at 8 bytes (`6.83 ns/op`, 146 million/s per thread) and at 32 bytes, where latency sits at 6.67 ns/op and 150 million/s. Right at 64 bytes, throughput jumps 3.8-fold to 558 million/s at 1.793 ns/op, and stays completely flat at 128 bytes and 256 bytes at 1.795 ns/op. Within that single shared-L2 cluster, coherence tracks the same 64-byte L1 data cache line confirmed by `b3` (@sec-vipt-strides).
+Measuring counter spacing on Host A produces an unexpected boundary (@plt-false-sharing). Inside Apple M3 Pro's 5-core performance cluster, where all five cores share one 16 MiB L2 cache, two threads incrementing separate counters collide severely at 8 bytes (`6.83 ns/op`, 146 million/s per thread) and at 32 bytes, where latency sits at 6.67 ns/op and 150 million/s. Right at 64 bytes, throughput jumps 3.8-fold to 558 million/s at 1.793 ns/op, and stays completely flat at 128 bytes and 256 bytes at 1.795 ns/op. Within that single shared-L2 cluster, coherence tracks the 64-byte L1 data cache line confirmed by `b3` (@sec-vipt-strides), not the 128-byte system value.
 
 #figure(
   mf-plot(
@@ -242,7 +242,7 @@ Why should portable code still choose `_Alignas(128)` rather than `_Alignas(64)`
 
 == Store buffers and memory ordering <sec-store-buffers>
 
-Suppose two threads share atomic variables `x` and `y` initialized to `0` on separate cache lines, where Thread 0 stores `1` to `x` then loads `y` into `r0` while Thread 1 stores `1` to `y` then loads `x` into `r1` (@lst-litmus). Under any interleaving of those instructions in program order, one store must land first, so both loads reading zero looks impossible. Yet x86-64 and ARM64 CPUs observe `r0 == 0 && r1 == 0` thousands of times per second.
+Start with two zeroed atomic integers, `x` and `y`, on separate cache lines. Thread 0 writes `x = 1` and reads `y` into `r0`, while Thread 1 writes `y = 1` and reads `x` into `r1` (@lst-litmus). Try interleaving those four instructions in any order: whichever store lands first forces the other thread's load to see `1`, making `r0 == 0 && r1 == 0` look logically impossible. Run it on x86-64 or ARM64, and that impossible result occurs thousands of times per second.
 
 #figure(
   mf-code(```c
@@ -256,10 +256,10 @@ Suppose two threads share atomic variables `x` and `y` initialized to `0` on sep
   r1 = atomic_load_explicit(&x, order_l);
   ```),
   kind: raw,
-  caption: [The store-buffering (`SB`) litmus test: both `r0 == 0` and `r1 == 0` are architecturally allowed under relaxed and release/acquire orderings, and forbidden under sequential consistency @sewell-tso-2010.],
+  caption: [The store-buffering (`SB`) litmus test: C11 permits `r0 == 0 && r1 == 0` under `relaxed` and `acq`/`rel` orderings and forbids it under `seq_cst` @c11-n1570 @sewell-tso-2010.],
 ) <lst-litmus>
 
-That outcome comes straight from the hardware _store buffer_ (@fig-store-buffer). When a core executes a store to a cache line it does not currently own exclusively, waiting 300 cycles for an ownership read before retiring subsequent instructions would cripple single-thread throughput. Instead, each core appends the completed store into a private FIFO store buffer and moves immediately to the next instruction @intel-sdm @sewell-tso-2010 @mckenney-perfbook. A later load to the _same_ address forwards its value directly from the core's own store buffer so single-thread semantics never break, while a later load to a _different_ address reads the cache before the buffered store becomes visible to other cores. On both threads, `x = 1` sits in Core 0's store buffer while Core 0 reads `y == 0`, and `y = 1` sits in Core 1's store buffer while Core 1 reads `x == 0`.
+That outcome comes straight from the hardware _store buffer_ (@fig-store-buffer). When a core executes a store to a cache line it does not currently own exclusively, waiting 300 cycles for an ownership read before retiring subsequent instructions would cripple single-thread throughput. Instead, each core appends completed stores into a private store buffer and moves immediately to the next instruction @intel-sdm @sewell-tso-2010 @mckenney-perfbook.#footnote[On x86-TSO, the store buffer drains strictly in FIFO order; on ARM64, independent buffered stores may also become visible out of program order.] A later load to the _same_ address forwards its value directly from the core's own store buffer so single-thread semantics never break, while a later load to a _different_ address reads the cache before the buffered store becomes visible to other cores. On both threads, `x = 1` sits in Core 0's store buffer while Core 0 reads `y == 0`, and `y = 1` sits in Core 1's store buffer while Core 1 reads `x == 0`.
 
 #figure(
   mf-canvas(240pt, 128pt)[
@@ -291,9 +291,11 @@ That outcome comes straight from the hardware _store buffer_ (@fig-store-buffer)
 
 Forcing every ordinary load and store to drain the store buffer before moving on would forfeit the write-latency hiding modern pipelines rely on. Architectures instead define weaker _memory consistency models_ that differ sharply between x86-64 and ARM64.
 
-On x86-64, the _Total Store Order_ (x86-TSO) model keeps ordinary loads in order and keeps ordinary stores in order, permitting only a later load to bypass an earlier store to a different address @sewell-tso-2010 @intel-sdm. ARM64 goes further: beyond buffering stores, an ARM64 core may let two independent loads, or two independent stores, complete out of program order unless constrained by dependencies, barriers, or acquire/release instructions @arm-arm @pulte-arm-2018. Suppose a producer writes `msg.len = 64` and then `ready = 1` using plain variables. An x86-64 core drains those two writes in order, masking the bug on x86 CI runners for years, whereas an ARM64 laptop or cloud server can make `ready = 1` visible before `msg.len = 64` lands so the consumer sees the raised flag and reads an uninitialized length.#footnote[Formally, Armv8 specifies an _other-multi-copy atomic_ memory model: a core can forward from its own store buffer early, whereas once a write becomes visible to any external core, all external cores observe it in a consistent order @pulte-arm-2018.]
+On x86-64, the _Total Store Order_ (x86-TSO) model keeps ordinary loads in order and keeps ordinary stores in order, permitting only a later load to bypass an earlier store to a different address @sewell-tso-2010 @intel-sdm. ARM64 goes further: beyond buffering stores, an ARM64 core may let two independent loads, or two independent stores, complete out of program order unless constrained by dependencies, barriers, or acquire/release instructions @arm-arm @pulte-arm-2018. Suppose a producer writes `msg.len = 64` and then `ready = 1` with plain non-atomic variables. In C that is already a data race and undefined behavior on every platform, yet x86-64 hardware drains those two stores in order and often masks the bug on x86 CI runners for years, whereas an ARM64 laptop or cloud server can make `ready = 1` visible before `msg.len = 64` lands so the consumer sees the raised flag and reads an uninitialized length.#footnote[Formally, Armv8 specifies an _other-multi-copy atomic_ memory model: a core can forward from its own store buffer early, whereas once a write becomes visible to any external core, all external cores observe it in a consistent order @pulte-arm-2018.]
 
-Host A reproduces both Store-Buffering (`SB`) and Message-Passing (`MP`) live in `b13-store-buffer-litmus` (@tab-litmus). In `MP`, Thread 0 writes `payload = r` and then `flag = r`, while Thread 1 waits for `flag == r` and checks whether `payload` is stale. Across 11 runs of 500,000 rounds each on Apple M3 Pro P-cores, `mp-relaxed` observed a median of 4,516 stale payloads per run, while release/acquire (`mp-acq-rel`) dropped stale payloads to zero across all 5.5 million rounds. Equally revealing, `sb-acq-rel` _still_ observed `r0 == 0 && r1 == 0` at a median of 1,606 times per run, because a release store followed by an acquire load to a different address builds no synchronization edge when the acquire fails to observe the peer's release; only `sb-seq-cst` eliminated store-buffering completely, with zero reorderings across 5.5 million rounds. Treat the table as an observed-versus-zero demonstration rather than ranking nonzero rates, and remember that zero observations in a finite test never by themselves prove an architectural guarantee.
+Host A reproduces both Store-Buffering (`SB`) and Message-Passing (`MP`) live in `b13-store-buffer-litmus` (@tab-litmus). In each round `r` of `MP`, Thread 0 writes `payload = r` and then `flag = r`, while Thread 1 samples `flag` once and `payload` once; the coordinator counts every round where Thread 1 observed `flag == r` alongside an older `payload`. Across 11 runs of 500,000 rounds each on Apple M3 Pro P-cores, `mp-relaxed` recorded a median of 4,516 stale payloads per run, whereas release/acquire (`mp-acq-rel`) recorded zero across all 5.5 million rounds.
+
+The bigger surprise is `sb-acq-rel`: it _still_ observed `r0 == 0 && r1 == 0` at a median of 1,606 times per run. Release and acquire are not magic global fences. A release store to `x` followed by an acquire load of `y` creates no synchronization edge when the acquire fails to observe the peer's release. Only `sb-seq-cst` closed the store-buffer loophole, logging zero reorderings across all 11 runs. Treat the table as an observed-versus-zero demonstration rather than ranking nonzero rates, and remember that zero observations in a finite run reflect the language guarantee rather than proving it by testing alone.#footnote[The summary CSV (`artifacts/host_a/b13-store-buffer-litmus.summary.csv`) reports medians and quartiles across 11 runs; min/max bounds in @tab-litmus come from the Host A runner log of the same sweep.]
 
 #figure(
   {
@@ -323,24 +325,44 @@ Using `volatile` to synchronize threads in C or C++ is an outright bug. In C11, 
 
 == C11 acquire and release, down to the instructions <sec-acquire-release>
 
-The exact same C11 single-slot handoff (`offer` and `take`, passing `double sum` behind an `_Atomic bool full` flag, reused in @sec-case-spsc) compiles to ordinary `mov` instructions on x86-64 and to dedicated ordering instructions on ARM64 (@lst-offer-asm-x86, @lst-offer-asm-arm).
+The single-slot handoff in @lst-offer-take passes `double sum` behind an `_Atomic bool full` flag in `offer` and `take`, which @sec-case-spsc later scales into a full ring buffer. That same C11 source compiles to ordinary `mov` instructions on x86-64 and to dedicated ordering instructions on ARM64 (@lst-offer-asm-x86, @lst-offer-asm-arm).
 
-In C11, synchronization works in pairs @c11-n1570. When the producer writes ordinary payload bytes (`slot->sum = val`) and then stores `true` to `slot->full` with `memory_order_release`, and the consumer loads `slot->full` with `memory_order_acquire` and observes `true`, C11 guarantees that every write before the release happens-before every read after the acquire. The return direction pairs identically: the consumer finishes reading `sum` and release-stores `false`, and the producer acquire-loads `false` before overwriting `sum`.
+#figure(
+  mf-code(```c
+  struct slot_msg {
+    double sum;
+    _Atomic bool full;
+  };
+  bool offer(struct slot_msg *s, double v) {
+    if (atomic_load_explicit(
+          &s->full, memory_order_acquire))
+      return false;
+    s->sum = v;
+    atomic_store_explicit(
+      &s->full, true, memory_order_release);
+    return true;
+  }
+  ```),
+  kind: raw,
+  caption: [One-slot C11 release/acquire handoff (`offer`): the consumer's matching `take` acquire-loads `full`, reads `sum`, and release-stores `false` @c11-n1570.],
+) <lst-offer-take>
+
+In C11, synchronization works in pairs @c11-n1570. When the producer writes ordinary payload bytes (`s->sum = v`) and then stores `true` to `s->full` with `memory_order_release`, and the consumer loads `s->full` with `memory_order_acquire` and observes `true`, C11 guarantees that every write before the release happens-before every read after the acquire. The same contract carries directly across modern languages: Rust spells it `Ordering::Release` and `Ordering::Acquire` on `std::sync::atomic`, C\# offers `Volatile.Write` and `Volatile.Read`, and Go's `sync/atomic` operations enforce stronger sequentially consistent ordering by default.
 
 #figure(
   mf-code(```asm
-  ; x86-64 (Clang 18.1.3 -O3 -std=c11)
+  ; x86-64 (Clang 18.1.3 -O3 -std=c11, Intel)
   offer:
-    movzbl 8(%rdi), %eax     ; acquire load
-    testb  %al, %al
+    movzx  eax, BYTE PTR [rdi+8] ; acquire
+    test   al, al
     jne    .Lfull
-    movsd  %xmm0, (%rdi)     ; store payload
-    movb   $1, 8(%rdi)       ; release store
-    movl   $1, %eax
+    movsd  QWORD PTR [rdi], xmm0 ; payload
+    mov    BYTE PTR [rdi+8], 1   ; release
+    mov    eax, 1
     ret
   ```),
   kind: raw,
-  caption: [Compiled x86-64 output for `offer`: x86-TSO satisfies both `acquire` and `release` with ordinary `mov` instructions while still preventing compiler reordering @sewell-tso-2010 @c11-mappings.],
+  caption: [Compiled x86-64 output for `offer` (Intel syntax): x86-TSO satisfies both `acquire` and `release` with ordinary `mov` instructions while still preventing compiler reordering @sewell-tso-2010 @c11-mappings.],
 ) <lst-offer-asm-x86>
 
 #figure(
@@ -361,7 +383,7 @@ In C11, synchronization works in pairs @c11-n1570. When the producer writes ordi
   caption: [Native Apple Clang 21.0.0 output on Host A for `offer`: `ldaprb` (`FEAT_LRCPC`) implements acquire load and `stlrb` implements release store (with `-mcpu=apple-m3`, `ldaprb` folds into `ldapurb`) @arm-arm @arm-rcpc-codegen.],
 ) <lst-offer-asm-arm>
 
-Even though x86-64 needs no hardware fence for acquire or release, writing C11 atomics with explicit memory orders remains mandatory on x86-64: without them, the compiler itself may reorder payload stores past the flag store or hoist flag loads out of a polling loop, and C11 leaves any unsynchronized race undefined @c11-n1570.
+Even though x86-64 needs no hardware fence for acquire or release, using C11 atomic operations remains mandatory on x86-64: without them, the compiler itself may reorder payload stores past the flag store or hoist flag loads out of a polling loop, and C11 leaves any unsynchronized race undefined @c11-n1570.
 
 Where `memory_order_seq_cst` (the C11 default for bare atomic operators) diverges from acquire/release depends on the architecture @c11-mappings:
 - On _x86-64_, a release store compiles to a plain `mov`, whereas a `seq_cst` store requires a locked exchange (`xchg`) or `mov` plus `mfence` to drain the store buffer.
@@ -371,11 +393,11 @@ Write `memory_order_release` and `memory_order_acquire` by name whenever one thr
 
 == NUMA placement and CXL tiers <sec-numa-cxl>
 
-Two server sockets scan the exact same 256 GiB array in 0.30 s or in 0.69 s in our server reference model. The scan loop never changes; only which thread initialized the array before the scan differs.
+Two server sockets scan the same 256 GiB array in 0.30 s or in 0.69 s in our server reference model. The scan loop never changes; only which thread initialized the array before the scan differs.
 
 In our two-socket server model, each socket provides #box[460.8 GB/s] of local DRAM bandwidth behind a #box[200 GB/s] bidirectional inter-socket link, and 256 GiB converts to 274.88 GB. When each socket holds its own half locally, aggregate local bandwidth reaches #box[921.6 GB/s] and the scan finishes in $274.88 / 921.6 = 0.30$ s. Under Linux's default local-preferred allocation policy, however, anonymous pages are placed on the NUMA node of the thread that first writes them @linux-numa. If the main thread on Socket 0 clears the entire 256 GiB array before launching workers, every page lands on Socket 0: Socket 0's local channels alone cannot serve 274.88 GB faster than $274.88 / 460.8 = 0.60$ s, and Socket 1's half (137.44 GB) funneling over the #box[200 GB/s] inter-socket link sets the lower bound at $137.44 / 200 = 0.69$ s.
 
-On a multi-socket server, a single-threaded initialization loop is a NUMA bug. Initialize large buffers in parallel with the exact same worker threads and partition that will compute on them (@lst-first-touch), assuming local allocation policy and stable thread placement. For shared read-only tables read evenly by all sockets, bind the range with `mbind(2)` or `set_mempolicy(2)` using `MPOL_INTERLEAVE` so pages stripe across nodes @man-pages @linux-numa. Linux's automatic NUMA balancing can detect misplaced pages by periodically unmapping them to sample faults and migrating hot pages later, yet only after the service pays both remote-access stalls and sampling fault overhead @linux-numa-balancing.
+On a multi-socket server, a single-threaded initialization loop is a NUMA bug. Initialize large buffers in parallel with the same worker threads and partition that will compute on them (@lst-first-touch), assuming local allocation policy and stable thread placement. For shared read-only tables read evenly by all sockets, bind the memory range with `mbind(2)` using `MPOL_INTERLEAVE`, or set the initializing thread's default allocation policy with `set_mempolicy(2)` before touching pages @man-pages @linux-numa. Linux's automatic NUMA balancing can detect misplaced pages by periodically unmapping them to sample faults and migrating hot pages later, yet only after the service pays both remote-access stalls and sampling fault overhead @linux-numa-balancing.
 
 #figure(
   mf-code(```c

@@ -4,9 +4,9 @@
   title: "What Every Programmer Needs to Know About Memory in 2026",
   author: "Karan Mannan",
   date: "December 2026",
-  version: "Version 2.0",
+  version: "Version 2.1",
   abstract: [
-    Processor core counts, vector widths, and accelerator throughput have grown far faster than the speed of fetching a word from main memory. Hardware hides much of that gap with multi-level CPU caches, banked DDR5 and HBM channels, out-of-order miss overlap, unified-memory packages, and wide GPU warp schedulers, yet those mechanisms reach full speed only when software cooperates. This monograph explains how modern memory hierarchies work from DRAM cells and cache sets through virtual memory, instruction frontends, multicore coherence, operating-system storage queues, GPUs, compiler aliasing, performance tooling, and hardware memory security, pairing portable C11 microbenchmarks and live Apple M3 Pro measurements with verified primary hardware manuals and peer-reviewed studies.
+    Reading 64 MiB from main memory takes 1.12 ms when streamed sequentially and 78.6 ms when chased through pointers, a 70-fold gap on the same bytes and the same DRAM. Processor core counts, vector widths, and GPU throughput have scaled far faster than memory latency, so hardware hides that gap with multi-level caches, banked DDR5 and HBM channels, out-of-order miss overlap, unified-memory packages, and wide warp schedulers, all of which reach full speed only when software cooperates. This monograph gives working engineers a quantitative physical model across DRAM, CPU caches, virtual memory, instruction frontends, multicore coherence, operating-system I/O, GPUs, compilers, profilers, and hardware memory security, pairing portable C11 benchmarks and live Apple M3 Pro measurements with verified primary manuals and peer-reviewed studies.
   ],
   license-box: [
     Copyright © 2026 Karan Mannan \
