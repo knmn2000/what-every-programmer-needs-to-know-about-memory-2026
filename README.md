@@ -2,7 +2,7 @@
 
 **Author:** knmn2000  
 **Status:** Version 2.2 (70 pages · 42,161 words · 122 figures, tables, and listings)  
-**Read online:** [GitHub Pages Web Edition](https://knmn2000.github.io/what-every-programmer-needs-to-know-about-memory-2026/)  
+**Read online:** [GitHub Pages Web Edition](https://knmn2000.github.io/what-every-programmer-needs-to-know-about-memory-2026/) *(interactive reading progress tracker, chapter map, live search, and `b1`–`b18` benchmark checklist)*  
 **Download PDF:** [`docs/memory-2026-v2.2.pdf`](docs/memory-2026-v2.2.pdf) · [GitHub Release `v2.2`](https://github.com/knmn2000/what-every-programmer-needs-to-know-about-memory-2026/releases/tag/v2.2)  
 **Licenses:** [`CC BY-SA 4.0`](LICENSE-TEXT) for prose and figures · [`MIT`](LICENSE-CODE) for code listings, benchmarks, scripts, and tooling
 
@@ -45,7 +45,7 @@ mkdir -p book/build
 # Compile the full Version 2.2 PDF (all 12 chapters + Appendices A-B + References + Index)
 typst compile --root . book/main.typ book/build/memory-2026-v2.2.pdf
 
-# Build the GitHub Pages HTML web edition (`docs/index.html` + vector SVGs in `docs/figures/`)
+# Build the GitHub Pages HTML web edition (`docs/index.html`, `styles.css`, `app.js`, and SVGs in `docs/figures/`)
 python3 tools/build_web.py
 
 # Run prose, anti-slop, figure, and cross-file state gates across all 14 files
